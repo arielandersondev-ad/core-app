@@ -178,6 +178,20 @@ test(
     );
     const { DentistryAuthModule } = await import('../dist/modules/auth/dentistry-auth.module.js');
     ({ db } = await import('../dist/prisma/db.js'));
+    const { PlanEntitlementsReader } = await import(
+      '../dist/modules/auth/application/ports/plan-entitlements.reader.js'
+    );
+    const { parsePlanEntitlements } = await import(
+      '../dist/modules/auth/application/contracts/plan-entitlements.js'
+    );
+    // HAG-105: el directorio exige el módulo de agenda del plan vigente.
+    const planWith = (appointments) =>
+      parsePlanEntitlements({
+        schemaVersion: 1,
+        limits: { patients: 300, members: 2, branches: 2 },
+        features: { clinicalHistory: true, appointments, procedureNotes: true },
+      });
+    let currentPlan = planWith(true);
 
     const branchA = randomUUID();
     const branchB = randomUUID();
@@ -200,11 +214,14 @@ test(
     Module({
       imports: [DentistryAuthModule],
       controllers: Reflect.getMetadata('controllers', PractitionerModule),
-      providers: Reflect.getMetadata('providers', PractitionerModule).map((provider) =>
-        provider.provide === PractitionerDirectory
-          ? { provide: PractitionerDirectory, useValue: fakeDirectory }
-          : provider,
-      ),
+      providers: [
+        ...Reflect.getMetadata('providers', PractitionerModule).map((provider) =>
+          provider.provide === PractitionerDirectory
+            ? { provide: PractitionerDirectory, useValue: fakeDirectory }
+            : provider,
+        ),
+        { provide: PlanEntitlementsReader, useValue: { read: async () => currentPlan } },
+      ],
     })(PractitionerHttpTestModule);
     app = await NestFactory.create(PractitionerHttpTestModule, { logger: false });
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
@@ -254,6 +271,16 @@ test(
     // Token sin sucursales: lista vacía sin consultar el directorio.
     const none = await get('/practitioners', await token({ branchIds: [] }));
     assert.deepEqual(none, { status: 200, body: [] });
+    assert.equal(calls.length, callsBefore);
+
+    // Plan sin agenda, o sin plan vigente: 403 MODULE_NOT_IN_PLAN sin consultar el directorio.
+    currentPlan = planWith(false);
+    const blocked = await get('/practitioners', await token());
+    assert.equal(blocked.status, 403);
+    assert.equal(blocked.body.code, 'MODULE_NOT_IN_PLAN');
+    assert.equal(blocked.body.module, 'appointments');
+    currentPlan = null;
+    assert.equal((await get('/practitioners', await token())).status, 403);
     assert.equal(calls.length, callsBefore);
   },
 );

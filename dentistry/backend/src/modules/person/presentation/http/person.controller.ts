@@ -13,6 +13,8 @@ import { CurrentPrincipal } from '../../../auth/presentation/http/decorators/cur
 import { RequirePermission } from '../../../auth/presentation/http/decorators/require-permission.decorator.js';
 import { DentistryJwtGuard } from '../../../auth/presentation/http/guards/dentistry-jwt.guard.js';
 import { DentistryPermissionGuard } from '../../../auth/presentation/http/guards/dentistry-permission.guard.js';
+import { RequireModule } from '../../../auth/presentation/http/decorators/require-module.decorator.js';
+import { DentistryModuleGuard } from '../../../auth/presentation/http/guards/dentistry-module.guard.js';
 import { parseCivilDate } from '../../../../common/validation/civil-date.js';
 import { CreatePersonUseCase } from '../../application/use-case/create-person.use-case.js';
 import { ListPersonsUseCase } from '../../application/use-case/list-persons.use-case.js';
@@ -24,7 +26,8 @@ import { PersonResponseDto } from '../dto/person.response.dto.js';
 import { PatientResponseDto } from '../../../patient/presentation/dto/patient.response.dto.js';
 
 @Controller('persons')
-@UseGuards(DentistryJwtGuard, DentistryPermissionGuard)
+@UseGuards(DentistryJwtGuard, DentistryPermissionGuard, DentistryModuleGuard)
+@RequireModule('appointments')
 export class PersonController {
   constructor(
     private readonly createPersonUseCase: CreatePersonUseCase,
@@ -84,6 +87,8 @@ export class PersonController {
   }
 
   @Post(':id/convert')
+  // Convertir crea un paciente: además de la agenda exige el módulo de pacientes.
+  @RequireModule('patients')
   @RequirePermission('dentistry:patients:create')
   async convert(
     @CurrentPrincipal() principal: DentistryPrincipal,
