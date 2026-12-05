@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { patientListOptions } from "@/features/patient/api/query-options";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 import { CreateAppointmentModal } from "@/modules/clinic/components";
+import { ModuleNotInPlanNotice } from "@/shared/components/plan/ModuleNotInPlanNotice";
+import { isModuleNotInPlanError } from "@/shared/plan/module-not-in-plan";
 import { useAppointments } from "@/modules/clinic/hooks";
 import { PageContainer, PageHeader } from "@/shared/components/layout";
 import { Button, EmptyState, Icons, StatCard } from "@/shared/components/ui";
@@ -106,6 +108,8 @@ export function DashboardPage() {
             <p role="status" className="px-4 py-10 text-center text-sm text-[var(--muted)]">
               Cargando la agenda de hoy…
             </p>
+          ) : isModuleNotInPlanError(appointmentsQuery.error) ? (
+            <ModuleNotInPlanNotice />
           ) : appointmentsQuery.isError ? (
             <div role="alert" className="flex flex-col items-center gap-3 px-4 py-10 text-center text-sm">
               <p className="text-[var(--foreground)]">No se pudo cargar la agenda de hoy.</p>

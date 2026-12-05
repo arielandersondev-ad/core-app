@@ -15,6 +15,7 @@ import { useAgendaAppointments, isAppointmentOverdue as checkIsAppointmentOverdu
 import { type Appointment, DEFAULT_APPOINTMENT_LABEL } from "./agenda/model";
 import { AgendaHeader } from "./agenda/AgendaHeader";
 import { AgendaMetricsStrip } from "./agenda/AgendaMetricsStrip";
+import { isModuleNotInPlanError } from "@/shared/plan/module-not-in-plan";
 import { AgendaTimeline } from "./agenda/AgendaTimeline";
 
 export function isAppointmentOverdue(apt: Appointment, nowDateStr: string, nowMinutes: number): boolean {
@@ -77,7 +78,7 @@ export default function Agenda({ initialCitaId }: { initialCitaId?: string }) {
 
       <PullToRefresh onRefresh={handleRefreshAppointments}>
         <AgendaTimeline
-          viewMode={agenda.viewMode} isLoading={agenda.isLoading} isError={agenda.isError} onRetry={() => void agenda.refetch()}
+          viewMode={agenda.viewMode} isLoading={agenda.isLoading} isError={agenda.isError} isNotInPlan={isModuleNotInPlanError(agenda.error)} onRetry={() => void agenda.refetch()}
           dayAppts={agenda.dayAppts} expandedId={agenda.expandedId} onToggleExpand={agenda.handleToggleExpand}
           nowDateStr={agenda.nowDateStr} nowMinutes={agenda.nowMinutes} now={agenda.now} onOpenCreateModal={() => setIsCreateApptOpen(true)}
           onOpenDetail={(aptId) => {

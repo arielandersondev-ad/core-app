@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 import { isModuleEnabled, moduleForPath } from "@/shared/plan/plan-access";
+import { MODULE_NOT_IN_PLAN_TITLE, moduleNotInPlanMessage } from "@/shared/plan/module-not-in-plan";
 import { navItemsForPlan } from "./navigation";
 
 /**
@@ -31,11 +32,9 @@ export function ModuleGate({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-full items-center justify-center p-6">
       <div className="max-w-md rounded-lg border border-border bg-surface p-6 text-center">
-        <h1 className="font-display text-lg font-semibold text-foreground">No incluido en tu plan</h1>
+        <h1 className="font-display text-lg font-semibold text-foreground">{MODULE_NOT_IN_PLAN_TITLE}</h1>
         <p className="mt-2 text-sm text-muted">
-          {plan
-            ? "Este módulo no forma parte del plan de tu organización. Mejora tu plan para habilitarlo."
-            : "Tu organización no tiene un plan vigente. Contacta al administrador."}
+          {moduleNotInPlanMessage(plan !== null)}
         </p>
         {fallbackHref && (
           <Link

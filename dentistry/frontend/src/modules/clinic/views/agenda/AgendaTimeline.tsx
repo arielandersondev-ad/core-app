@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
+import { ModuleNotInPlanNotice } from "@/shared/components/plan/ModuleNotInPlanNotice";
 import { type Appointment, statusColors, statusLabels } from "./model";
 import { EmptyState, Button } from "@/shared/components/ui";
 import { AgendaAppointmentCard } from "./AgendaAppointmentCard";
@@ -19,6 +20,8 @@ interface AgendaTimelineProps {
   viewMode: "feed" | "grid";
   isLoading: boolean;
   isError: boolean;
+  /** El plan no incluye la agenda: se avisa sin ofrecer reintento. */
+  isNotInPlan?: boolean;
   onRetry: () => void;
   dayAppts: Appointment[];
   expandedId: string | null;
@@ -38,6 +41,7 @@ export function AgendaTimeline({
   viewMode,
   isLoading,
   isError,
+  isNotInPlan = false,
   onRetry,
   dayAppts,
   expandedId,
@@ -52,6 +56,8 @@ export function AgendaTimeline({
   onRegisterProcedure,
 }: AgendaTimelineProps) {
   const doctorOf = usePractitionerLookup();
+  // Sin el módulo en el plan no hay citas que mostrar ni nada que reintentar.
+  if (isNotInPlan) return <ModuleNotInPlanNotice />;
   return (
     <div className="flex flex-col gap-3 h-full">
       {/* ── ESTADO DE ERROR DECLARATIVO ── */}

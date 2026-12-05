@@ -1,5 +1,7 @@
 "use client";
 
+import { ModuleNotInPlanNotice } from "@/shared/components/plan/ModuleNotInPlanNotice";
+import { isModuleNotInPlanError, moduleNotInPlanMessage } from "@/shared/plan/module-not-in-plan";
 import { useState, useEffect, useCallback } from "react";
 import {
   ResponsiveModal,
@@ -298,6 +300,7 @@ export function CreateAppointmentModal({
     } catch (err) {
       setErrors({
         form:
+          (isModuleNotInPlanError(err) && moduleNotInPlanMessage(session?.plan != null)) ||
           (err instanceof Error && err.message) ||
           "Error al crear la cita en el servidor. Inténtalo nuevamente.",
       });
@@ -577,7 +580,8 @@ export function CreateAppointmentModal({
             {practitionersQuery.isLoading && (
               <p className="mt-1 text-xs text-[var(--muted)]">Cargando profesionales…</p>
             )}
-            {practitionersQuery.isError && (
+            {isModuleNotInPlanError(practitionersQuery.error) && <ModuleNotInPlanNotice compact />}
+            {practitionersQuery.isError && !isModuleNotInPlanError(practitionersQuery.error) && (
               <p className="mt-1 text-xs text-[var(--danger)]">
                 No se pudieron cargar los profesionales.{" "}
                 <button
