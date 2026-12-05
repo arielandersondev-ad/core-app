@@ -33,7 +33,6 @@ const ROUTE_MODULES: readonly { prefix: string; module: DentistryModule }[] = [
   { prefix: "/treatments", module: "treatments" },
   { prefix: "/payments", module: "payments" },
   { prefix: "/register-payment", module: "payments" },
-  { prefix: "/inventory", module: "inventory" },
 ];
 
 export function moduleForPath(pathname: string): DentistryModule | null {

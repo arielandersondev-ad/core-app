@@ -49,14 +49,6 @@ export const NAV_ITEMS: readonly {
     icon: Icons.services,
     showInBottomNav: false,
   },
-  {
-    section: "inventario",
-    module: "inventory",
-    label: "Inventario",
-    href: "/inventory",
-    icon: Icons.inventory,
-    showInBottomNav: false,
-  },
 ] as const;
 
 /** El dashboard solo se marca en su propia ruta; el resto también en sus subrutas. */

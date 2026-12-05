@@ -116,39 +116,3 @@ test("HAG-36 Pagos (Payments.tsx): Integra MobileFilterSheet y FilterTriggerButt
     "MobileFilterSheet en Pagos debe configurarse con título 'Filtros de Pagos'",
   );
 });
-
-test("HAG-36 Inventario (Inventory.tsx): Integra MobileFilterSheet y FilterTriggerButton", () => {
-  const filePath = path.resolve(__dirname, "../src/modules/clinic/views/Inventory.tsx");
-  const content = fs.readFileSync(filePath, "utf8");
-
-  // 1. Imports
-  assert.match(
-    content,
-    /MobileFilterSheet[\s\S]*?FilterTriggerButton/,
-    "Inventory.tsx debe importar MobileFilterSheet y FilterTriggerButton",
-  );
-
-  // 2. Toolbar bimodal
-  assert.match(
-    content,
-    /className="hidden md:flex items-center justify-between gap-3 w-full"/,
-    "Inventory.tsx debe mantener la toolbar desktop en hidden md:flex",
-  );
-  assert.match(
-    content,
-    /className="md:hidden flex items-center gap-2 w-full"/,
-    "Inventory.tsx debe tener barra compacta en móvil (md:hidden)",
-  );
-
-  // 3. Trigger & Sheet
-  assert.match(
-    content,
-    /<FilterTriggerButton[\s\S]*?activeCount=\{activeFilterCount\}/,
-    "FilterTriggerButton en Inventario debe enlazar a activeFilterCount",
-  );
-  assert.match(
-    content,
-    /<MobileFilterSheet[\s\S]*?title="Filtros de Inventario"[\s\S]*?onClear=\{[\s\S]*?setSelectedCategory\("all"\)[\s\S]*?setFilter\("all"\)/,
-    "MobileFilterSheet en Inventario debe restablecer categoría y filtro de stock",
-  );
-});

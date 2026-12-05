@@ -57,12 +57,3 @@ test("HAG-55 Payments.tsx: Integra PullToRefresh con handleRefresh", () => {
   assert.match(content, /handleRefresh/, "Debe definir handleRefresh");
   assert.match(content, /<PullToRefresh\s+onRefresh=\{handleRefresh\}/, "Debe envolver el listado de pagos con PullToRefresh");
 });
-
-test("HAG-55 Inventory.tsx: Integra PullToRefresh con handleRefresh", () => {
-  const filePath = path.resolve(__dirname, "../src/modules/clinic/views/Inventory.tsx");
-  const content = fs.readFileSync(filePath, "utf8");
-
-  assert.match(content, /import\s*\{[^}]*PullToRefresh[^}]*\}\s*from\s*["']@\/shared\/components\/ui["']/, "Debe importar PullToRefresh");
-  assert.match(content, /handleRefresh/, "Debe definir handleRefresh");
-  assert.match(content, /<PullToRefresh\s+onRefresh=\{handleRefresh\}/, "Debe envolver el inventario con PullToRefresh");
-});

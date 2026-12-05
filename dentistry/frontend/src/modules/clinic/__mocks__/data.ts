@@ -9,7 +9,6 @@ export type AppointmentStatus =
 
 export type PaymentMethod = "efectivo" | "tarjeta" | "transferencia" | "otro";
 export type PaymentStatus = "pagado" | "pendiente" | "parcial";
-export type InventoryStatus = "ok" | "bajo" | "critico";
 
 export interface Patient {
   id: string;
@@ -125,16 +124,6 @@ export interface Payment {
   status: PaymentStatus;
   concept: string;
   notes?: string;
-}
-
-export interface InventoryItem {
-  id: string;
-  name: string;
-  category: string;
-  unit: string;
-  stock: number;
-  minStock: number;
-  lastRefill: string;
 }
 
 // ── Profesionales ──────────────────────────────────────────────────
@@ -813,82 +802,6 @@ export const payments: Payment[] = [
   },
 ];
 
-// ── Inventario Odontológico ─────────────────────────────────────────
-export const inventory: InventoryItem[] = [
-  {
-    id: "inv-1",
-    name: "Anestesia Lidocaína 2% con Epinefrina (caja)",
-    category: "Anestésicos",
-    unit: "cajas",
-    stock: 6,
-    minStock: 3,
-    lastRefill: "2026-08-10",
-  },
-  {
-    id: "inv-2",
-    name: "Guantes de nitrilo (caja 100)",
-    category: "Bioseguridad",
-    unit: "cajas",
-    stock: 12,
-    minStock: 4,
-    lastRefill: "2026-08-01",
-  },
-  {
-    id: "inv-3",
-    name: "Resina Nanohíbrida A2 (jeringa)",
-    category: "Restauración",
-    unit: "jeringas",
-    stock: 2,
-    minStock: 4,
-    lastRefill: "2026-07-20",
-  },
-  {
-    id: "inv-4",
-    name: "Baberos odontológicos desechables",
-    category: "Bioseguridad",
-    unit: "paquetes",
-    stock: 8,
-    minStock: 3,
-    lastRefill: "2026-08-10",
-  },
-  {
-    id: "inv-5",
-    name: "Limas rotatorias Protaper Gold (set)",
-    category: "Endodoncia",
-    unit: "sets",
-    stock: 4,
-    minStock: 3,
-    lastRefill: "2026-06-30",
-  },
-  {
-    id: "inv-6",
-    name: "Pasta profiláctica con flúor",
-    category: "Preventiva",
-    unit: "tubos",
-    stock: 3,
-    minStock: 2,
-    lastRefill: "2026-07-01",
-  },
-  {
-    id: "inv-7",
-    name: "Eyectores de saliva desechables",
-    category: "Insumos",
-    unit: "paquetes",
-    stock: 5,
-    minStock: 3,
-    lastRefill: "2026-08-05",
-  },
-  {
-    id: "inv-8",
-    name: "Gel grabador ácido fosfórico 37%",
-    category: "Restauración",
-    unit: "jeringas",
-    stock: 1,
-    minStock: 2,
-    lastRefill: "2026-08-12",
-  },
-];
-
 // ── Helpers ────────────────────────────────────────────────────────
 export function getPatientById(id: string) {
   return patients.find((p) => p.id === id);
@@ -980,11 +893,4 @@ export function calcAge(dob: string) {
   )
     age--;
   return age;
-}
-
-export function inventoryStatus(item: InventoryItem): InventoryStatus {
-  if (item.stock === 0) return "critico";
-  if (item.stock < item.minStock)
-    return item.stock <= item.minStock * 0.3 ? "critico" : "bajo";
-  return "ok";
 }
