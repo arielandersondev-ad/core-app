@@ -117,38 +117,54 @@ export function AppointmentDetailSheet({
     };
   }, [isMenuOpen]);
 
-  // Load real data when sheet opens
-  useEffect(() => {
-    if (!open || !citaId) {
+  // Al abrir, cerrar o cambiar de cita se reinicia el estado durante el render
+  // (no en el efecto), para no pintar un fotograma con la cita anterior.
+  const loadKey = open && citaId ? citaId : null;
+  const [loadSource, setLoadSource] = useState<{
+    key: string | null;
+    initialAppointment: AppointmentDetailSheetProps["initialAppointment"];
+  } | undefined>(undefined);
+  if (
+    loadSource === undefined ||
+    loadSource.key !== loadKey ||
+    loadSource.initialAppointment !== initialAppointment
+  ) {
+    setLoadSource({ key: loadKey, initialAppointment });
+    if (loadKey === null) {
       setAppointment(null);
       setPatientDetails(null);
       setIsMenuOpen(false);
       setShowCancelPrompt(false);
       setErrorMessage(null);
-      return;
-    }
-
-    let isMounted = true;
-    setIsLoading(!initialAppointment);
-    setErrorMessage(null);
-
-    // Si viene initialAppointment, establecer datos de inmediato
-    if (initialAppointment) {
-      setAppointment(initialAppointment);
-      const initName =
-        initialAppointment.patientName || initialAppointment.personName;
-      const initPhone =
-        initialAppointment.patientPhone || initialAppointment.personPhone;
-      if (initName) {
-        setPatientDetails({
-          name: initName,
-          phone: initPhone || null,
-          email: null,
-          documentNumber: null,
-          notes: null,
-        });
+    } else {
+      setIsLoading(!initialAppointment);
+      setErrorMessage(null);
+      // Si viene initialAppointment, se muestran sus datos de inmediato.
+      if (initialAppointment) {
+        setAppointment(initialAppointment);
+        const initName =
+          initialAppointment.patientName || initialAppointment.personName;
+        const initPhone =
+          initialAppointment.patientPhone || initialAppointment.personPhone;
+        if (initName) {
+          setPatientDetails({
+            name: initName,
+            phone: initPhone || null,
+            email: null,
+            documentNumber: null,
+            notes: null,
+          });
+        }
       }
     }
+  }
+
+  // Cargar la cita y el paciente desde la API sí es sincronizar con un sistema
+  // externo: queda en el efecto.
+  useEffect(() => {
+    if (!open || !citaId) return;
+
+    let isMounted = true;
 
     // 1. Fetch real appointment from API
     fetchAppointmentById(citaId)

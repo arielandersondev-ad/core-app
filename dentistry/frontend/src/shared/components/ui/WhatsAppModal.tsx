@@ -30,6 +30,29 @@ export function WhatsAppModal({
   const [customText, setCustomText] = useState("");
   const [copied, setCopied] = useState(false);
 
+  // Al abrir o cambiar de cita/plantilla se reinicia el texto durante el
+  // render (no en un efecto), para no pintar primero el texto anterior.
+  const [templateSource, setTemplateSource] = useState<{
+    context: DentalWhatsAppContext | null;
+    defaultTemplate: WhatsAppTemplateKey;
+    isOpen: boolean;
+  } | null>(null);
+  if (
+    templateSource === null ||
+    templateSource.context !== context ||
+    templateSource.defaultTemplate !== defaultTemplate ||
+    templateSource.isOpen !== isOpen
+  ) {
+    setTemplateSource({ context, defaultTemplate, isOpen });
+    if (context) {
+      const tpl =
+        DENTAL_WHATSAPP_TEMPLATES.find((t) => t.key === defaultTemplate) ||
+        DENTAL_WHATSAPP_TEMPLATES[0];
+      setSelectedKey(tpl.key);
+      setCustomText(tpl.generateText(context));
+    }
+  }
+
   // Historial de navegador (Back en móvil / popstate)
   const onCloseRef = useRef(onClose);
   const isOpenRef = useRef(isOpen);
@@ -108,16 +131,6 @@ export function WhatsAppModal({
       }
     };
   }, [isOpen]);
-
-  useEffect(() => {
-    if (context) {
-      const tpl =
-        DENTAL_WHATSAPP_TEMPLATES.find((t) => t.key === defaultTemplate) ||
-        DENTAL_WHATSAPP_TEMPLATES[0];
-      setSelectedKey(tpl.key);
-      setCustomText(tpl.generateText(context));
-    }
-  }, [context, defaultTemplate, isOpen]);
 
   if (!isOpen || !context) return null;
 

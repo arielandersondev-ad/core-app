@@ -258,16 +258,27 @@ export function useAgendaAppointments(options: UseAgendaAppointmentsOptions = {}
   // Estado de expansión de tarjeta en Feed (por defecto la primera cita de dayAppts)
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (dayAppts.length > 0) {
-      setExpandedId((prev) => {
-        if (prev && dayAppts.some((a) => a.id === prev)) return prev;
-        return dayAppts[0].id;
-      });
-    } else {
-      setExpandedId(null);
-    }
-  }, [date, statusFilter, appointmentsList, dayAppts]);
+  // Cuando cambia la lista del día se conserva la tarjeta abierta si sigue en
+  // la lista; si no, se abre la primera. Se ajusta durante el render para no
+  // pintar un fotograma con la tarjeta equivocada.
+  const [expansionSource, setExpansionSource] = useState<{
+    date: string;
+    dayAppts: Appointment[];
+  } | null>(null);
+  if (
+    expansionSource === null ||
+    expansionSource.date !== date ||
+    expansionSource.dayAppts !== dayAppts
+  ) {
+    setExpansionSource({ date, dayAppts });
+    const nextExpandedId =
+      dayAppts.length === 0
+        ? null
+        : expandedId && dayAppts.some((a) => a.id === expandedId)
+          ? expandedId
+          : dayAppts[0].id;
+    if (nextExpandedId !== expandedId) setExpandedId(nextExpandedId);
+  }
 
   const handleToggleExpand = (aptId: string) => {
     setExpandedId((prev) => (prev === aptId ? null : aptId));

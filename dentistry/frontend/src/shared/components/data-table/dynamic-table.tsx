@@ -78,14 +78,14 @@ export function DynamicTable<
     sortConfig
   );
 
-  const paginatedData =
-    showPagination
-      ? useTablePagination(
-          sortedData,
-          currentPage,
-          pageSize
-        )
-      : sortedData;
+  // El hook se llama siempre (Rules of Hooks); showPagination solo decide
+  // qué filas se muestran.
+  const pageData = useTablePagination(
+    sortedData,
+    currentPage,
+    pageSize
+  );
+  const paginatedData = showPagination ? pageData : sortedData;
 
   const totalPages = Math.ceil(
     sortedData.length / pageSize

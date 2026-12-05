@@ -76,24 +76,37 @@ export default function PatientsPage() {
     await query.refetch();
   };
 
-  // Reset accumulated patients on search or status change
-  useEffect(() => {
-    setAccumulatedPatients([]);
-  }, [params.search, params.status]);
-
-  // Accumulate patients when data arrives
-  useEffect(() => {
-    if (!result?.items) return;
-    if (params.page === 1) {
-      setAccumulatedPatients(result.items);
+  // Acumulación del scroll infinito, ajustada durante el render (no en
+  // efectos): al cambiar la búsqueda o el estado se vacía; al llegar una página
+  // nueva se añade, y la página 1 reemplaza todo.
+  const listKey = `${params.search ?? ""}|${params.status ?? ""}`;
+  const [accumulationSource, setAccumulationSource] = useState<{
+    listKey: string;
+    items: PatientDto[] | undefined;
+    page: number;
+  } | null>(null);
+  const incomingItems = result?.items;
+  if (
+    accumulationSource === null ||
+    accumulationSource.listKey !== listKey ||
+    accumulationSource.items !== incomingItems ||
+    accumulationSource.page !== params.page
+  ) {
+    setAccumulationSource({ listKey, items: incomingItems, page: params.page });
+    const base =
+      accumulationSource !== null && accumulationSource.listKey !== listKey
+        ? []
+        : accumulatedPatients;
+    if (!incomingItems) {
+      if (base !== accumulatedPatients) setAccumulatedPatients(base);
+    } else if (params.page === 1) {
+      setAccumulatedPatients(incomingItems);
     } else {
-      setAccumulatedPatients((prev) => {
-        const ids = new Set(prev.map((p) => p.id));
-        const newItems = result.items.filter((p) => !ids.has(p.id));
-        return [...prev, ...newItems];
-      });
+      const ids = new Set(base.map((p) => p.id));
+      const newItems = incomingItems.filter((p) => !ids.has(p.id));
+      setAccumulatedPatients([...base, ...newItems]);
     }
-  }, [result?.items, params.page]);
+  }
 
   // IntersectionObserver for Infinite Scroll (progressive loading)
   useEffect(() => {

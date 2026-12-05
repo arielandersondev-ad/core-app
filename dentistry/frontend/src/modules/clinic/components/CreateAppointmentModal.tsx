@@ -41,6 +41,19 @@ const formatLocalPhone = (phone?: string | null): string => {
   return phone.replace(/^\+?(?:591)?[\s-]*/, "").trim();
 };
 
+// Opciones del buscador: solo nombre y teléfono local.
+const toPatientOptions = (
+  items: { id: string; fullName: string; phone?: string | null }[],
+): ComboboxOption[] =>
+  items.map((p) => {
+    const cleanPhone = formatLocalPhone(p.phone);
+    return {
+      value: p.id,
+      label: p.fullName,
+      description: cleanPhone ? cleanPhone : undefined,
+    };
+  });
+
 export function CreateAppointmentModal({
   open,
   initialPatientId,
@@ -121,15 +134,7 @@ export function CreateAppointmentModal({
         search: searchQuery.trim() || undefined,
         pageSize: 15,
       });
-      const options: ComboboxOption[] = result.items.map((p) => {
-        const cleanPhone = formatLocalPhone(p.phone);
-        return {
-          value: p.id,
-          label: p.fullName,
-          description: cleanPhone ? cleanPhone : undefined,
-        };
-      });
-      setPatientOptions(options);
+      setPatientOptions(toPatientOptions(result.items));
     } catch {
       // Fallback
     } finally {
@@ -137,8 +142,15 @@ export function CreateAppointmentModal({
     }
   }, []);
 
-  useEffect(() => {
-    if (open) {
+  // Al abrir (o si cambian los valores iniciales con el modal abierto) se
+  // reinicia el formulario durante el render, sin pintar antes el anterior.
+  const resetKey = open
+    ? `${initialPatientId ?? ""}|${initialDate ?? ""}|${todayIso}`
+    : null;
+  const [lastResetKey, setLastResetKey] = useState<string | null>(null);
+  if (resetKey !== lastResetKey) {
+    setLastResetKey(resetKey);
+    if (resetKey !== null) {
       setForm((prev) => ({
         ...prev,
         patientId: initialPatientId || "",
@@ -153,15 +165,29 @@ export function CreateAppointmentModal({
       setSelectedPersonId("");
       setPractitionerChoice(null);
       setErrors({});
-      void handleSearchPatients("");
+      setIsLoadingPatients(true);
     }
-  }, [
-    open,
-    initialPatientId,
-    initialDate,
-    todayIso,
-    handleSearchPatients,
-  ]);
+  }
+
+  // Cargar la primera página de pacientes es sincronizar con la API: va en un
+  // efecto, y la marca de carga se puso arriba durante el render.
+  useEffect(() => {
+    if (resetKey === null) return;
+    let active = true;
+    fetchPatients({ pageSize: 15 })
+      .then((result) => {
+        if (active) setPatientOptions(toPatientOptions(result.items));
+      })
+      .catch(() => {
+        // Sin opciones: el buscador permite reintentar escribiendo.
+      })
+      .finally(() => {
+        if (active) setIsLoadingPatients(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [resetKey]);
 
   const set = (k: string, v: any) => {
     setForm((f) => ({ ...f, [k]: v }));
