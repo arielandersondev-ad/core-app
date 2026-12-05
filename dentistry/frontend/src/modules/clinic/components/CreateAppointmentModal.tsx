@@ -50,7 +50,8 @@ export function CreateAppointmentModal({
   onClose,
   onSuccess,
 }: CreateAppointmentModalProps) {
-  // La sucursal sale de la prop o de la sesión (/auth/me); nunca de un valor fijo.
+  // La sucursal sale de la prop o de la sesión (/auth/me): desde HAG-103 el token lleva
+  // una sola sucursal, la activa; nunca de un valor fijo.
   const { data: session } = useCurrentSession();
   const createApptMutation = useCreateAppointment();
   const activeBranchId = propBranchId || session?.context.branchIds?.[0] || "";

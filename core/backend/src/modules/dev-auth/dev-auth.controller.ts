@@ -13,6 +13,10 @@ class DevUsersQueryDto {
 class DevTokenExchangeDto {
   @IsUUID('all')
   userId: string;
+
+  @IsOptional()
+  @IsUUID('all')
+  preferredBranchId?: string;
 }
 
 /** Solo existe en desarrollo y con el secreto de canje configurado (ver `DevAuthModule`). */
@@ -29,6 +33,6 @@ export class DevAuthController {
   @Post('dentistry-token')
   @HttpCode(HttpStatus.OK)
   dentistryToken(@Body() body: DevTokenExchangeDto) {
-    return this.exchange.exchange(body.userId);
+    return this.exchange.exchange(body.userId, new Date(), body.preferredBranchId);
   }
 }

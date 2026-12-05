@@ -14,10 +14,10 @@ import { navItemsForPlan } from "./navigation";
 export function ModuleGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { plan } = useAuthenticatedSession();
+  const { plan, permissions } = useAuthenticatedSession();
   const pathModule = moduleForPath(pathname);
   const blocked = pathModule !== null && !isModuleEnabled(plan, pathModule);
-  const fallbackHref = navItemsForPlan(plan).find((item) => !item.comingSoon)?.href ?? null;
+  const fallbackHref = navItemsForPlan(plan, permissions).find((item) => !item.comingSoon)?.href ?? null;
   // El dashboard es la entrada por defecto: si no está en el plan se pasa al primer módulo disponible.
   const redirectToFallback = blocked && pathModule === "dashboard" && fallbackHref !== null;
 

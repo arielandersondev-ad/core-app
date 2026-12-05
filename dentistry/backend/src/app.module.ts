@@ -10,6 +10,7 @@ import { ClinicalFileModule } from './modules/clinical-file/clinical-file.module
 import { TreatmentModule } from './modules/treatment/treatment.module.js';
 import { PaymentModule } from './modules/payment/payment.module.js';
 import { PractitionerModule } from './modules/practitioner/practitioner.module.js';
+import { BranchModule } from './modules/branch/branch.module.js';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { PractitionerModule } from './modules/practitioner/practitioner.module.j
     TreatmentModule,
     PaymentModule,
     PractitionerModule,
+    BranchModule,
   ],
   controllers: [],
   providers: [],

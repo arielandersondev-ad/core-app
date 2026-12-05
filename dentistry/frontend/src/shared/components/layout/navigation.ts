@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
 import { Icons } from "../icons/icons";
 import { isModuleEnabled, type DentistryModule, type SessionPlan } from "@/shared/plan/plan-access";
+import { BRANCH_SWITCH_PERMISSION } from "@/infrastructure/auth/session";
 
 export type AppSection =
   | "dashboard"
   | "pacientes"
   | "agenda"
   | "servicios"
-  | "inventario";
+  | "inventario"
+  | "mi-clinica";
 
 export const NAV_ITEMS: readonly {
   section: AppSection;
@@ -19,6 +21,8 @@ export const NAV_ITEMS: readonly {
   showInBottomNav?: boolean;
   /** Módulo en construcción: lleva la insignia "Pronto" y nunca es destino por defecto. */
   comingSoon?: boolean;
+  /** Permiso de Core sin el cual el ítem no se muestra. */
+  permission?: string;
 }[] = [
   {
     section: "dashboard",
@@ -64,6 +68,17 @@ export const NAV_ITEMS: readonly {
     showInBottomNav: false,
     comingSoon: true,
   },
+  // HAG-103: sucursales asignadas y cambio de sucursal. No es un módulo del plan, solo
+  // depende del permiso. En móvil se llega desde la sucursal activa de la barra superior.
+  {
+    section: "mi-clinica",
+    module: null,
+    label: "Mi clínica",
+    href: "/my-clinic",
+    icon: Icons.clinic,
+    showInBottomNav: false,
+    permission: BRANCH_SWITCH_PERMISSION,
+  },
 ] as const;
 
 /** El dashboard solo se marca en su propia ruta; el resto también en sus subrutas. */
@@ -71,9 +86,13 @@ export function isNavItemActive(pathname: string, href: string): boolean {
   return href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
 }
 
-/** Ítems de navegación incluidos en el plan de la organización. */
-export function navItemsForPlan(plan: SessionPlan | null) {
-  return NAV_ITEMS.filter((item) => item.module === null || isModuleEnabled(plan, item.module));
+/** Ítems de navegación incluidos en el plan de la organización y permitidos al usuario. */
+export function navItemsForPlan(plan: SessionPlan | null, permissions: readonly string[] = []) {
+  return NAV_ITEMS.filter(
+    (item) =>
+      (item.module === null || isModuleEnabled(plan, item.module)) &&
+      (!item.permission || permissions.includes(item.permission)),
+  );
 }
 
 export const SECTION_TITLES: Record<AppSection, string> = {
@@ -82,4 +101,5 @@ export const SECTION_TITLES: Record<AppSection, string> = {
   agenda: "Agenda",
   servicios: "Servicios",
   inventario: "Inventario",
+  "mi-clinica": "Mi clínica",
 };

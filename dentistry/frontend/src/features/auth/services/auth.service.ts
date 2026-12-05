@@ -6,13 +6,14 @@ import { parseSessionTokens, type SessionTokens } from "@/infrastructure/auth/se
 
 export class AuthenticationError extends Error {}
 
-export async function login(email: string, password: string): Promise<SessionTokens> {
+/** `preferredBranchId`: última sucursal usada; Core la ignora si ya no es válida. */
+export async function login(email: string, password: string, preferredBranchId?: string): Promise<SessionTokens> {
   let result: unknown;
   try {
     const url = new URL("/auth/dentistry/login", serverEnv.authApiUrl).toString();
     const response = await axios.post(
       url,
-      { email, password },
+      preferredBranchId ? { email, password, preferredBranchId } : { email, password },
       {
         headers: { Accept: "application/json" },
         timeout: 15_000,

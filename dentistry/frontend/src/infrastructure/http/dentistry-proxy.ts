@@ -130,6 +130,8 @@ const ROUTES: readonly ProxyRule[] = [
   { method: "POST", pattern: /^persons$/ },
   { method: "GET", pattern: new RegExp(`^persons/${UUID}$`) },
   { method: "POST", pattern: new RegExp(`^persons/${UUID}/convert$`) },
+  // HAG-103: sucursales asignadas para "Mi clínica". El cambio lo hace una Server Action contra Core.
+  { method: "GET", pattern: /^branches$/ },
   {
     method: "GET",
     pattern: /^practitioners$/,

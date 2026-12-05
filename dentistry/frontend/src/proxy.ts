@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   accessTokenSecondsLeft,
   DENTISTRY_ACCESS_COOKIE,
+  DENTISTRY_BRANCH_COOKIE,
   DENTISTRY_REFRESH_COOKIE,
   REFRESH_LEEWAY_SECONDS,
   sessionCookies,
@@ -39,7 +40,8 @@ export async function proxy(request: NextRequest) {
     return secondsLeft > 0 ? NextResponse.next() : rejectSession(request, true);
   }
 
-  const outcome = await requestSessionRefresh(refreshToken);
+  // La última sucursal usada viaja como preferencia para que la renovación no cambie de sucursal.
+  const outcome = await requestSessionRefresh(refreshToken, request.cookies.get(DENTISTRY_BRANCH_COOKIE)?.value);
   if (outcome.kind === "renewed") {
     const cookies = sessionCookies(outcome.tokens);
     // La petición actual debe usar ya el token nuevo (layouts y route handlers).
@@ -61,6 +63,7 @@ export const config = {
     "/dashboard/:path*", "/agenda/:path*", "/patients/:path*",
     "/treatments/:path*", "/payments/:path*",
     "/register-payment/:path*", "/services/:path*", "/inventory/:path*",
+    "/my-clinic/:path*",
     "/api/:path*",
   ],
 };

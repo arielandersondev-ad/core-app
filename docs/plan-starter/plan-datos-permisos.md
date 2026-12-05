@@ -59,10 +59,11 @@ Fuente: `@RequirePermission` en `dentistry/backend/src`. La columna "En seed" se
 | `dentistry:payments:read` | Pagos, cuenta del tratamiento, pago y propuesta de la atención | No | En uso |
 | `dentistry:payments:create` | Abono al tratamiento, pago de la atención | No | En uso |
 | `dentistry:payments:void` | `POST .../payments/:id/void` | No | En uso |
+| `dentistry:branches:switch` | `GET /branches` (Dentistry) y `POST /auth/dentistry/switch-branch` (Core) | No | **Nuevo (HAG-103).** "Mi clínica" y cambio de sucursal |
 | `dentistry:services:read` / `create` / `update` / `delete` | `/services` | No | **Sin uso tras HAG-95.** No crearlos; si ya existen, quitarlos de los roles |
 | `dentistry:services:manage` | Ningún controlador (solo personas de desarrollo y frontend) | No | Obsoleto; no crear |
 
-En total hay que crear **22 permisos**, todos en uso.
+En total hay que crear **23 permisos**, todos en uso (22 de los módulos más `dentistry:branches:switch`, HAG-103).
 
 ## 4. Matriz rol → permisos recomendada
 
@@ -83,6 +84,7 @@ El modelo de Core no fija roles: cada organización los crea en el setup (`POST 
 | `treatments:create` / `update` | ✅ | ✅ | — |
 | `payments:read` / `create` | ✅ | ✅ | ✅ |
 | `payments:void` | ✅ | — | — |
+| `branches:switch` | ✅ | — | — |
 
 Justificación:
 
@@ -96,6 +98,10 @@ Justificación:
 ### Reglas confirmadas
 
 - **Cobros:** cualquier rol puede registrar un pago. El autor queda registrado y visible (ver arriba).
+- **Una sucursal a la vez (HAG-103):** el token de Dentistry lleva una sola sucursal activa (`branchIds` con un elemento); toda la API filtra por ella. Sin cambios de BD: la membresía puede seguir teniendo varias sucursales asignadas en Core.
+  - **Primera sucursal:** la asignación vigente más antigua de la membresía (`OrganizationMembershipBranch.createdAt`, y el `id` en caso de empate) cuya sucursal está activa y es de la organización. Es la que recibe quien no puede cambiar de sucursal.
+  - **Cambiar de sucursal:** solo con `dentistry:branches:switch` (propietario), desde la pestaña **Mi clínica** (`/my-clinic`). Core valida asignación, estado y permiso (`POST /auth/dentistry/switch-branch`); si lo rechaza responde 403 `BRANCH_NOT_ASSIGNED` o `BRANCH_SWITCH_FORBIDDEN` y la sesión no cambia.
+  - **Al iniciar sesión:** quien tiene el permiso entra a la última sucursal usada en ese navegador (cookie HttpOnly `crowant_dentistry_branch`); si ya no es válida, a la primera. No hay pantalla de selección obligatoria.
 - **Asignación de citas (HAG-93):** una cita puede asignarse a cualquier profesional de la sucursal de la cita, no solo a uno mismo. Profesional es quien tiene `dentistry:encounters:create`, es decir, el propietario y el odontólogo; recepción no. Si se elige alguien fuera de esa lista, el backend responde 400 `PRACTITIONER_NOT_AVAILABLE`.
 
 ## 5. Plan de la organización
@@ -140,7 +146,7 @@ Requisito: un usuario de Core con `roles:read|create|update`, `plans:read|update
 
 | # | Paso | Dónde | Verificación |
 |---|---|---|---|
-| 1 | Inventario: listar los permisos existentes | `/roles` → editor de permisos (`GET /role/permissions`) | Anotar cuáles de los 22 ya existen. Si hay algún `dentistry:services:*`, anotarlo para el paso 3 |
+| 1 | Inventario: listar los permisos existentes | `/roles` → editor de permisos (`GET /role/permissions`) | Anotar cuáles de los 23 ya existen. Si hay algún `dentistry:services:*`, anotarlo para el paso 3 |
 | 2 | Crear los permisos que falten, con código exacto (`dentistry:<recurso>:<acción>`) y nombre legible | `/roles` → "Crear permiso" (`POST /role/permissions`) | La lista agrupada por recurso muestra `appointments`, `patients`, `encounters`, `files`, `treatments` y `payments` con todas sus acciones. El código se normaliza a minúsculas; un 409 o duplicado indica que ya existía |
 | 3 | Crear los roles que falten en la organización (`OWNER`, `DENTIST`, `RECEPTION`) | `/roles` → "Crear rol" (`POST /role/create` con `organizationId`) | `GET /role/get-list-org?organizationId=…` los muestra |
 | 4 | Asignar permisos a cada rol según §4 | `/roles` → seleccionar rol → editor → guardar (`PUT /role/:roleId/permissions`) | **El PUT reemplaza la lista completa**: incluir también los permisos de Core que el rol ya tenía. `GET /role/permissions/:roleId` devuelve exactamente la lista esperada, sin `dentistry:services:*` |
@@ -158,9 +164,10 @@ Para cada usuario de la demo:
    - `plan.modules` igual a `["patients","agenda","appointments","procedures","dashboard","treatments","payments","files"]`.
    - `plan.limits` con los cupos de §5.
 2. Recorrido por pantalla:
-   - **Propietario:** dashboard, agenda (crear cita con el profesional real, HAG-93), paciente nuevo, ficha de salud, atención completa con procedimientos y precio, cobro de la atención, cuenta del paciente con presupuesto y abono, subir y anular archivo, anular pago.
+   - **Propietario:** "Mi clínica" lista sus sucursales con la activa marcada; cambiar a otra actualiza la sucursal de la barra superior y la agenda, y tras cerrar sesión y volver a entrar sigue en la última elegida. Además: dashboard, agenda (crear cita con el profesional real, HAG-93), paciente nuevo, ficha de salud, atención completa con procedimientos y precio, cobro de la atención, cuenta del paciente con presupuesto y abono, subir y anular archivo, anular pago.
    - **Odontólogo:** agenda, atención y cobro de la atención; el pago muestra "Registrado por" con su nombre. Al intentar anular un pago debe recibir 403 sin romper la pantalla.
    - **Recepción:** agenda, alta de paciente y abono desde la cuenta; el abono muestra "Registrado por" con su nombre. Abrir una atención debe dar 403.
+   - **Odontólogo y recepción:** no ven "Mi clínica" en el menú; `GET /auth/me` muestra una sola sucursal en `context.branchIds` (la primera asignada) y su nombre en `context.activeBranch`.
 3. Ninguna respuesta devuelve `MODULE_NOT_IN_PLAN` en los módulos activos.
 
 ## 7. Automatización (ticket futuro)
@@ -190,7 +197,7 @@ Repetir estos pasos a mano en cada entorno es frágil. Se propone un **seed idem
 
 ## 9. Checklist de la demo
 
-- [ ] Los 22 permisos de §3 existen en Core; no se creó ningún `dentistry:services:*` nuevo.
+- [ ] Los 23 permisos de §3 existen en Core (incluido `dentistry:branches:switch`, solo en `OWNER`); no se creó ningún `dentistry:services:*` nuevo.
 - [ ] `OWNER`, `DENTIST` y `RECEPTION` tienen exactamente los permisos de §4; los tres tienen `payments:read|create`.
 - [ ] Cada pago de la demo muestra "Registrado por" con el nombre de quien lo cobró.
 - [ ] El plan estándar tiene `treatments: true`, `services` e `inventory` en `false`, y cupos suficientes para usuarios y sucursales.

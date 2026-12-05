@@ -21,6 +21,7 @@ import {
   parseRefreshToken,
   refreshHashMatches,
 } from '../services/refresh-token.js';
+import { selectActiveBranch, type BranchPreference } from '../services/active-branch.js';
 
 const INVALID_SESSION = 'Sesión inválida o expirada';
 const REFRESH_IN_PROGRESS = 'La sesión se está renovando; reintenta la petición';
@@ -34,7 +35,17 @@ export class RefreshSessionUseCase {
     private readonly sessionIssuer: AuthSessionIssuer,
   ) {}
 
-  async execute(refreshToken: string, audience: TokenAudience, now = new Date()): Promise<AuthResult> {
+  /**
+   * `branchPreference` solo aplica a Dentistry: la última sucursal usada (no estricta) o un
+   * cambio explícito de sucursal (estricta), que se valida antes de rotar el refresh token
+   * para que un cambio rechazado no invalide la sesión del cliente.
+   */
+  async execute(
+    refreshToken: string,
+    audience: TokenAudience,
+    now = new Date(),
+    branchPreference: BranchPreference | null = null,
+  ): Promise<AuthResult> {
     const parsed = parseRefreshToken(refreshToken);
     if (!parsed) throw new UnauthorizedException(INVALID_SESSION);
 
@@ -77,6 +88,10 @@ export class RefreshSessionUseCase {
       throw new ForbiddenException('La organización no tiene acceso a Dentistry');
     }
 
+    if (audience === TOKEN_AUDIENCES.dentistry && branchPreference?.strict) {
+      selectActiveBranch(record, branchPreference);
+    }
+
     const secret = generateRefreshSecret();
     const rotated = await this.sessions.rotate(
       session.id,
@@ -91,6 +106,7 @@ export class RefreshSessionUseCase {
       audience,
       { id: session.id, secret, expiresAt: session.expiresAt },
       now,
+      branchPreference,
     );
   }
 }

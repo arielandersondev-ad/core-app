@@ -45,8 +45,9 @@ test("Plan: valida el bloque plan de /auth/me", () => {
 
 test("Plan: la navegación y el shell filtran por plan", () => {
   const read = (file) => fs.readFileSync(path.join(root, "src/shared/components/layout", file), "utf8");
-  assert.match(read("app-sidebar.tsx"), /navItemsForPlan\(plan\)/);
-  assert.match(read("bottom-nav.tsx"), /navItemsForPlan\(plan\)/);
+  // HAG-103: además del plan, el menú filtra los ítems que exigen un permiso ("Mi clínica").
+  assert.match(read("app-sidebar.tsx"), /navItemsForPlan\(plan, session\.permissions\)/);
+  assert.match(read("bottom-nav.tsx"), /navItemsForPlan\(plan, permissions\)/);
   assert.match(read("app-shell.tsx"), /<ModuleGate>/);
   const navigation = read("navigation.ts");
   for (const code of ["dashboard", "patients", "agenda"]) {

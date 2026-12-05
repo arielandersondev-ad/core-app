@@ -51,7 +51,7 @@ export function AppSidebar() {
 
       {/* Nav */}
       <nav aria-label="Navegación principal" className="flex flex-1 flex-col gap-1 overflow-y-auto px-1.5 pt-4 pb-3 xl:px-3">
-        {navItemsForPlan(plan).map(({ section, label, href, icon, comingSoon }) => {
+        {navItemsForPlan(plan, session.permissions).map(({ section, label, href, icon, comingSoon }) => {
           const active = isNavItemActive(pathname, href);
 
           return (

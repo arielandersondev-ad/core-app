@@ -24,8 +24,8 @@ const STUCK_MS = 4000;
  */
 export function BottomNav() {
   const pathname = usePathname();
-  const { plan } = useAuthenticatedSession();
-  const visibleItems = navItemsForPlan(plan).filter((item) => item.showInBottomNav !== false);
+  const { plan, permissions } = useAuthenticatedSession();
+  const visibleItems = navItemsForPlan(plan, permissions).filter((item) => item.showInBottomNav !== false);
   const activeIndex = visibleItems.findIndex(({ href }) => isNavItemActive(pathname, href));
 
   // Posición donde está (o estará) la burbuja; va por detrás de activeIndex durante la transición.

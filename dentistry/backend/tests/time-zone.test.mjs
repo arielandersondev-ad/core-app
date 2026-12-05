@@ -180,9 +180,13 @@ test('/auth/me informa zonas y los nombres visibles de usuario y organización',
     { read: async () => null },
     new TimeZoneResolver(fakePrisma({ branches: { [branchId]: LIMA } })),
     {
-      read: async (userId, organizationId) => {
-        profileCalls.push([userId, organizationId]);
-        return { user: { firstName: 'Ana', lastName: 'Rojas' }, organizationName: 'Clínica Sonrisa' };
+      read: async (userId, organizationId, activeBranchId) => {
+        profileCalls.push([userId, organizationId, activeBranchId]);
+        return {
+          user: { firstName: 'Ana', lastName: 'Rojas' },
+          organizationName: 'Clínica Sonrisa',
+          activeBranchName: 'Sede Lima',
+        };
       },
     },
   );
@@ -197,14 +201,17 @@ test('/auth/me informa zonas y los nombres visibles de usuario y organización',
   assert.deepEqual(me.context.branchTimeZones, { [branchId]: LIMA });
   assert.deepEqual(me.user, { id: 'user', firstName: 'Ana', lastName: 'Rojas' });
   assert.equal(me.context.organizationName, 'Clínica Sonrisa');
-  assert.deepEqual(profileCalls, [['user', 'org']]);
+  // HAG-103: el token lleva una sola sucursal y /auth/me la informa con su nombre.
+  assert.deepEqual(profileCalls, [['user', 'org', branchId]]);
+  assert.deepEqual(me.context.activeBranch, { id: branchId, name: 'Sede Lima' });
 
   const unknown = new DentistryAuthController(
     { read: async () => null },
     new TimeZoneResolver(fakePrisma()),
-    { read: async () => ({ user: null, organizationName: null }) },
+    { read: async () => ({ user: null, organizationName: null, activeBranchName: null }) },
   );
   const fallback = await unknown.me({ sub: 'user', membershipId: 'm', organizationId: 'org', branchIds: [], permissions: [] });
   assert.deepEqual(fallback.user, { id: 'user', firstName: null, lastName: null });
   assert.equal(fallback.context.organizationName, null);
+  assert.equal(fallback.context.activeBranch, null);
 });

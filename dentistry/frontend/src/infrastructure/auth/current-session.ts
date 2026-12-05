@@ -6,6 +6,14 @@ import { isSessionPlan } from "@/shared/plan/plan-access";
 
 const isOptionalText = (value: unknown) => value === undefined || value === null || typeof value === "string";
 
+/** `activeBranch` es opcional para tolerar un backend anterior a HAG-103. */
+function isOptionalActiveBranch(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  if (typeof value !== "object") return false;
+  const branch = value as { id?: unknown; name?: unknown };
+  return typeof branch.id === "string" && isOptionalText(branch.name);
+}
+
 function isCurrentSession(value: unknown): value is CurrentSession {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<CurrentSession>;
@@ -13,6 +21,7 @@ function isCurrentSession(value: unknown): value is CurrentSession {
     isOptionalText(candidate.user.firstName) &&
     isOptionalText(candidate.user.lastName) &&
     isOptionalText(candidate.context?.organizationName) &&
+    isOptionalActiveBranch(candidate.context?.activeBranch) &&
     typeof candidate.context?.membershipId === "string" &&
     typeof candidate.context?.organizationId === "string" &&
     Array.isArray(candidate.context?.branchIds) &&

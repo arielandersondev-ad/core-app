@@ -303,6 +303,14 @@ export class PrismaUserRepository extends UserRepository {
         deletedAt: null,
       }).all();
 
+    // Orden determinista: la primera es la asignación vigente más antigua (createdAt y luego id).
+    // El token de Dentistry usa esa primera sucursal cuando no hay otra elegida (HAG-103).
+    membershipBranches.sort(
+      (a, b) =>
+        a.createdAt.getTime() - b.createdAt.getTime() ||
+        String(a.id).localeCompare(String(b.id)),
+    );
+
     for (const membershipBranch of membershipBranches) {
       const branch = await this.prisma.orm.core.Branch.first({
         id: membershipBranch.branchId,

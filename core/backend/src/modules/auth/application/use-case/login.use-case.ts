@@ -13,6 +13,7 @@ import {
 } from '../contracts/auth-session-policy.js';
 import { AuthSessionIssuer } from '../services/auth-session-issuer.js';
 import { generateRefreshSecret, hashRefreshSecret } from '../services/refresh-token.js';
+import type { BranchPreference } from '../services/active-branch.js';
 import { LoginDto } from '../../presentation/dto/login.dto.js';
 
 export type LoginClientContext = {
@@ -73,11 +74,18 @@ export class LoginUseCase {
       expiresAt: new Date(now.getTime() + authSessionLifetimeSeconds() * 1000),
     });
 
+    // La sucursal preferida (la última usada) es solo una preferencia: si ya no es válida
+    // se entra a la primera asignada en lugar de rechazar el login.
+    const branchPreference: BranchPreference | null = credentials.preferredBranchId
+      ? { branchId: credentials.preferredBranchId, strict: false }
+      : null;
+
     return await this.sessionIssuer.issue(
       record,
       audience,
       { id: session.id, secret, expiresAt: session.expiresAt },
       now,
+      branchPreference,
     );
   }
 

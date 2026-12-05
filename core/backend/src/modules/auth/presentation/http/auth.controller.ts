@@ -4,7 +4,7 @@ import { RefreshSessionUseCase } from '../../application/use-case/refresh-sessio
 import { LogoutUseCase } from '../../application/use-case/logout.use-case.js';
 import { TOKEN_AUDIENCES } from '../../application/contracts/token-audience.js';
 import { LoginDto } from '../dto/login.dto.js';
-import { RefreshTokenDto } from '../dto/refresh-token.dto.js';
+import { DentistryRefreshTokenDto, RefreshTokenDto, SwitchBranchDto } from '../dto/refresh-token.dto.js';
 import { GetCurrentSessionUseCase } from '../../application/use-case/get-current-session.use-case.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { CurrentPrincipal } from './decorators/current-principal.decorator.js';
@@ -57,8 +57,29 @@ export class AuthController {
 
   @Post('dentistry/refresh')
   @HttpCode(HttpStatus.OK)
-  async refreshDentistry(@Body() body: RefreshTokenDto) {
-    return await this.refreshSessionUseCase.execute(body.refresh_token, TOKEN_AUDIENCES.dentistry);
+  async refreshDentistry(@Body() body: DentistryRefreshTokenDto) {
+    return await this.refreshSessionUseCase.execute(
+      body.refresh_token,
+      TOKEN_AUDIENCES.dentistry,
+      new Date(),
+      body.preferredBranchId ? { branchId: body.preferredBranchId, strict: false } : null,
+    );
+  }
+
+  /**
+   * Cambio de sucursal de Dentistry (HAG-103). Exige el permiso `dentistry:branches:switch`
+   * salvo que se pida la primera sucursal asignada. Errores 403 estables:
+   * `BRANCH_NOT_ASSIGNED` y `BRANCH_SWITCH_FORBIDDEN`; en ambos casos la sesión no se rota.
+   */
+  @Post('dentistry/switch-branch')
+  @HttpCode(HttpStatus.OK)
+  async switchDentistryBranch(@Body() body: SwitchBranchDto) {
+    return await this.refreshSessionUseCase.execute(
+      body.refresh_token,
+      TOKEN_AUDIENCES.dentistry,
+      new Date(),
+      { branchId: body.branchId, strict: true },
+    );
   }
 
   @Post('logout')
