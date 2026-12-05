@@ -72,6 +72,9 @@ const { PrismaRoleWriter } = await import(
 const { PrismaPatientRepository } = await import(
   '../../../dentistry/backend/dist/modules/patient/infrastructure/prisma-patient.repository.js'
 );
+const { PrismaPlanEntitlementsReader } = await import(
+  '../../../dentistry/backend/dist/modules/auth/infrastructure/prisma-plan-entitlements.reader.js'
+);
 const { CreatePatientUseCase } = await import(
   '../../../dentistry/backend/dist/modules/patient/application/use-case/create-patient.use-case.js'
 );
@@ -183,7 +186,10 @@ test(
             description: null,
             vertical: 'DENTISTRY',
             durationDays: 30,
-            entitlements: { limits: { patients: 300 } },
+            entitlements: {
+              features: { appointments: true, clinicalHistory: true },
+              limits: { patients: 300, members: 10, branches: 3 },
+            },
             priceMinor: null,
             currency: null,
             isActive: true,
@@ -197,7 +203,10 @@ test(
           });
           assert.equal(grant.entitlementsSnapshot.schemaVersion, 1);
           await plans.update(plan.id, {
-            entitlements: { limits: { patients: 900 } },
+            entitlements: {
+              features: { appointments: true, clinicalHistory: true },
+              limits: { patients: 900, members: 10, branches: 3 },
+            },
             isActive: false,
           });
           assert.equal(
@@ -215,7 +224,11 @@ test(
         },
       );
       const patients = new PrismaPatientRepository(dentistryDb);
-      const createPatient = new CreatePatientUseCase(patients);
+      // Real reader against the fixture: the patient quota comes from the assigned plan snapshot.
+      const createPatient = new CreatePatientUseCase(
+        patients,
+        new PrismaPlanEntitlementsReader(dentistryDb),
+      );
       let patient;
       await t.test(
         'paciente conserva DATE en TZ America/La_Paz y usa solo deletedAt',
