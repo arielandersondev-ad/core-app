@@ -130,33 +130,6 @@ const ROUTES: readonly ProxyRule[] = [
   { method: "POST", pattern: /^persons$/ },
   { method: "GET", pattern: new RegExp(`^persons/${UUID}$`) },
   { method: "POST", pattern: new RegExp(`^persons/${UUID}/convert$`) },
-  {
-    method: "GET",
-    pattern: /^services$/,
-    query: {
-      parameters: ["organizationId", "search", "category", "isActive", "status", "page", "limit", "pageSize", "offset"],
-      errorMessage: "Filtro de servicios inválido.",
-    },
-  },
-  { method: "POST", pattern: /^services$/ },
-  {
-    method: "GET",
-    pattern: new RegExp(`^services/${UUID}$`),
-    query: {
-      parameters: ["organizationId"],
-      errorMessage: "Parámetros de servicio inválidos.",
-    },
-  },
-  { method: "PATCH", pattern: new RegExp(`^services/${UUID}$`) },
-  { method: "PATCH", pattern: new RegExp(`^services/${UUID}/toggle-status$`) },
-  {
-    method: "DELETE",
-    pattern: new RegExp(`^services/${UUID}$`),
-    query: {
-      parameters: ["organizationId"],
-      errorMessage: "Parámetros de servicio inválidos.",
-    },
-  },
 ];
 
 function jsonError(message: string, status: number): Response {

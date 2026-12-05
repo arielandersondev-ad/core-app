@@ -15,7 +15,6 @@ export interface Treatment {
   id: string;
   patientId: string;
   title: string | null;
-  serviceName: string | null;
   status: TreatmentStatus;
   agreedPriceMinor: number | null;
   currency: string | null;

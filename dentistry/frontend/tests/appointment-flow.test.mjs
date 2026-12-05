@@ -297,7 +297,7 @@ test('Frontend BFF Proxy: valida la lista blanca de rutas permitidas para citas 
 });
 
 // ============================================================================
-// 5. HAG-41: CreateAppointmentModal dinámico, UUIDs en servicios y formatCurrency
+// 5. HAG-41: CreateAppointmentModal dinámico (servicios retirados en HAG-95)
 // ============================================================================
 
 test('HAG-41: CreateAppointmentModal no contiene slugs ni moneda Bs. hardcodeada y usa UUIDs canónicos', () => {
@@ -321,16 +321,12 @@ test('HAG-41: CreateAppointmentModal no contiene slugs ni moneda Bs. hardcodeada
     "No debe contener 'Bs.' hardcodeado; debe usar formatCurrency",
   );
 
-  // 3. Importación y uso de formatCurrency
-  assert.match(
+  // 3-4. HAG-95: sin catálogo de servicios ni servicios de respaldo
+  assert.doesNotMatch(
     content,
-    /import\s+\{\s*formatCurrency\s*\}\s+from\s+"@app\/ui"/,
-    'Debe importar formatCurrency de @app/ui',
+    /fetchDentalServices|FALLBACK_DENTAL_SERVICES|serviceIds|api\/services/,
+    'El modal ya no consulta ni envía servicios',
   );
-
-  // 4. Fallback services con UUIDs v7 válidos
-  const matches = content.match(/id:\s*"([0-9a-fA-F-]{36})"/g) || [];
-  assert.ok(matches.length >= 4, 'Debe definir al menos 4 servicios fallback con UUIDs válidos');
 
   // 5. branchId y practitionerMembershipId dinámicos
   assert.match(
@@ -375,11 +371,11 @@ test('HAG-45: CreateAppointmentModal permite odontólogo y servicios opcionales 
     'No debe obligar a seleccionar servicios en validate()',
   );
 
-  // 3. Duración por defecto de 30 min cuando no se seleccionan servicios
+  // 3. Duración por defecto de 30 min (ya no hay servicios que la sumen)
   assert.match(
     content,
-    /effectiveDurationMin\s*=\s*totalDurationMin\s*>\s*0\s*\?\s*totalDurationMin\s*:\s*30/,
-    'Debe aplicar duración fallback de 30 min si no hay servicios',
+    /DEFAULT_DURATION_MIN\s*=\s*30/,
+    'Debe aplicar duración por defecto de 30 min',
   );
 
   // 4. TimePicker editable para Hora de Fin / Fin Estimado
@@ -395,10 +391,10 @@ test('HAG-45: CreateAppointmentModal permite odontólogo y servicios opcionales 
     /practitionerMembershipId:\s*activePractitionerId\s*\|\|\s*undefined/,
     'Debe enviar undefined si el profesional no fue asignado',
   );
-  assert.match(
+  assert.doesNotMatch(
     content,
-    /serviceIds:\s*form\.serviceIds\.length\s*\?\s*form\.serviceIds\s*:\s*undefined/,
-    'Debe enviar undefined si no se seleccionaron servicios',
+    /serviceIds?:/,
+    'HAG-95: el payload ya no lleva servicios',
   );
 });
 
@@ -533,12 +529,13 @@ test('HAG-49: AppointmentDetailSheet.tsx consume datos reales de paciente/person
     'Debe soportar initialAppointment para visualización instantánea',
   );
 
-  // 3. Uso de formatCurrency de @app/ui (cero 'Bs. {totalPrice}' hardcodeado)
-  assert.match(
+  // 3. HAG-95: sin catálogo de servicios ni precios; muestra el motivo de la cita
+  assert.doesNotMatch(
     content,
-    /import\s*\{[^}]*formatCurrency[^}]*\}\s*from\s*"@app\/ui"/,
-    'Debe importar formatCurrency desde @app/ui',
+    /fetchDentalServices|api\/services|totalPrice/,
+    'El detalle ya no consulta servicios ni suma precios',
   );
+  assert.match(content, /appointment\?\.reason\?\.trim\(\)/, 'Debe mostrar el motivo de la cita');
   assert.equal(
     /Total:\s*Bs\.\s*\{totalPrice/.test(content),
     false,

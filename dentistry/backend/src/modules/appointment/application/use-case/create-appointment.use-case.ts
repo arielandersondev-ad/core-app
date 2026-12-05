@@ -14,8 +14,6 @@ export interface CreateAppointmentCommand {
   patientId?: string;
   personId?: string;
   practitionerMembershipId?: string | null;
-  serviceId?: string;
-  serviceIds?: string[];
   treatmentId?: string | null;
   scheduledStartAt: Date;
   scheduledEndAt: Date;
@@ -55,24 +53,16 @@ export class CreateAppointmentUseCase {
       );
     }
 
-    const serviceIds = [
-      ...new Set([
-        ...(command.serviceId ? [command.serviceId] : []),
-        ...(command.serviceIds ?? []),
-      ]),
-    ];
-
     if (
       !(await this.appointmentRepository.referencesBelongToOrganization({
         organizationId: command.organizationId,
         patientId: command.patientId,
         personId: command.personId,
-        serviceIds,
         treatmentId: command.treatmentId,
       }))
     ) {
       throw new BadRequestException(
-        'Paciente, persona, servicio o tratamiento inválido para la organización.',
+        'Paciente, persona o tratamiento inválido para la organización.',
       );
     }
 
@@ -99,7 +89,6 @@ export class CreateAppointmentUseCase {
       patientId: command.patientId,
       personId: command.personId,
       practitionerMembershipId: command.practitionerMembershipId ?? null,
-      serviceIds,
       treatmentId: command.treatmentId,
       scheduledStartAt: command.scheduledStartAt,
       scheduledEndAt: command.scheduledEndAt,

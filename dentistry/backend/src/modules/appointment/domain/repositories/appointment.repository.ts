@@ -29,7 +29,6 @@ export interface AppointmentReferences {
   organizationId: string;
   patientId?: string;
   personId?: string;
-  serviceIds: string[];
   treatmentId?: string | null;
 }
 

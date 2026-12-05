@@ -239,10 +239,6 @@ test('PrismaAppointmentRepository: valida aislamiento y estado activo de todas l
   const deletedPatientId = randomUUID();
   const personId = randomUUID();
   const deletedPersonId = randomUUID();
-  const activeSvc1 = randomUUID();
-  const activeSvc2 = randomUUID();
-  const inactiveSvc = randomUUID();
-  const otherOrgSvc = randomUUID();
   const treatmentId = randomUUID();
 
   const fakePrisma = {
@@ -270,24 +266,8 @@ test('PrismaAppointmentRepository: valida aislamiento y estado activo de todas l
             return null;
           },
         },
-        DentalService: {
-          first: async (filter) => {
-            if (
-              (filter.id === activeSvc1 || filter.id === activeSvc2) &&
-              filter.organizationId === organizationId &&
-              filter.isActive === true
-            ) {
-              return { id: filter.id, organizationId, isActive: true };
-            }
-            if (filter.id === inactiveSvc && filter.isActive === true) {
-              return null; // servicio inactivo
-            }
-            if (filter.id === otherOrgSvc && filter.organizationId === organizationId) {
-              return null; // pertenece a otra org
-            }
-            return null;
-          },
-        },
+        // HAG-95: las citas ya no validan servicios.
+        DentalService: { first: async () => { throw new Error('no debe consultar DentalService'); } },
         Treatment: {
           first: async (filter) => {
             if (
@@ -306,11 +286,10 @@ test('PrismaAppointmentRepository: valida aislamiento y estado activo de todas l
 
   const repository = new PrismaAppointmentRepository(fakePrisma);
 
-  // Caso Válido: Paciente + 2 servicios activos + tratamiento propio
+  // Caso Válido: Paciente + tratamiento propio
   const valid = await repository.referencesBelongToOrganization({
     organizationId,
     patientId,
-    serviceIds: [activeSvc1, activeSvc2],
     treatmentId,
   });
   assert.equal(valid, true);
@@ -319,7 +298,6 @@ test('PrismaAppointmentRepository: valida aislamiento y estado activo de todas l
   const invalidDeletedPatient = await repository.referencesBelongToOrganization({
     organizationId,
     patientId: deletedPatientId,
-    serviceIds: [activeSvc1],
   });
   assert.equal(invalidDeletedPatient, false);
 
@@ -327,7 +305,6 @@ test('PrismaAppointmentRepository: valida aislamiento y estado activo de todas l
   const invalidOtherOrgPatient = await repository.referencesBelongToOrganization({
     organizationId: otherOrgId,
     patientId,
-    serviceIds: [activeSvc1],
   });
   assert.equal(invalidOtherOrgPatient, false);
 
@@ -335,7 +312,6 @@ test('PrismaAppointmentRepository: valida aislamiento y estado activo de todas l
   const validPerson = await repository.referencesBelongToOrganization({
     organizationId,
     personId,
-    serviceIds: [activeSvc1],
   });
   assert.equal(validPerson, true);
 
@@ -343,46 +319,25 @@ test('PrismaAppointmentRepository: valida aislamiento y estado activo de todas l
   const invalidDeletedPerson = await repository.referencesBelongToOrganization({
     organizationId,
     personId: deletedPersonId,
-    serviceIds: [activeSvc1],
   });
   assert.equal(invalidDeletedPerson, false);
-
-  // Rechazo: Uno de los servicios está inactivo
-  const invalidServiceInactive = await repository.referencesBelongToOrganization({
-    organizationId,
-    patientId,
-    serviceIds: [activeSvc1, inactiveSvc],
-  });
-  assert.equal(invalidServiceInactive, false);
-
-  // Rechazo: Uno de los servicios pertenece a otra organización
-  const invalidServiceOtherOrg = await repository.referencesBelongToOrganization({
-    organizationId,
-    patientId,
-    serviceIds: [activeSvc1, otherOrgSvc],
-  });
-  assert.equal(invalidServiceOtherOrg, false);
 
   // Rechazo: Tratamiento indicado para persona sin paciente formal
   const invalidTreatmentForPerson = await repository.referencesBelongToOrganization({
     organizationId,
     personId,
-    serviceIds: [activeSvc1],
     treatmentId,
   });
   assert.equal(invalidTreatmentForPerson, false);
 });
 
 // ============================================================================
-// 3. REPOSITORY INTEGRATION: create() atómico y mapeo de AppointmentService
+// 3. REPOSITORY INTEGRATION: create() atómico sin AppointmentService (HAG-95)
 // ============================================================================
 
-test('PrismaAppointmentRepository: create() persiste la cita y sus AppointmentServices en transacción', async () => {
+test('PrismaAppointmentRepository: create() persiste la cita en transacción sin escribir AppointmentService', async () => {
   const patientId = randomUUID();
-  const svc1 = randomUUID();
-  const svc2 = randomUUID();
   let createdAppointmentRow = null;
-  const createdServices = [];
 
   const fakeTx = {
     orm: {
@@ -399,18 +354,7 @@ test('PrismaAppointmentRepository: create() persiste la cita y sus AppointmentSe
             return createdAppointmentRow;
           },
         },
-        AppointmentService: {
-          create: async (data) => {
-            const row = {
-              id: randomUUID(),
-              ...data,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            };
-            createdServices.push(row);
-            return row;
-          },
-        },
+        AppointmentService: { create: async () => { throw new Error('no debe crear AppointmentService'); } },
       },
     },
   };
@@ -425,7 +369,6 @@ test('PrismaAppointmentRepository: create() persiste la cita y sus AppointmentSe
     branchId,
     patientId,
     practitionerMembershipId: practitionerId,
-    serviceIds: [svc1, svc2],
     scheduledStartAt: new Date('2026-11-01T15:00:00Z'),
     scheduledEndAt: new Date('2026-11-01T15:30:00Z'),
     reason: 'Limpieza dental',
@@ -440,10 +383,7 @@ test('PrismaAppointmentRepository: create() persiste la cita y sus AppointmentSe
   assert.equal(created.patientId, patientId);
   assert.equal(created.status, 'SCHEDULED');
   assert.equal(createdAppointmentRow.patientId, patientId);
-  assert.equal(createdServices.length, 2);
-  assert.equal(createdServices[0].serviceId, svc1);
-  assert.equal(createdServices[1].serviceId, svc2);
-  assert.equal(created.services.length, 2);
+  assert.equal('services' in created.toJSON(), false);
 });
 
 // ============================================================================
@@ -481,6 +421,7 @@ test('AppointmentController: mapea claims del DentistryPrincipal y pasa al UseCa
     branchId,
     patientId: randomUUID(),
     practitionerMembershipId: actorId,
+    // Campo de un cliente antiguo: el controlador ya no lo reenvía (HAG-95).
     serviceIds: [randomUUID()],
     scheduledStartAt: '2026-11-01T09:00:00.000Z',
     scheduledEndAt: '2026-11-01T09:30:00.000Z',
@@ -499,4 +440,5 @@ test('AppointmentController: mapea claims del DentistryPrincipal y pasa al UseCa
   assert.ok(receivedCommand.scheduledEndAt instanceof Date);
   assert.equal(receivedCommand.reason, dto.reason);
   assert.equal(receivedCommand.notes, dto.notes);
+  assert.equal('serviceIds' in receivedCommand, false);
 });

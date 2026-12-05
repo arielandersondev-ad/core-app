@@ -48,14 +48,25 @@ test("Plan: la navegación y el shell filtran por plan", () => {
   assert.match(read("bottom-nav.tsx"), /navItemsForPlan\(plan\)/);
   assert.match(read("app-shell.tsx"), /<ModuleGate>/);
   const navigation = read("navigation.ts");
-  for (const code of ["dashboard", "patients", "agenda", "services"]) {
+  for (const code of ["dashboard", "patients", "agenda"]) {
     assert.match(navigation, new RegExp(`module: "${code}"`));
   }
   // Tratamientos y pagos viven en la cuenta del paciente, no como secciones globales del menú.
   // HAG-96: el inventario no tenía modelo ni backend; se retiró del menú.
-  for (const code of ["treatments", "payments", "inventory"]) {
+  // HAG-95: el catálogo de servicios se retiró del frontend y de la API.
+  for (const code of ["treatments", "payments", "inventory", "services"]) {
     assert.doesNotMatch(navigation, new RegExp(`module: "${code}"`));
   }
   assert.equal(fs.existsSync(path.join(root, "src/app/(platform)/inventory")), false);
   assert.equal(fs.existsSync(path.join(root, "src/modules/clinic/views/Inventory.tsx")), false);
+  for (const retired of [
+    "src/app/(platform)/services",
+    "src/modules/clinic/views/Services.tsx",
+    "src/modules/clinic/views/ServiceFormModal.tsx",
+    "src/modules/clinic/views/Treatments.tsx",
+    "src/modules/clinic/api/services.ts",
+    "src/modules/clinic/hooks/use-dental-services.ts",
+  ]) {
+    assert.equal(fs.existsSync(path.join(root, retired)), false, retired);
+  }
 });

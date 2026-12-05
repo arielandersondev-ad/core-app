@@ -29,16 +29,6 @@ test("HAG-55 Agenda.tsx: Integra PullToRefresh con handleRefreshAppointments", (
   assert.match(content, /fetchAppointments\(\{\s*date\s*\}\)/, "handleRefreshAppointments debe recargar citas por fecha");
 });
 
-test("HAG-55 Treatments.tsx: Integra PullToRefresh con handleRefresh", () => {
-  const filePath = path.resolve(__dirname, "../src/modules/clinic/views/Treatments.tsx");
-  const content = fs.readFileSync(filePath, "utf8");
-
-  assert.match(content, /import\s*\{[^}]*PullToRefresh[^}]*\}\s*from\s*["']@\/shared\/components\/ui["']/, "Debe importar PullToRefresh");
-  assert.match(content, /handleRefresh/, "Debe definir handleRefresh");
-  assert.match(content, /<PullToRefresh\s+onRefresh=\{handleRefresh\}/, "Debe envolver el catálogo con PullToRefresh");
-  assert.match(content, /loadPage\(1,\s*true\)/, "handleRefresh debe recargar desde la página 1");
-});
-
 test("HAG-55 patients-page.tsx: Integra PullToRefresh con handleRefresh", () => {
   const filePath = path.resolve(__dirname, "../src/features/patient/views/patients-page.tsx");
   const content = fs.readFileSync(filePath, "utf8");

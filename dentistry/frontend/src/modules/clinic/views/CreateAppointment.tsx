@@ -123,8 +123,6 @@ export default function CreateAppointment({
         branchId: LEGACY_BRANCH_ID,
         patientId: form.patientId,
         practitionerMembershipId: form.professionalId,
-        serviceId: form.serviceIds[0],
-        serviceIds: form.serviceIds,
         scheduledStartAt: startIso,
         scheduledEndAt: endIso,
         notes: form.notes,

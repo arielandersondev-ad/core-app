@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef } from "react";
 import { BottomSheet } from "@/shared/components/ui";
 import { Icons } from "@/shared/components/ui/Icons";
-import { formatCurrency } from "@app/ui";
 import {
   fetchAppointmentById,
   updateAppointmentStatus,
@@ -12,7 +11,6 @@ import {
 } from "@/modules/clinic/api/appointments";
 import { useAppointmentDetail } from "@/modules/clinic/hooks";
 import { fetchPatientById } from "@/features/patient/services/patient.service";
-import { fetchDentalServices, DentalServiceDto } from "@/modules/clinic/api/services";
 import { normalizePhoneNumber } from "@/shared/utils/whatsapp-generator";
 import { useTimeZoneResolver } from "@/shared/time/use-time-zone";
 import { AppointmentEncounterActions } from "@/features/clinical-encounter/components/appointment-encounter-actions";
@@ -25,7 +23,7 @@ interface AppointmentDetailSheetProps {
   onClose: () => void;
   onStatusUpdated?: (citaId: string, newStatus: string) => void;
   onOpenPayment?: (citaId: string, patientId?: string, amount?: number) => void;
-  onOpenWhatsApp?: (patientName: string, patientPhone: string, serviceName: string, dateStr: string, timeStr: string) => void;
+  onOpenWhatsApp?: (patientName: string, patientPhone: string, appointmentLabel: string, dateStr: string, timeStr: string) => void;
   onRegisterProcedure?: (target: AppointmentProcedureTarget) => void;
 }
 
@@ -90,7 +88,6 @@ export function AppointmentDetailSheet({
     }
     return null;
   });
-  const [servicesList, setServicesList] = useState<DentalServiceDto[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -200,17 +197,6 @@ export function AppointmentDetailSheet({
           }
         }
 
-        // 3. Fetch real dental services catalog
-        try {
-          const svcs = await fetchDentalServices({
-            organizationId: apt.organizationId,
-          });
-          if (isMounted) {
-            setServicesList(svcs);
-          }
-        } catch {
-          // If services list query fails, keep fallback
-        }
       })
       .catch((err) => {
         if (isMounted) {
@@ -257,57 +243,8 @@ export function AppointmentDetailSheet({
     ? Math.max(Math.round((endDate.getTime() - startDate.getTime()) / 60000), 15)
     : 30;
 
-  // Resolve matching services from real API catalog
-  const currentServiceIds = appointment?.serviceIds && appointment.serviceIds.length > 0
-    ? appointment.serviceIds
-    : appointment?.serviceId
-      ? [appointment.serviceId]
-      : [];
-
-  const matchedServices = currentServiceIds.map((id) => {
-    const found = servicesList.find((s) => s.id === id);
-    if (found) {
-      return {
-        id: found.id,
-        name: found.name,
-        price: found.basePriceMinor / 100,
-        currency: found.currency || "BOB",
-        duration: found.durationMinutes,
-      };
-    }
-    const aptSvc = appointment?.services?.find((s) => s.serviceId === id);
-    if (aptSvc?.serviceName) {
-      return {
-        id,
-        name: aptSvc.serviceName,
-        price: (aptSvc.priceMinor ?? 0) / 100,
-        currency: aptSvc.currency || "BOB",
-        duration: aptSvc.durationMinutes || 30,
-      };
-    }
-    return {
-      id,
-      name: appointment?.serviceName || "Consulta / Evaluación general",
-      price: 0,
-      currency: "BOB",
-      duration: 30,
-    };
-  });
-
-  const effectiveServices =
-    matchedServices.length > 0
-      ? matchedServices
-      : [
-          {
-            id: "general",
-            name: appointment?.serviceName || "Consulta / Evaluación general",
-            price: 0,
-            currency: "BOB",
-            duration: durationMinutes || 30,
-          },
-        ];
-
-  const totalPrice = effectiveServices.reduce((sum, s) => sum + s.price, 0);
+  // Las citas no llevan catálogo de servicios (HAG-95): se muestra el motivo registrado.
+  const appointmentLabel = appointment?.reason?.trim() || "Consulta / Evaluación general";
 
   // Kebab menu actions (modificaciones de estado)
   const handleMutateStatus = async (targetStatus: string) => {
@@ -340,7 +277,7 @@ export function AppointmentDetailSheet({
   const handleTriggerPayment = () => {
     setIsMenuOpen(false);
     if (!citaId || !appointment) return;
-    onOpenPayment?.(citaId, appointment.patientId, totalPrice);
+    onOpenPayment?.(citaId, appointment.patientId);
   };
 
   const handleTriggerWhatsApp = () => {
@@ -348,8 +285,7 @@ export function AppointmentDetailSheet({
     if (!appointment) return;
     const patName = patientDetails?.name || "Paciente";
     const patPhone = patientDetails?.phone || "";
-    const svcName = matchedServices[0]?.name || "Consulta odontológica";
-    onOpenWhatsApp?.(patName, patPhone, svcName, dateFormatted, startTimeStr);
+    onOpenWhatsApp?.(patName, patPhone, appointmentLabel, dateFormatted, startTimeStr);
   };
 
   const currentStatus = appointment?.status ?? "SCHEDULED";
@@ -651,37 +587,17 @@ export function AppointmentDetailSheet({
               </div>
             </div>
 
-            {/* SECCIÓN 3: Procedimientos Odontológicos & Costo (Read-only) */}
-            <div className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] font-semibold">
-                  Procedimientos Planificados
-                </span>
-                <span className="font-mono font-bold text-xs text-[var(--primary)]">
-                  Total: {formatCurrency(totalPrice, { currency: "BOB" })}
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-1.5 pt-1">
-                {effectiveServices.map((svc, idx) => (
-                  <div
-                    key={`${svc.id}-${idx}`}
-                    className="flex items-center justify-between p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]/70 text-xs"
-                  >
-                    <div className="min-w-0 pr-2">
-                      <p className="font-medium text-[var(--foreground)] truncate">
-                        {svc.name}
-                      </p>
-                      <span className="text-[10px] text-[var(--muted)] font-mono">
-                        {svc.duration} min
-                      </span>
-                    </div>
-                    <span className="font-mono font-semibold text-[var(--foreground)] shrink-0">
-                      {formatCurrency(svc.price, { currency: svc.currency || "BOB" })}
-                    </span>
-                  </div>
-                ))}
-              </div>
+            {/* SECCIÓN 3: Motivo de la cita (Read-only) */}
+            <div className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] flex flex-col gap-1">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] font-semibold">
+                Motivo
+              </span>
+              <p className="font-medium text-xs text-[var(--foreground)]">
+                {appointmentLabel}
+              </p>
+              <span className="text-[10px] text-[var(--muted)] font-mono">
+                {durationMinutes} min
+              </span>
             </div>
 
             {/* SECCIÓN 4: Odontólogo Tratante & Ubicación (Read-only) */}

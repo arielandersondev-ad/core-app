@@ -150,7 +150,7 @@ function TreatmentCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-display text-base font-semibold text-foreground">
-            {treatment.title ?? treatment.serviceName ?? "Tratamiento sin nombre"}
+            {treatment.title ?? "Tratamiento sin nombre"}
           </h3>
           <Badge variant={treatment.status === "COMPLETED" ? "success" : "primary"} size="sm">
             {treatmentStatusLabels[treatment.status]}

@@ -59,8 +59,6 @@ export class AppointmentController {
       patientId: dto.patientId,
       personId: dto.personId,
       practitionerMembershipId: dto.practitionerMembershipId,
-      serviceId: dto.serviceId,
-      serviceIds: dto.serviceIds,
       treatmentId: dto.treatmentId,
       scheduledStartAt: parseZonedInstant(dto.scheduledStartAt, timeZone, 'scheduledStartAt'),
       scheduledEndAt: parseZonedInstant(dto.scheduledEndAt, timeZone, 'scheduledEndAt'),

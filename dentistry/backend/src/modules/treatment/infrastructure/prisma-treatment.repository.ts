@@ -78,22 +78,10 @@ export class PrismaTreatmentRepository extends TreatmentRepository {
     return treatment;
   }
 
-  async serviceExists(
-    organizationId: string,
-    serviceId: string,
-  ): Promise<boolean> {
-    const row = await this.prisma.orm.dentistry.DentalService.first({
-      id: serviceId,
-      organizationId,
-    });
-    return row !== null;
-  }
-
   async create(data: TreatmentCreateData): Promise<TreatmentWithBalance> {
     const row = await this.prisma.orm.dentistry.Treatment.create({
       organizationId: data.organizationId,
       patientId: data.patientId,
-      serviceId: data.serviceId,
       title: data.title,
       practitionerMembershipId: data.practitionerMembershipId,
       status: 'PROPOSED',
@@ -136,7 +124,7 @@ export class PrismaTreatmentRepository extends TreatmentRepository {
     });
   }
 
-  /** Añade nombre del servicio y dinero recibido (pagos COMPLETED) a cada fila. */
+  /** Añade el dinero recibido (pagos COMPLETED) a cada fila. */
   private async hydrate(
     client: Client,
     organizationId: string,
@@ -144,32 +132,16 @@ export class PrismaTreatmentRepository extends TreatmentRepository {
   ): Promise<TreatmentWithBalance[]> {
     if (rows.length === 0) return [];
     const treatmentIds = rows.map((row) => row.id);
-    const serviceIds = [
-      ...new Set(rows.flatMap((row) => (row.serviceId ? [row.serviceId] : []))),
-    ];
+    const payments = await client.orm.dentistry.Payment.where({
+      organizationId,
+      status: 'COMPLETED',
+    })
+      .where((payment) => payment.treatmentId.in(treatmentIds))
+      .all();
 
-    const loadServices = async (): Promise<{ id: string; name: string }[]> =>
-      serviceIds.length === 0
-        ? []
-        : client.orm.dentistry.DentalService.where({ organizationId })
-            .where((service) => service.id.in(serviceIds))
-            .all();
-    const [services, payments] = await Promise.all([
-      loadServices(),
-      client.orm.dentistry.Payment.where({
-        organizationId,
-        status: 'COMPLETED',
-      })
-        .where((payment) => payment.treatmentId.in(treatmentIds))
-        .all(),
-    ]);
-
-    const serviceNames = new Map<string, string>(
-      services.map((service) => [service.id, service.name]),
-    );
     const paid = sumPaidByTreatment(payments);
     return rows.map((row) =>
-      withBalance(toTreatmentEntity(row, serviceNames), paid.get(row.id) ?? 0),
+      withBalance(toTreatmentEntity(row), paid.get(row.id) ?? 0),
     );
   }
 }

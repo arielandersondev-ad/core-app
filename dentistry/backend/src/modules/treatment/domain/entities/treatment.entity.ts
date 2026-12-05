@@ -20,8 +20,6 @@ export interface Treatment {
   id: string;
   organizationId: string;
   patientId: string;
-  serviceId: string | null;
-  serviceName: string | null;
   /** Nombre para mostrar. Nulo solo en tratamientos anteriores a este campo. */
   title: string | null;
   practitionerMembershipId: string | null;

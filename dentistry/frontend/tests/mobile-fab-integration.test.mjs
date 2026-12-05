@@ -90,27 +90,3 @@ test("HAG-32 Pacientes (patients-page.tsx y Patients.tsx): Integra MobileFloatin
     "Patients.tsx también debe integrar MobileFloatingActionMenu con 'Nuevo Paciente'",
   );
 });
-
-test("HAG-32 Tratamientos (Treatments.tsx): Integra MobileFloatingActionMenu (md:hidden) con acción 'Nuevo Servicio'", () => {
-  const treatmentsPath = path.resolve(
-    __dirname,
-    "../src/modules/clinic/views/Treatments.tsx",
-  );
-  const content = fs.readFileSync(treatmentsPath, "utf8");
-
-  assert.match(
-    content,
-    /<MobileFloatingActionMenu[\s\S]*?className="md:hidden"/,
-    "Treatments.tsx debe incluir MobileFloatingActionMenu con md:hidden",
-  );
-  assert.match(
-    content,
-    /label:\s*"Nuevo Servicio"[\s\S]*?onClick:\s*handleOpenCreate/,
-    "Treatments.tsx debe incluir acción 'Nuevo Servicio' que abre ServiceFormModal",
-  );
-  assert.match(
-    content,
-    /hidden md:inline-flex[\s\S]*?Nuevo servicio/,
-    "Treatments.tsx debe preservar el botón de cabecera tradicional en desktop (hidden md:inline-flex)",
-  );
-});

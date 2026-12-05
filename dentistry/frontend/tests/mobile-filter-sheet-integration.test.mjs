@@ -7,44 +7,6 @@ import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-test("HAG-36 Treatments.tsx: Integra MobileFilterSheet y FilterTriggerButton en modo móvil", () => {
-  const filePath = path.resolve(__dirname, "../src/modules/clinic/views/Treatments.tsx");
-  const content = fs.readFileSync(filePath, "utf8");
-
-  // 1. Imports desde el barrel de UI
-  assert.match(
-    content,
-    /MobileFilterSheet[\s\S]*?FilterTriggerButton/,
-    "Treatments.tsx debe importar MobileFilterSheet y FilterTriggerButton",
-  );
-
-  // 2. Toolbar bimodal: desktop (hidden md:flex) y mobile (md:hidden)
-  assert.match(
-    content,
-    /className="hidden md:flex items-center justify-between gap-3 w-full"/,
-    "Treatments.tsx debe mantener la toolbar horizontal en desktop (hidden md:flex)",
-  );
-  assert.match(
-    content,
-    /className="md:hidden flex items-center gap-2 w-full"/,
-    "Treatments.tsx debe presentar barra compacta de una fila en móvil (md:hidden)",
-  );
-
-  // 3. FilterTriggerButton con activeCount dinámico
-  assert.match(
-    content,
-    /<FilterTriggerButton[\s\S]*?onClick=\{[\s\S]*?setIsFilterSheetOpen\(true\)[\s\S]*?activeCount=\{activeFilterCount\}/,
-    "FilterTriggerButton debe abrir el sheet y mostrar activeFilterCount",
-  );
-
-  // 4. MobileFilterSheet con Categoría y Estado
-  assert.match(
-    content,
-    /<MobileFilterSheet[\s\S]*?isOpen=\{isFilterSheetOpen\}[\s\S]*?title="Filtros de Tratamientos"[\s\S]*?onClear=\{[\s\S]*?setSelectedCategory\("all"\)[\s\S]*?setStatusFilter\("all"\)/,
-    "MobileFilterSheet debe configurarse con title, onClear y onApply",
-  );
-});
-
 test("HAG-36 Pacientes (patients-page.tsx): Integra MobileFilterSheet y FilterTriggerButton", () => {
   const filePath = path.resolve(__dirname, "../src/features/patient/views/patients-page.tsx");
   const content = fs.readFileSync(filePath, "utf8");

@@ -204,18 +204,16 @@ export default function AppointmentDetail({
     color: "#0ea5e9",
   };
 
-  const rawServiceIds = apiAppointment?.serviceIds?.length
-    ? apiAppointment.serviceIds
-    : mockApt?.serviceIds?.length
+  const rawServiceIds = mockApt?.serviceIds?.length
     ? mockApt.serviceIds
-    : [apiAppointment?.serviceId || mockApt?.serviceId || ""].filter(Boolean);
+    : [mockApt?.serviceId || ""].filter(Boolean);
 
   const allServices = rawServiceIds
     .map((id) => getServiceById(id))
     .filter(Boolean) as NonNullable<ReturnType<typeof getServiceById>>[];
 
-  const fallbackSvc = getServiceById(apiAppointment?.serviceId || mockApt?.serviceId || "") || {
-    id: apiAppointment?.serviceId || mockApt?.serviceId || "default",
+  const fallbackSvc = getServiceById(mockApt?.serviceId || "") || {
+    id: mockApt?.serviceId || "default",
     name: "Consulta odontológica",
     price: 150,
     durationMin: 30,

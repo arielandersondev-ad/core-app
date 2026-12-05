@@ -89,7 +89,6 @@ export class TreatmentController {
       organizationId: principal.organizationId,
       patientId,
       title: dto.title,
-      serviceId: dto.serviceId,
       estimatedSessions: dto.estimatedSessions,
       agreedPriceMinor: dto.agreedPriceMinor,
       currency: dto.currency,

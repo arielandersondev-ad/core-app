@@ -6,7 +6,6 @@ export type AppSection =
   | "dashboard"
   | "pacientes"
   | "agenda"
-  | "servicios"
   | "inventario";
 
 export const NAV_ITEMS: readonly {
@@ -41,14 +40,6 @@ export const NAV_ITEMS: readonly {
     icon: Icons.agenda,
     showInBottomNav: true,
   },
-  {
-    section: "servicios",
-    module: "services",
-    label: "Servicios",
-    href: "/services",
-    icon: Icons.services,
-    showInBottomNav: false,
-  },
 ] as const;
 
 /** El dashboard solo se marca en su propia ruta; el resto también en sus subrutas. */
@@ -65,6 +56,5 @@ export const SECTION_TITLES: Record<AppSection, string> = {
   dashboard: "Dashboard",
   pacientes: "Pacientes",
   agenda: "Agenda",
-  servicios: "Servicios Odontológicos",
   inventario: "Inventario",
 };

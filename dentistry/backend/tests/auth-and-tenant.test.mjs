@@ -92,8 +92,7 @@ test('el mapper conserva valores y asociaciones con los nombres nuevos de citas'
   const { toAppointmentEntity } = await import(
     '../dist/modules/appointment/infrastructure/appointment.mapper.js'
   );
-  const actor = randomUUID(),
-    serviceId = randomUUID();
+  const actor = randomUUID();
   const row = {
     id: randomUUID(),
     organizationId: randomUUID(),
@@ -103,16 +102,6 @@ test('el mapper conserva valores y asociaciones con los nombres nuevos de citas'
     treatmentId: null,
     updatedByMembershipId: actor,
     rowVersion: 2,
-    services: [
-      {
-        id: randomUUID(),
-        serviceId,
-        priceMinor: 1000,
-        currency: 'BOB',
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    ],
     scheduledStartAt: new Date('2026-10-22T14:00:00Z'),
     scheduledEndAt: new Date('2026-10-22T14:30:00Z'),
     status: 'CANCELED',
@@ -133,14 +122,15 @@ test('el mapper conserva valores y asociaciones con los nombres nuevos de citas'
   assert.equal(appointment.canceledByMembershipId, actor);
   assert.equal(appointment.status, 'CANCELED');
   assert.equal(appointment.notes, row.notes);
-  assert.equal(appointment.serviceId, serviceId);
-  assert.deepEqual(appointment.serviceIds, [serviceId]);
-  assert.equal(appointment.services[0].currency, 'BOB');
+  // HAG-95: la cita ya no expone servicios.
+  for (const key of ['serviceId', 'serviceIds', 'services', 'serviceName']) {
+    assert.equal(key in appointment.toJSON(), false, key);
+  }
   assert.equal(appointment.rowVersion, 2);
   assert.equal('professionalMembershipId' in appointment, false);
 });
 
-test('las citas admiten cero o varios servicios sin ampliar la autoasignación existente', async () => {
+test('las citas se crean sin servicios y sin ampliar la autoasignación existente', async () => {
   const { CreateAppointmentUseCase } = await import(
     '../dist/modules/appointment/application/use-case/create-appointment.use-case.js'
   );
@@ -170,24 +160,14 @@ test('las citas admiten cero o varios servicios sin ampliar la autoasignación e
     scheduledEndAt: new Date('2026-10-22T14:30:00Z'),
   };
   await useCase.execute(command);
-  assert.deepEqual(created.serviceIds, []);
-  assert.equal(created.serviceId, '');
+  assert.equal('serviceIds' in created.toJSON(), false);
   await assert.rejects(
     useCase.execute({
       ...command,
-      serviceId: randomUUID(),
       practitionerMembershipId: randomUUID(),
     }),
     { status: 403 },
   );
-  const serviceId = randomUUID();
-  await useCase.execute({
-    ...command,
-    serviceId,
-    serviceIds: [serviceId, serviceId],
-  });
-  assert.deepEqual(created.serviceIds, [serviceId]);
-  assert.equal(created.serviceId, serviceId);
   assert.equal(created.practitionerMembershipId, actor);
   assert.equal(created.scheduledStartAt, command.scheduledStartAt);
   assert.equal(created.status, 'SCHEDULED');

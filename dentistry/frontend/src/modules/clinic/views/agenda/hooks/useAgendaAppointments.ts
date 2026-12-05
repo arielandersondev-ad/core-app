@@ -162,20 +162,6 @@ export function mapDtoToAppointment(dto: AppointmentDto, timeZone: string): Appo
   const startTime = timeIn(dto.scheduledStartAt, timeZone);
   const endTime = timeIn(dto.scheduledEndAt, timeZone);
 
-  const serviceIds =
-    dto.services && dto.services.length > 0
-      ? dto.services.map((s) => s.serviceId)
-      : dto.serviceIds && dto.serviceIds.length > 0
-        ? dto.serviceIds
-        : dto.serviceId
-          ? [dto.serviceId]
-          : [];
-
-  const serviceName =
-    dto.serviceName ||
-    (dto.services && dto.services[0]?.serviceName) ||
-    undefined;
-
   return {
     id: dto.id,
     branchId: dto.branchId,
@@ -185,10 +171,11 @@ export function mapDtoToAppointment(dto: AppointmentDto, timeZone: string): Appo
     personName: dto.personName,
     patientPhone: dto.patientPhone || dto.personPhone,
     personPhone: dto.personPhone,
-    serviceName,
+    // Las citas ya no llevan servicios (HAG-95): la etiqueta es el motivo.
+    serviceName: dto.reason?.trim() || undefined,
     professionalId: dto.practitionerMembershipId || "",
-    serviceId: dto.serviceId || serviceIds[0] || "",
-    serviceIds,
+    serviceId: "",
+    serviceIds: [],
     date: civilDateIn(dto.scheduledStartAt, timeZone),
     startTime,
     endTime,

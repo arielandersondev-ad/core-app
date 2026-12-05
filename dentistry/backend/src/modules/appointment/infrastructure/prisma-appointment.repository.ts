@@ -9,10 +9,7 @@ import {
   CheckOverlapParams,
   FindAppointmentsFilters,
 } from '../domain/repositories/appointment.repository.js';
-import {
-  AppointmentServiceRow,
-  toAppointmentEntity,
-} from './appointment.mapper.js';
+import { toAppointmentEntity } from './appointment.mapper.js';
 
 @Injectable()
 export class PrismaAppointmentRepository extends AppointmentRepository {
@@ -39,25 +36,13 @@ export class PrismaAppointmentRepository extends AppointmentRepository {
         notes: appointment.notes,
         createdByMembershipId: appointment.createdByMembershipId,
       });
-      const services: AppointmentServiceRow[] = [];
-      for (const serviceId of appointment.serviceIds) {
-        services.push(
-          await tx.orm.dentistry.AppointmentService.create({
-            organizationId: appointment.organizationId,
-            appointmentId: row.id,
-            serviceId,
-          }),
-        );
-      }
       return toAppointmentEntity({
         ...row,
         personId: (row as any).personId ?? appointment.personId,
-        services,
         patientName: appointment.patientName ?? null,
         patientPhone: appointment.patientPhone ?? null,
         personName: appointment.personName ?? null,
         personPhone: appointment.personPhone ?? null,
-        serviceName: appointment.serviceName ?? null,
       });
     });
   }
@@ -72,13 +57,7 @@ export class PrismaAppointmentRepository extends AppointmentRepository {
     });
     if (!row) return null;
 
-    const [services, patient, person, dentalServices] = await Promise.all([
-      this.prisma.orm?.dentistry?.AppointmentService?.where
-        ? this.prisma.orm.dentistry.AppointmentService.where({
-            organizationId,
-            appointmentId: id,
-          }).all()
-        : Promise.resolve([]),
+    const [patient, person] = await Promise.all([
       row.patientId && this.prisma.orm?.dentistry?.Patient?.first
         ? this.prisma.orm.dentistry.Patient.first({
             id: row.patientId,
@@ -91,26 +70,7 @@ export class PrismaAppointmentRepository extends AppointmentRepository {
             organizationId,
           })
         : Promise.resolve(null),
-      this.prisma.orm?.dentistry?.DentalService?.where
-        ? this.prisma.orm.dentistry.DentalService.where({
-            organizationId,
-          }).all()
-        : Promise.resolve([]),
     ]);
-
-    const serviceMap = new Map<string, string>();
-    for (const ds of dentalServices || []) {
-      serviceMap.set(ds.id, ds.name);
-    }
-
-    const enrichedServices: AppointmentServiceRow[] = (services || []).map(
-      (s) => ({
-        ...s,
-        service: serviceMap.has(s.serviceId)
-          ? { name: serviceMap.get(s.serviceId)! }
-          : undefined,
-      }),
-    );
 
     const patientName = patient
       ? `${patient.firstName ?? ''} ${patient.lastName ?? ''}`.trim() || null
@@ -126,35 +86,22 @@ export class PrismaAppointmentRepository extends AppointmentRepository {
     const personPhone =
       person?.phone && person.phone.trim() ? person.phone.trim() : null;
 
-    const primaryServiceName =
-      enrichedServices[0]?.service?.name ??
-      (services?.[0] ? serviceMap.get(services[0].serviceId) : null) ??
-      ((row as any).serviceId ? serviceMap.get((row as any).serviceId) : null) ??
-      null;
-
     return toAppointmentEntity({
       ...row,
-      services: enrichedServices,
       patientName,
       patientPhone,
       personName,
       personPhone,
-      serviceName: primaryServiceName,
     });
   }
 
   async findByFilters(
     filters: FindAppointmentsFilters,
   ): Promise<Appointment[]> {
-    const [rows, links, patients, persons, dentalServices] = await Promise.all([
+    const [rows, patients, persons] = await Promise.all([
       this.prisma.orm.dentistry.Appointment.where({
         organizationId: filters.organizationId,
       }).all(),
-      this.prisma.orm?.dentistry?.AppointmentService?.where
-        ? this.prisma.orm.dentistry.AppointmentService.where({
-            organizationId: filters.organizationId,
-          }).all()
-        : Promise.resolve([]),
       this.prisma.orm?.dentistry?.Patient?.where
         ? this.prisma.orm.dentistry.Patient.where({
             organizationId: filters.organizationId,
@@ -162,11 +109,6 @@ export class PrismaAppointmentRepository extends AppointmentRepository {
         : Promise.resolve([]),
       this.prisma.orm?.dentistry?.Person?.where
         ? this.prisma.orm.dentistry.Person.where({
-            organizationId: filters.organizationId,
-          }).all()
-        : Promise.resolve([]),
-      this.prisma.orm?.dentistry?.DentalService?.where
-        ? this.prisma.orm.dentistry.DentalService.where({
             organizationId: filters.organizationId,
           }).all()
         : Promise.resolve([]),
@@ -193,29 +135,12 @@ export class PrismaAppointmentRepository extends AppointmentRepository {
       }
     }
 
-    const serviceMap = new Map<string, string>();
-    for (const s of dentalServices || []) {
-      serviceMap.set(s.id, s.name);
-    }
-
     const zones = filters.civilDate
       ? await this.timeZones.forBranches(
           filters.organizationId,
           (rows || []).map((row) => row.branchId),
         )
       : null;
-
-    const servicesByAppointment = new Map<string, AppointmentServiceRow[]>();
-    for (const link of links || []) {
-      const services = servicesByAppointment.get(link.appointmentId) ?? [];
-      services.push({
-        ...link,
-        service: serviceMap.has(link.serviceId)
-          ? { name: serviceMap.get(link.serviceId)! }
-          : undefined,
-      });
-      servicesByAppointment.set(link.appointmentId, services);
-    }
 
     return (rows || [])
       .filter((row) => {
@@ -247,24 +172,15 @@ export class PrismaAppointmentRepository extends AppointmentRepository {
         (a, b) => a.scheduledStartAt.getTime() - b.scheduledStartAt.getTime(),
       )
       .map((row) => {
-        const apptServices = servicesByAppointment.get(row.id) ?? [];
         const patientInfo = row.patientId ? patientMap.get(row.patientId) : undefined;
         const personId = (row as any).personId;
         const personInfo = personId ? personMap.get(personId) : undefined;
-        const primaryServiceName =
-          apptServices[0]?.service?.name ??
-          (apptServices[0] ? serviceMap.get(apptServices[0].serviceId) : null) ??
-          ((row as any).serviceId ? serviceMap.get((row as any).serviceId) : null) ??
-          null;
-
         return toAppointmentEntity({
           ...row,
-          services: apptServices,
           patientName: patientInfo?.name ?? null,
           patientPhone: patientInfo?.phone ?? null,
           personName: personInfo?.name ?? null,
           personPhone: personInfo?.phone ?? null,
-          serviceName: primaryServiceName,
         });
       });
   }
@@ -306,14 +222,6 @@ export class PrismaAppointmentRepository extends AppointmentRepository {
       if (!person) return false;
     } else {
       return false;
-    }
-    for (const id of params.serviceIds) {
-      const service = await this.prisma.orm.dentistry.DentalService.first({
-        id,
-        organizationId,
-        isActive: true,
-      });
-      if (!service) return false;
     }
     if (params.treatmentId) {
       const treatment = await this.prisma.orm.dentistry.Treatment.first({

@@ -75,15 +75,6 @@ const { PrismaPatientRepository } = await import(
 const { CreatePatientUseCase } = await import(
   '../../../dentistry/backend/dist/modules/patient/application/use-case/create-patient.use-case.js'
 );
-const { PrismaDentalServiceRepository } = await import(
-  '../../../dentistry/backend/dist/modules/service/infrastructure/prisma-dental-service.repository.js'
-);
-const { DentalService } = await import(
-  '../../../dentistry/backend/dist/modules/service/domain/entities/dental-service.entity.js'
-);
-const { DentalServiceSupply } = await import(
-  '../../../dentistry/backend/dist/modules/service/domain/entities/dental-service-supply.entity.js'
-);
 const { PrismaAppointmentRepository } = await import(
   '../../../dentistry/backend/dist/modules/appointment/infrastructure/prisma-appointment.repository.js'
 );
@@ -529,74 +520,6 @@ test(
         },
       );
 
-      const services = new PrismaDentalServiceRepository(dentistryDb);
-      let service, secondService;
-      await t.test(
-        'servicios e insumos persisten sin inventoryItemId y revierten altas parciales',
-        async () => {
-          const input = {
-            organizationId: organization.id,
-            name: 'Limpieza',
-            createdByMembershipId: actor,
-          };
-          service = await services.create(
-            new DentalService({
-              ...input,
-              supplies: [
-                new DentalServiceSupply({
-                  organizationId: organization.id,
-                  name: 'Guantes',
-                }),
-              ],
-            }),
-          );
-          assert.equal(
-            (await services.findById(service.id, organization.id)).supplies
-              .length,
-            1,
-          );
-          const count = (await dentistryDb.orm.dentistry.DentalService.all())
-            .length;
-          await assert.rejects(
-            services.create(
-              new DentalService({
-                ...input,
-                name: 'Revertido',
-                supplies: [
-                  new DentalServiceSupply({
-                    organizationId: organization.id,
-                    name: 'Inválido',
-                    estimatedCostMinor: -1,
-                  }),
-                ],
-              }),
-            ),
-          );
-          assert.equal(
-            (await dentistryDb.orm.dentistry.DentalService.all()).length,
-            count,
-          );
-          const previousName = service.name;
-          service.updateDetails({
-            name: 'Cambio revertido',
-            updatedByMembershipId: actor,
-            supplies: [
-              new DentalServiceSupply({
-                organizationId: organization.id,
-                name: 'Inválido',
-                estimatedCostMinor: -1,
-              }),
-            ],
-          });
-          await assert.rejects(services.update(service));
-          service = await services.findById(service.id, organization.id);
-          assert.equal(service.name, previousName);
-          assert.equal(service.supplies[0].name, 'Guantes');
-          secondService = await services.create(
-            new DentalService({ ...input, name: 'Revisión' }),
-          );
-        },
-      );
       const appointments = new PrismaAppointmentRepository(dentistryDb);
       const appointmentInput = {
         organizationId: organization.id,
@@ -609,58 +532,28 @@ test(
       };
       let appointment;
       await t.test(
-        'citas con cero/varios servicios y rollback si falla una asociación',
+        'citas persisten sin servicios: la API ya no escribe AppointmentService (HAG-95)',
         async () => {
-          const empty = await appointments.create(
+          appointment = await appointments.create(
             new Appointment(appointmentInput),
           );
-          assert.deepEqual(
-            (await appointments.findById(empty.id, organization.id)).serviceIds,
-            [],
+          const stored = await appointments.findById(
+            appointment.id,
+            organization.id,
           );
-          appointment = await appointments.create(
-            new Appointment({
-              ...appointmentInput,
-              serviceIds: [service.id, secondService.id, service.id],
-            }),
-          );
-          assert.deepEqual(appointment.serviceIds, [
-            service.id,
-            secondService.id,
-          ]);
-          assert.deepEqual(
-            (await appointments.findById(appointment.id, organization.id))
-              .serviceIds,
-            appointment.serviceIds,
-          );
+          assert.equal(stored.patientId, patient.id);
+          assert.equal('serviceIds' in stored.toJSON(), false);
           assert.equal(
             await appointments.referencesBelongToOrganization({
               organizationId: organization.id,
               patientId: patient.id,
-              serviceIds: appointment.serviceIds,
             }),
             true,
           );
-          const before = (await dentistryDb.orm.dentistry.Appointment.all())
-            .length;
-          await assert.rejects(
-            appointments.create(
-              new Appointment({
-                ...appointmentInput,
-                serviceIds: [
-                  service.id,
-                  '00000000-0000-7000-8000-000000000001',
-                ],
-              }),
-            ),
-          );
-          assert.equal(
-            (await dentistryDb.orm.dentistry.Appointment.all()).length,
-            before,
-          );
+          // La tabla sigue en el contrato (sin migración), pero queda sin escrituras.
           assert.equal(
             (await dentistryDb.orm.dentistry.AppointmentService.all()).length,
-            2,
+            0,
           );
         },
       );
@@ -688,20 +581,6 @@ test(
             (await appointments.findById(appointment.id, organization.id))
               .status,
             'CANCELED',
-          );
-        },
-      );
-      await t.test(
-        'el retiro de un servicio referenciado conserva sus insumos',
-        async () => {
-          await assert.rejects(
-            services.delete(service.id, organization.id),
-            (error) => error.getStatus?.() === 409,
-          );
-          assert.equal(
-            (await services.findById(service.id, organization.id)).supplies
-              .length,
-            1,
           );
         },
       );

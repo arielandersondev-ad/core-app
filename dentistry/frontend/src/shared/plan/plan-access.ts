@@ -29,7 +29,6 @@ const ROUTE_MODULES: readonly { prefix: string; module: DentistryModule }[] = [
   { prefix: "/dashboard", module: "dashboard" },
   { prefix: "/patients", module: "patients" },
   { prefix: "/agenda", module: "agenda" },
-  { prefix: "/services", module: "services" },
   { prefix: "/treatments", module: "treatments" },
   { prefix: "/payments", module: "payments" },
   { prefix: "/register-payment", module: "payments" },
