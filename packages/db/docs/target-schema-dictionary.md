@@ -617,6 +617,8 @@ Las siguientes definiciones completan el inventario. Sus correcciones semántica
 
 **Actual físico:** dental_services. **Objetivo:** DentalService. **Definición:** oferta del catálogo institucional; no tratamiento indicado ni procedimiento realmente realizado.
 
+> Nota (HAG-95, 2026-12-05): la API y las pantallas de servicios se retiraron de Dentistry; la tabla y sus relaciones (`DentalServiceSupply`, `AppointmentService`, `Treatment.serviceId`) se conservan en el contrato sin cambios de BD.
+
 Campos comunes: `id`, `organizationId`, `createdByMembershipId`, `updatedByMembershipId`, `createdAt`, `updatedAt`.
 
 | Campo | Tipo | Marca | Definición/regla |
@@ -992,7 +994,7 @@ Definir estas políticas no requiere crear todas las tablas futuras. El objetivo
 
 ## Extensión del flujo de atención — contrato Dentistry de 2026-11-05
 
-Estado: contrato local emitido desde `schema.ts`; borrador de migración `20261105T1344_dentistry_clinical_procedures`, desde `a2da18a1e42ff8ae6f0d46751f9a5a2e83a412042830e84417c6b6cec115f99b` hasta `5c836a17897034dbb8a150f6b56d26d180d4ee98e5045292e979d172ac740945`. La migración está preparada localmente y todavía no se aplicó. El contrato pasa de 29 a 31 modelos: Core 15 y Dentistry 16.
+Estado: contrato emitido desde `schema.ts`; migración `20261105T1833_dentistry_clinical_procedures`, desde `a2da18a1e42ff8ae6f0d46751f9a5a2e83a412042830e84417c6b6cec115f99b` hasta `60caa8643e70224c6142a506aaabf149485d3e2f295b0d885866c0d2856a4216`. Está aplicada en `dev`, junto con las posteriores `20261123T1811_encounter_procedure_price_and_payment_uniqueness` y `20261123T1857_treatment_title` (2026-11-24). Otro entorno las recibe en orden con `migration:status` y `migrate` desde `packages/db`. El contrato tiene 32 modelos: Core 15 y Dentistry 17 (incluido `Person`).
 
 ### Cambios en entidades existentes
 
