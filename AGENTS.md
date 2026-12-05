@@ -66,7 +66,7 @@
 - **Parámetros y Variables:** Si un parámetro es requerido por contrato pero no se usa, debe prefijarse con guion bajo (`_req`, `_event`). Si es una variable local y no se usa, debe eliminarse.
 - **Validación Pre-Commit:** Antes de cada commit, ejecutar sobre los archivos modificados:
   - `npx eslint --fix <archivos-modificados>`
-  - `npx eslint <archivos-modificados> --rule "unused-imports/no-unused-imports: error" --rule "@typescript-eslint/no-unused-vars: error"`
-- **Rol Quality & Hygiene Officer (Quality Gatekeeper — Kevin `kevin-mw24f2fi` / Angela `angela-mw1m45tq`):** Revisará `git diff --name-only` / `git show --name-only` y ejercerá **Veto inmediato** rechazando cualquier tarea que deje imports zombis o warnings de `@typescript-eslint/no-unused-vars`.
+  - `npx eslint <archivos-modificados>` (o `npm run lint:check` en el paquete): la configuración de cada paquete ya activa `unused-imports/no-unused-imports` y `unused-imports/no-unused-vars` como error con la convención del guion bajo. No añadir `--rule "@typescript-eslint/no-unused-vars: error"`: duplica avisos y marca `_req`/`_e`.
+- **Rol Quality & Hygiene Officer (Quality Gatekeeper — Kevin `kevin-mw24f2fi` / Angela `angela-mw1m45tq`):** Revisará `git diff --name-only` / `git show --name-only` y ejercerá **Veto inmediato** rechazando cualquier tarea que deje imports zombis o errores de `unused-imports/no-unused-imports` / `unused-imports/no-unused-vars`.
 
 

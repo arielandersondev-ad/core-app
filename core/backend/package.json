@@ -14,6 +14,7 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main.js",
     "lint": "eslint \"src/**/*.ts\" --fix",
+    "lint:check": "eslint \"src/**/*.ts\"",
     "test": "npm run build && node --test test/**/*.test.mjs",
     "studio": "prisma studio --config ./prisma.studio.config.ts"
   },
@@ -45,6 +46,7 @@
     "eslint": "9.18.0",
     "eslint-config-prettier": "10.0.1",
     "eslint-plugin-prettier": "5.2.2",
+    "eslint-plugin-unused-imports": "4.4.1",
     "globals": "17.0.0",
     "prettier": "3.4.2",
     "prisma": "7.9.1",

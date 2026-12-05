@@ -522,6 +522,7 @@ correspondiente y esta documentación en el mismo cambio.
 | Tailwind CSS | `^4` | Utilidades visuales y sistema de estilos |
 | TypeScript | `^5` | Tipado y verificación estática |
 | ESLint / eslint-config-next | `^9` / `16.3.1` | Calidad y convenciones del código |
+| eslint-plugin-unused-imports | `^4.4.1` | Imports y variables sin uso como error |
 
 ### Backend (`core/backend`)
 
@@ -538,6 +539,7 @@ correspondiente y esta documentación en el mismo cambio.
 | dotenv | `17.4.2` | Carga de configuración de entorno |
 | TypeScript | `5.9` | Compilación y tipado del backend |
 | ESLint / Prettier | `9.18.0` / `3.4.2` | Calidad y formato del código |
+| eslint-plugin-unused-imports | `4.4.1` | Imports y variables sin uso como error |
 | Prisma CLI | `7.9.1` | Herramientas locales del backend, incluido Studio |
 
 ### Base de datos (`packages/db`)
@@ -578,6 +580,36 @@ frontend ofrece respuesta inmediata al usuario y el backend protege el sistema
 frente a cualquier cliente. Los tipos TypeScript no sustituyen la validación en
 tiempo de ejecución.
 
+## Higiene de imports
+
+Los dos backends y los dos frontends usan `eslint-plugin-unused-imports`.
+ESLint por sí solo detecta un import sin uso, pero no lo elimina; el plugin lo
+marca como error y `--fix` lo borra. Es parte del quality gate de `AGENTS.md`
+(HARNESS-RULE-02): no se commitea con imports o variables sin uso.
+
+| Regla | Qué marca |
+| --- | --- |
+| `unused-imports/no-unused-imports` | Imports sin uso. Se corrige con `--fix`. |
+| `unused-imports/no-unused-vars` | Variables, parámetros y errores capturados sin uso. |
+
+La regla `@typescript-eslint/no-unused-vars` queda desactivada para no duplicar
+avisos. Un parámetro exigido por el contrato pero sin uso se prefija con guion
+bajo (`_req`, `_event`, `catch (_error)`); una variable local sin uso se
+elimina. También se ignoran los hermanos de un rest (`const { a, ...rest }`).
+
+```bash
+# Solo lectura, en el paquete (no modifica archivos)
+npm run lint:check
+
+# Antes de commitear, sobre los archivos modificados
+npx eslint --fix <archivos-modificados>
+npx eslint <archivos-modificados>
+```
+
+En los backends, `npm run lint` aplica `--fix` sobre todo `src`; para verificar
+sin modificar se usa `npm run lint:check`. `packages/ui` y `packages/db` no
+tienen configuración de ESLint.
+
 ## Checklist para nuevas funcionalidades
 
 ### Frontend
@@ -610,7 +642,8 @@ tiempo de ejecución.
 
 ### Verificación
 
-- Ejecutar lint y comprobación de TypeScript en la aplicación modificada.
+- Ejecutar `npm run lint:check` y la comprobación de TypeScript en la aplicación
+  modificada, sin imports ni variables sin uso.
 - Ejecutar las pruebas del backend afectado.
 - Ejecutar el build de frontend y backend.
 - Verificar manualmente el flujo completo a través del BFF.
