@@ -153,6 +153,6 @@ Este README describe el plan Starter, pero el plan que usa el cliente es el **es
 
 **Dónde se usa:** `/patients/:id/account` (cuenta del paciente) y el panel "Cobro" de la atención. Las antiguas pantallas globales de tratamientos y pagos eran un prototipo y se retiraron del menú.
 
-**Permisos** (se dan de alta y se asignan desde Core, solo al propietario): `dentistry:payments:read|create|void`, `dentistry:treatments:read|create|update` y `dentistry:encounters:read|create|update|void`.
+**Permisos** (se dan de alta y se asignan desde Core): `dentistry:payments:read|create|void`, `dentistry:treatments:read|create|update` y `dentistry:encounters:read|create|update|void`. Cobrar (`payments:read|create`) lo pueden hacer todos los roles, y cada pago registra y muestra quién lo hizo (HAG-99); anular sigue siendo solo del propietario. La matriz completa está en [plan-datos-permisos.md](plan-datos-permisos.md).
 
 **Migraciones:** `20261105T1833`, `20261123T1811` y `20261123T1857` ya están aplicadas en `dev`. Otro entorno (QA, producción) las recibe con `migration:status` y `migrate` desde `packages/db`, en orden. Nunca SQL directo contra Neon ni `db:update` contra la base compartida.

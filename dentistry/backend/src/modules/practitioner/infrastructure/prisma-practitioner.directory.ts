@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../common/infrastructure/prisma.service.js';
+import { memberDisplayName } from '../domain/member.js';
 import {
   PRACTITIONER_PERMISSION,
   type Practitioner,
@@ -108,7 +109,7 @@ export class PrismaPractitionerDirectory extends PractitionerDirectory {
       const membershipId = String(membership.id);
       practitioners.push({
         membershipId,
-        displayName: `${user.firstName} ${user.lastName}`.trim(),
+        displayName: memberDisplayName(user),
         roleName: roleByMembership.get(membershipId) ?? null,
         branchIds: [...(branchesByMembership.get(membershipId) ?? [])].sort(),
       });

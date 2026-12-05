@@ -9,6 +9,7 @@ import { TreatmentPaymentDialog } from "@/features/billing/components/treatment-
 import { VoidPaymentModal } from "@/features/billing/components/void-payment-modal";
 import { useTreatmentAccount, useTreatments } from "@/features/billing/hooks/use-billing";
 import type { AccountMovement, Payment, Treatment } from "@/features/billing/types/billing";
+import { memberLabel } from "@/features/billing/utils/authors";
 import {
   paymentMethodLabels,
   treatmentAcceptsPayments,
@@ -64,7 +65,14 @@ function MovementRow({
           {movement.clinicalEncounterId ? " · abono de una atención" : " · abono al tratamiento"}
           {movement.reference ? ` · ${movement.reference}` : ""}
         </p>
-        {voided && movement.voidReason && <p className="text-xs text-muted">Anulado: {movement.voidReason}</p>}
+        <p className="text-xs text-muted">Registrado por {memberLabel(movement.receivedBy)}</p>
+        {voided && (
+          <p className="text-xs text-muted">
+            Anulado por {memberLabel(movement.voidedBy)}
+            {movement.voidedAt ? ` el ${formatPaidAt(movement.voidedAt)}` : ""}
+            {movement.voidReason ? `: ${movement.voidReason}` : ""}
+          </p>
+        )}
       </div>
       <div className="flex items-center gap-3">
         {voided ? (

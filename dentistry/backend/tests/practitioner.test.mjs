@@ -257,3 +257,32 @@ test(
     assert.equal(calls.length, callsBefore);
   },
 );
+
+// HAG-99: nombres de autor (quién cobró / quién anuló) para registros históricos.
+const { PrismaMemberDirectory } = await import(
+  '../dist/modules/practitioner/infrastructure/prisma-member.directory.js'
+);
+
+test('el directorio de miembros nombra a cualquier membresía de la organización, sin filtrar por estado ni rol', async () => {
+  const { core, organizationId, people } = seedCore();
+  const directory = new PrismaMemberDirectory({ orm: { core } });
+  const unknown = randomUUID();
+
+  const names = await directory.displayNames(organizationId, [
+    people.receptionist, // sin rol clínico: también cobra
+    people.invited, // membresía no activa
+    people.disabledUser, // usuario deshabilitado hoy
+    people.foreign, // otra organización: no se revela
+    unknown,
+    people.receptionist, // repetido
+  ]);
+  assert.deepEqual(
+    Object.fromEntries(names),
+    {
+      [people.receptionist]: 'Rita Paz',
+      [people.invited]: 'Iván Soto',
+      [people.disabledUser]: 'Dora Luna',
+    },
+  );
+  assert.equal((await directory.displayNames(organizationId, [])).size, 0);
+});

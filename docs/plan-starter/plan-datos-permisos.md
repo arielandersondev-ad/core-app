@@ -81,16 +81,22 @@ El modelo de Core no fija roles: cada organización los crea en el setup (`POST 
 | `files:delete` | ✅ | — | — |
 | `treatments:read` | ✅ | ✅ | ✅ |
 | `treatments:create` / `update` | ✅ | ✅ | — |
-| `payments:read` / `create` | ✅ | — | ✅ |
+| `payments:read` / `create` | ✅ | ✅ | ✅ |
 | `payments:void` | ✅ | — | — |
 
 Justificación:
 
 - **Las operaciones destructivas** (`delete`, `void`) quedan solo en el propietario: anular un pago o una atención deja auditoría y afecta al saldo.
-- **El odontólogo** registra la parte clínica (atenciones, archivos, presupuesto del tratamiento), pero no cobra ni da de alta pacientes. Si en la clínica de la demo él mismo cobra, se le suma `payments:read|create`.
+- **Cobros (decisión confirmada, HAG-99):** todos los roles pueden cobrar (`payments:read|create`), pero cada pago registra siempre quién lo hizo. `receivedByMembershipId` sale del token, nunca del cuerpo de la petición, y la cuenta del paciente y el panel de cobro de la atención muestran "Registrado por <nombre>". Las anulaciones muestran "Anulado por <nombre>", con fecha y motivo.
+- **El odontólogo** registra la parte clínica (atenciones, archivos, presupuesto del tratamiento) y puede cobrar, pero no da de alta pacientes.
 - **Recepción** agenda, da de alta pacientes y cobra abonos, pero no ve el historial clínico. Ve el tratamiento (`treatments:read`) porque la cuenta del paciente muestra presupuesto y saldo.
   - Ojo: la propuesta de cobro de la atención (`GET .../payment-proposal`) solo exige `payments:read`. La pantalla de la atención, en cambio, exige `encounters:read`, así que recepción cobra desde `/patients/:id/account`.
-- `docs/plan-starter/README.md` §8 indica que los permisos de cobros van "solo al propietario". Esta matriz amplía `payments:read|create` a recepción. **Confirmar con el cliente** antes de la demo. Si no se confirma, se aplica lo del README.
+- `docs/plan-starter/README.md` §8 decía que los permisos de cobros iban "solo al propietario". El usuario decidió que los cobros los pueden hacer todos, registrando quién fue. La anulación (`payments:void`) sigue siendo solo del propietario, porque revierte dinero y reabre el saldo.
+
+### Reglas confirmadas
+
+- **Cobros:** cualquier rol puede registrar un pago. El autor queda registrado y visible (ver arriba).
+- **Asignación de citas (HAG-93):** una cita puede asignarse a cualquier profesional de la sucursal de la cita, no solo a uno mismo. Profesional es quien tiene `dentistry:encounters:create`, es decir, el propietario y el odontólogo; recepción no. Si se elige alguien fuera de esa lista, el backend responde 400 `PRACTITIONER_NOT_AVAILABLE`.
 
 ## 5. Plan de la organización
 
@@ -153,8 +159,8 @@ Para cada usuario de la demo:
    - `plan.limits` con los cupos de §5.
 2. Recorrido por pantalla:
    - **Propietario:** dashboard, agenda (crear cita con el profesional real, HAG-93), paciente nuevo, ficha de salud, atención completa con procedimientos y precio, cobro de la atención, cuenta del paciente con presupuesto y abono, subir y anular archivo, anular pago.
-   - **Odontólogo:** agenda y atención. Al intentar cobrar o anular debe recibir 403 sin romper la pantalla.
-   - **Recepción:** agenda, alta de paciente y abono desde la cuenta. Abrir una atención debe dar 403.
+   - **Odontólogo:** agenda, atención y cobro de la atención; el pago muestra "Registrado por" con su nombre. Al intentar anular un pago debe recibir 403 sin romper la pantalla.
+   - **Recepción:** agenda, alta de paciente y abono desde la cuenta; el abono muestra "Registrado por" con su nombre. Abrir una atención debe dar 403.
 3. Ninguna respuesta devuelve `MODULE_NOT_IN_PLAN` en los módulos activos.
 
 ## 7. Automatización (ticket futuro)
@@ -185,7 +191,8 @@ Repetir estos pasos a mano en cada entorno es frágil. Se propone un **seed idem
 ## 9. Checklist de la demo
 
 - [ ] Los 22 permisos de §3 existen en Core; no se creó ningún `dentistry:services:*` nuevo.
-- [ ] `OWNER`, `DENTIST` y `RECEPTION` tienen exactamente los permisos de §4 (o la variante del README si el cliente no confirma la de recepción).
+- [ ] `OWNER`, `DENTIST` y `RECEPTION` tienen exactamente los permisos de §4; los tres tienen `payments:read|create`.
+- [ ] Cada pago de la demo muestra "Registrado por" con el nombre de quien lo cobró.
 - [ ] El plan estándar tiene `treatments: true`, `services` e `inventory` en `false`, y cupos suficientes para usuarios y sucursales.
 - [ ] El plan está **reasignado** a la organización y `ACTIVE`.
 - [ ] Cada usuario de la demo inició sesión de nuevo y su `GET /auth/me` coincide con lo esperado.
