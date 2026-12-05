@@ -15,6 +15,8 @@ import { useTimeZone, useTimeZoneResolver } from "@/shared/time/use-time-zone";
 import { civilDateIn, minutesOfDayIn, timeIn, todayIn } from "@/shared/time/zoned-time";
 import { addDaysIso, countActiveByDate, weekStartOf } from "../week";
 
+const NO_APPOINTMENT_DTOS: AppointmentDto[] = [];
+
 export const formatLocalPhone = (phone?: string | null): string => {
   if (!phone || phone === "-") return "";
   return phone.replace(/^\+?(?:591)?[\s-]*/, "").trim();
@@ -335,6 +337,8 @@ export function useAgendaAppointments(options: UseAgendaAppointmentsOptions = {}
     statusFilter,
     setStatusFilter,
     appointmentsList,
+    /** Citas del día tal como llegan de la API (la hoja de detalle las usa como dato inicial). */
+    appointmentDtos: appointmentsData ?? NO_APPOINTMENT_DTOS,
     weekCounts,
     dayAppts,
     expandedId,

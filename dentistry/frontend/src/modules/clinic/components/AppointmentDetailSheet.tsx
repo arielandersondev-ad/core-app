@@ -19,7 +19,8 @@ import type { AppointmentProcedureTarget } from "@/features/clinical-encounter/c
 interface AppointmentDetailSheetProps {
   open: boolean;
   citaId: string | null;
-  initialAppointment?: any | null;
+  /** Cita ya cargada (p.ej. desde la agenda) para mostrarla mientras llega la versión actual. */
+  initialAppointment?: AppointmentDto | null;
   onClose: () => void;
   onStatusUpdated?: (citaId: string, newStatus: string) => void;
   onOpenPayment?: (citaId: string, patientId?: string, amount?: number) => void;
@@ -263,7 +264,7 @@ export function AppointmentDetailSheet({
   const appointmentLabel = appointment?.reason?.trim() || "Consulta / Evaluación general";
 
   // Kebab menu actions (modificaciones de estado)
-  const handleMutateStatus = async (targetStatus: string) => {
+  const handleMutateStatus = async (targetStatus: AppointmentDto["status"]) => {
     if (!citaId || !appointment) return;
     setIsUpdatingStatus(true);
     setIsMenuOpen(false);
@@ -275,11 +276,11 @@ export function AppointmentDetailSheet({
         });
       } else {
         await updateAppointmentStatus(citaId, {
-          status: targetStatus as any,
+          status: targetStatus,
           notes: appointment.notes ?? undefined,
         });
       }
-      setAppointment((prev) => (prev ? { ...prev, status: targetStatus as any } : null));
+      setAppointment((prev) => (prev ? { ...prev, status: targetStatus } : null));
       onStatusUpdated?.(citaId, targetStatus);
       setShowCancelPrompt(false);
       setCancelReasonInput("");

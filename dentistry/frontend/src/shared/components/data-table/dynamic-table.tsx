@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { isValidElement, useState, type ReactNode } from 'react';
 
 import type { DynamicTableProps, ColumnConfig } from './types';
 
@@ -18,8 +18,22 @@ import { getNestedValue } from './utils/get-nested-value';
 import { formatDate } from './utils/format-date';
 import { getDensityClass } from './utils/get-density-class';
 
+// Lo que React puede pintar tal cual; el resto se muestra como texto.
+function toCellContent(value: unknown): ReactNode {
+  if (value === null || value === undefined) return '-';
+  if (
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    isValidElement(value)
+  ) {
+    return value;
+  }
+  return String(value);
+}
+
 export function DynamicTable<
-  T extends Record<string, any>
+  T extends object
 >({
   data,
   columns,
@@ -170,10 +184,10 @@ export function DynamicTable<
           ? value.toLocaleString(
               'es-ES'
             )
-          : value;
+          : toCellContent(value);
 
       case 'image':
-        return value ? (
+        return typeof value === 'string' && value ? (
           <img
             src={value}
             alt=""
@@ -189,7 +203,7 @@ export function DynamicTable<
         );
 
       default:
-        return value ?? '-';
+        return toCellContent(value);
     }
   };
 

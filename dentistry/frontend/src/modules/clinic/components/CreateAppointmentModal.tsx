@@ -23,6 +23,7 @@ import {
   useCreateAppointment,
   usePractitioners,
 } from "@/modules/clinic/hooks";
+import type { AppointmentDto } from "@/modules/clinic/api/appointments";
 
 const UNASSIGNED_OPTION = { value: "", label: "Sin asignar / Por definir" };
 
@@ -33,7 +34,7 @@ interface CreateAppointmentModalProps {
   branchId?: string;
   practitionerMembershipId?: string;
   onClose: () => void;
-  onSuccess?: (appointment: any) => void;
+  onSuccess?: (appointment: AppointmentDto) => void;
 }
 
 const formatLocalPhone = (phone?: string | null): string => {
@@ -189,7 +190,7 @@ export function CreateAppointmentModal({
     };
   }, [resetKey]);
 
-  const set = (k: string, v: any) => {
+  const set = (k: keyof typeof form, v: string) => {
     setForm((f) => ({ ...f, [k]: v }));
     setErrors((e) => ({ ...e, [k]: "" }));
   };
@@ -294,11 +295,10 @@ export function CreateAppointmentModal({
 
       onSuccess?.(newAppt);
       handleClose();
-    } catch (err: any) {
+    } catch (err) {
       setErrors({
         form:
-          err?.response?.data?.message ||
-          err?.message ||
+          (err instanceof Error && err.message) ||
           "Error al crear la cita en el servidor. Inténtalo nuevamente.",
       });
     } finally {

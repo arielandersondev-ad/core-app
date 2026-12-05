@@ -129,7 +129,7 @@ export default function Agenda({ initialCitaId }: { initialCitaId?: string }) {
       <AppointmentDetailSheet
         open={isDetailSheetOpen}
         citaId={selectedDetailCitaId}
-        initialAppointment={agenda.appointmentsList.find((a) => a.id === selectedDetailCitaId)}
+        initialAppointment={agenda.appointmentDtos.find((a) => a.id === selectedDetailCitaId)}
         onClose={() => { setIsDetailSheetOpen(false); setSelectedDetailCitaId(null); }}
         onStatusUpdated={() => void agenda.refetch()}
         onOpenPayment={(_citaId, patientId) => { setIsDetailSheetOpen(false); openPatientAccount(patientId); }}
