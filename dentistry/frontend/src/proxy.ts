@@ -60,7 +60,7 @@ export const config = {
   matcher: [
     "/dashboard/:path*", "/agenda/:path*", "/patients/:path*",
     "/treatments/:path*", "/payments/:path*",
-    "/register-payment/:path*",
+    "/register-payment/:path*", "/services/:path*", "/inventory/:path*",
     "/api/:path*",
   ],
 };

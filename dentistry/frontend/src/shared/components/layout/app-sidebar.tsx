@@ -51,7 +51,7 @@ export function AppSidebar() {
 
       {/* Nav */}
       <nav aria-label="Navegación principal" className="flex flex-1 flex-col gap-1 overflow-y-auto px-1.5 pt-4 pb-3 xl:px-3">
-        {navItemsForPlan(plan).map(({ section, label, href, icon }) => {
+        {navItemsForPlan(plan).map(({ section, label, href, icon, comingSoon }) => {
           const active = isNavItemActive(pathname, href);
 
           return (
@@ -59,7 +59,7 @@ export function AppSidebar() {
               key={section}
               href={href}
               aria-current={active ? "page" : undefined}
-              title={label}
+              title={comingSoon ? `${label} (pronto)` : label}
               className={`relative flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 font-display transition-colors xl:min-h-0 xl:h-10 xl:flex-row xl:justify-start xl:gap-3 xl:rounded-lg xl:px-3 xl:pointer-coarse:h-12 ${FOCUS_RING} ${
                 active
                   ? "font-semibold text-primary xl:bg-[color-mix(in_oklab,var(--primary)_13%,transparent)]"
@@ -79,6 +79,11 @@ export function AppSidebar() {
                 {icon}
               </span>
               <span className="max-w-full truncate text-[11px] leading-none tracking-tight xl:text-sm xl:tracking-normal">{label}</span>
+              {comingSoon && (
+                <span className="hidden rounded-full bg-[var(--warning-subtle)] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[var(--warning)] xl:ml-auto xl:inline">
+                  Pronto
+                </span>
+              )}
             </Link>
           );
         })}
