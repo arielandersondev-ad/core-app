@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { NextRequest } from 'next/server.js';
+import { createBffLoader } from './support/load-source.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -254,46 +256,54 @@ test('Frontend UI: genera contexto de WhatsApp exacto para paciente y para perso
 // 4. FRONTEND BFF PROXY ROUTE SECURITY
 // ============================================================================
 
-test('Frontend BFF Proxy: valida la lista blanca de rutas permitidas para citas y personas', () => {
-  const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
-  const ROUTES = [
-    { method: 'GET', pattern: /^appointments$/ },
-    { method: 'POST', pattern: /^appointments$/ },
-    { method: 'GET', pattern: new RegExp(`^appointments/${UUID}$`) },
-    { method: 'PATCH', pattern: new RegExp(`^appointments/${UUID}/status$`) },
-    { method: 'POST', pattern: new RegExp(`^appointments/${UUID}/cancel$`) },
-    { method: 'GET', pattern: /^persons$/ },
-    { method: 'POST', pattern: /^persons$/ },
-    { method: 'GET', pattern: new RegExp(`^persons/${UUID}$`) },
-    { method: 'POST', pattern: new RegExp(`^persons/${UUID}/convert$`) },
-    { method: 'GET', pattern: /^services$/ },
-    { method: 'GET', pattern: new RegExp(`^services/${UUID}$`) },
-  ];
-
+test('Frontend BFF Proxy: valida la lista blanca de rutas permitidas para citas, personas y profesionales', async (t) => {
+  // Se ejercita el proxy real: una lista copiada aquí se desincroniza (p.ej. `services`, retirado en HAG-95).
+  const { proxyToDentistry } = createBffLoader()('src/infrastructure/http/dentistry-proxy.ts');
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    calls.push(url);
+    return Response.json({ ok: true }, { status: 200 });
+  });
+  const ORIGIN = 'https://clinic.test';
+  const request = (method, target) =>
+    new NextRequest(`${ORIGIN}/api/dentistry/${target}`, {
+      method,
+      ...(method === 'GET'
+        ? {}
+        : { headers: { origin: ORIGIN, 'content-type': 'application/json' }, body: '{}' }),
+    });
+  const send = (method, target) => proxyToDentistry(request(method, target), target.split('/'));
   const testId = randomUUID();
 
-  const isAllowed = (method, path) =>
-    ROUTES.some((route) => route.method === method && route.pattern.test(path));
+  const allowed = [
+    ['GET', 'appointments'],
+    ['POST', 'appointments'],
+    ['GET', `appointments/${testId}`],
+    ['PATCH', `appointments/${testId}/status`],
+    ['POST', `appointments/${testId}/cancel`],
+    ['GET', 'persons'],
+    ['POST', 'persons'],
+    ['GET', `persons/${testId}`],
+    ['POST', `persons/${testId}/convert`],
+    ['GET', 'practitioners'],
+  ];
+  for (const [method, target] of allowed) {
+    assert.equal((await send(method, target)).status, 200, `${method} ${target}`);
+  }
 
-  // Rutas válidas
-  assert.ok(isAllowed('GET', 'appointments'));
-  assert.ok(isAllowed('POST', 'appointments'));
-  assert.ok(isAllowed('GET', `appointments/${testId}`));
-  assert.ok(isAllowed('PATCH', `appointments/${testId}/status`));
-  assert.ok(isAllowed('POST', `appointments/${testId}/cancel`));
-  assert.ok(isAllowed('GET', 'persons'));
-  assert.ok(isAllowed('POST', 'persons'));
-  assert.ok(isAllowed('GET', `persons/${testId}`));
-  assert.ok(isAllowed('POST', `persons/${testId}/convert`));
-  assert.ok(isAllowed('GET', 'services'));
-  assert.ok(isAllowed('GET', `services/${testId}`));
-
-  // Rutas prohibidas o con inyección
-  assert.equal(isAllowed('DELETE', 'appointments'), false);
-  assert.equal(isAllowed('PUT', `appointments/${testId}`), false);
-  assert.equal(isAllowed('GET', 'appointments/../../admin'), false);
-  assert.equal(isAllowed('POST', 'patients'), false); // pacientes va por su propio canal
-  assert.equal(isAllowed('POST', 'users'), false);
+  // Rutas prohibidas, retiradas o con inyección: no llegan al backend.
+  const rejected = [
+    ['DELETE', 'appointments'],
+    ['PUT', `appointments/${testId}`],
+    ['GET', 'appointments/../../admin'],
+    ['GET', 'services'],
+    ['GET', `services/${testId}`],
+    ['POST', 'users'],
+  ];
+  for (const [method, target] of rejected) {
+    assert.notEqual((await send(method, target)).status, 200, `${method} ${target}`);
+  }
+  assert.equal(calls.length, allowed.length, 'las rutas no permitidas no llegan al backend');
 });
 
 // ============================================================================
@@ -662,7 +672,7 @@ test('HAG-60 Frontend: Subrayado Bybit en nombre, sin Ver ficha, teléfono al ex
   // 2. Clic en el nombre abre directamente el detalle sin importar si estaba colapsada o expandida
   assert.match(
     agendaContent,
-    /setSelectedDetailCitaId\(apt\.id\);\s*setIsDetailSheetOpen\(true\);/,
+    /setSelectedDetailCitaId\((?:apt\.id|aptId)\);\s*setIsDetailSheetOpen\(true\);/,
     'Clic en el nombre del paciente debe abrir directamente el modal de detalle',
   );
 

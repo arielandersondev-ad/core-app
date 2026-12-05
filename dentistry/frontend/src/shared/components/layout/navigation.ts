@@ -5,8 +5,7 @@ import { isModuleEnabled, type DentistryModule, type SessionPlan } from "@/share
 export type AppSection =
   | "dashboard"
   | "pacientes"
-  | "agenda"
-  | "inventario";
+  | "agenda";
 
 export const NAV_ITEMS: readonly {
   section: AppSection;
@@ -56,5 +55,4 @@ export const SECTION_TITLES: Record<AppSection, string> = {
   dashboard: "Dashboard",
   pacientes: "Pacientes",
   agenda: "Agenda",
-  inventario: "Inventario",
 };

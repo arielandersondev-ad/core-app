@@ -1,10 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import {
-  Appointment,
-  AppointmentStatus,
-} from "@/modules/clinic/__mocks__/data";
+import type { Appointment, AppointmentStatus } from "../model";
 import {
   type AppointmentDto,
 } from "@/modules/clinic/api/appointments";
@@ -157,10 +154,8 @@ export function mapDtoToAppointment(dto: AppointmentDto, timeZone: string): Appo
     patientPhone: dto.patientPhone || dto.personPhone,
     personPhone: dto.personPhone,
     // Las citas ya no llevan servicios (HAG-95): la etiqueta es el motivo.
-    serviceName: dto.reason?.trim() || undefined,
+    reasonLabel: dto.reason?.trim() || undefined,
     professionalId: dto.practitionerMembershipId || "",
-    serviceId: "",
-    serviceIds: [],
     date: civilDateIn(dto.scheduledStartAt, timeZone),
     startTime,
     endTime,

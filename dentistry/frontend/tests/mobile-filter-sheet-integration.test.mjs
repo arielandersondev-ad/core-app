@@ -42,39 +42,3 @@ test("HAG-36 Pacientes (patients-page.tsx): Integra MobileFilterSheet y FilterTr
     "MobileFilterSheet en Pacientes debe tener título 'Filtros de Pacientes'",
   );
 });
-
-test("HAG-36 Pagos (Payments.tsx): Integra MobileFilterSheet y FilterTriggerButton", () => {
-  const filePath = path.resolve(__dirname, "../src/modules/clinic/views/Payments.tsx");
-  const content = fs.readFileSync(filePath, "utf8");
-
-  // 1. Imports
-  assert.match(
-    content,
-    /MobileFilterSheet[\s\S]*?FilterTriggerButton/,
-    "Payments.tsx debe importar MobileFilterSheet y FilterTriggerButton",
-  );
-
-  // 2. Toolbar bimodal
-  assert.match(
-    content,
-    /className="hidden md:flex flex-wrap items-center gap-3 flex-1"/,
-    "Payments.tsx debe conservar la vista desktop intacta",
-  );
-  assert.match(
-    content,
-    /className="md:hidden flex items-center justify-between gap-2 w-full"/,
-    "Payments.tsx debe mostrar barra compacta en móvil",
-  );
-
-  // 3. Trigger & Sheet
-  assert.match(
-    content,
-    /<FilterTriggerButton[\s\S]*?activeCount=\{activeFilterCount\}/,
-    "FilterTriggerButton en Pagos debe reflejar activeFilterCount",
-  );
-  assert.match(
-    content,
-    /<MobileFilterSheet[\s\S]*?title="Filtros de Pagos"/,
-    "MobileFilterSheet en Pagos debe configurarse con título 'Filtros de Pagos'",
-  );
-});

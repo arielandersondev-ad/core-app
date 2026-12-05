@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-test("HAG-32 Agenda.tsx: Reemplaza FAB simple por MobileFloatingActionMenu con 3 acciones rápidas (Nueva Cita, Nuevo Paciente, Cobro Rápido)", () => {
+test("HAG-32/HAG-94 Agenda.tsx: MobileFloatingActionMenu con Nueva Cita y Nuevo Paciente reales", () => {
   const agendaPath = path.resolve(
     __dirname,
     "../src/modules/clinic/views/Agenda.tsx",
@@ -32,18 +32,15 @@ test("HAG-32 Agenda.tsx: Reemplaza FAB simple por MobileFloatingActionMenu con 3
   assert.match(
     content,
     /label:\s*"Nuevo Paciente"[\s\S]*?setIsCreatePatientOpen\(true\)/,
-    "Debe incluir acción 'Nuevo Paciente' que abre CreatePatientModal",
+    "Debe incluir acción 'Nuevo Paciente' que abre el alta real de paciente",
   );
   assert.match(
     content,
-    /label:\s*"Cobro Rápido"[\s\S]*?setPaymentModalState\(\{\s*open:\s*true\s*\}\)/,
-    "Debe incluir acción 'Cobro Rápido' que abre RegisterPaymentModal",
+    /isCreatePatientOpen\s*&&\s*\(\s*<CreatePatientDialog/,
+    "Agenda.tsx debe montar CreatePatientDialog (features/patient) controlado por isCreatePatientOpen",
   );
-  assert.match(
-    content,
-    /<CreatePatientModal[\s\S]*?open=\{isCreatePatientOpen\}/,
-    "Agenda.tsx debe montar CreatePatientModal controlado por isCreatePatientOpen",
-  );
+  // HAG-94: el cobro vive en la cuenta del paciente; no hay cobro global ni modales con datos ficticios.
+  assert.doesNotMatch(content, /Cobro Rápido|RegisterPaymentModal|CreatePatientModal|__mocks__/);
   assert.doesNotMatch(
     content,
     /aria-label="Nueva cita rápida"/,
@@ -51,14 +48,10 @@ test("HAG-32 Agenda.tsx: Reemplaza FAB simple por MobileFloatingActionMenu con 3
   );
 });
 
-test("HAG-32 Pacientes (patients-page.tsx y Patients.tsx): Integra MobileFloatingActionMenu (md:hidden) con acción 'Nuevo Paciente'", () => {
+test("HAG-32 Pacientes (patients-page.tsx): Integra MobileFloatingActionMenu (md:hidden) con acción 'Nuevo Paciente'", () => {
   const patientsPagePath = path.resolve(
     __dirname,
     "../src/features/patient/views/patients-page.tsx",
-  );
-  const clinicPatientsPath = path.resolve(
-    __dirname,
-    "../src/modules/clinic/views/Patients.tsx",
   );
   const createBtnPath = path.resolve(
     __dirname,
@@ -66,7 +59,6 @@ test("HAG-32 Pacientes (patients-page.tsx y Patients.tsx): Integra MobileFloatin
   );
 
   const pageContent = fs.readFileSync(patientsPagePath, "utf8");
-  const clinicContent = fs.readFileSync(clinicPatientsPath, "utf8");
   const btnContent = fs.readFileSync(createBtnPath, "utf8");
 
   assert.match(
@@ -83,10 +75,5 @@ test("HAG-32 Pacientes (patients-page.tsx y Patients.tsx): Integra MobileFloatin
     btnContent,
     /className="hidden md:inline-flex"/,
     "El botón de cabecera de Nuevo paciente se preserva en desktop (hidden md:inline-flex)",
-  );
-  assert.match(
-    clinicContent,
-    /<MobileFloatingActionMenu[\s\S]*?label:\s*"Nuevo Paciente"/,
-    "Patients.tsx también debe integrar MobileFloatingActionMenu con 'Nuevo Paciente'",
   );
 });

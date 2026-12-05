@@ -26,7 +26,9 @@ test("HAG-55 Agenda.tsx: Integra PullToRefresh con handleRefreshAppointments", (
   assert.match(content, /import\s*\{[^}]*PullToRefresh[^}]*\}\s*from\s*["']@\/shared\/components\/ui["']/, "Debe importar PullToRefresh");
   assert.match(content, /handleRefreshAppointments/, "Debe definir handleRefreshAppointments");
   assert.match(content, /<PullToRefresh\s+onRefresh=\{handleRefreshAppointments\}/, "Debe envolver el feed con PullToRefresh");
-  assert.match(content, /fetchAppointments\(\{\s*date\s*\}\)/, "handleRefreshAppointments debe recargar citas por fecha");
+  assert.match(content, /agenda\.handleRefreshAppointments\(\)/, "handleRefreshAppointments debe delegar en la recarga del hook de la agenda");
+  const hook = fs.readFileSync(path.resolve(__dirname, "../src/modules/clinic/views/agenda/hooks/useAgendaAppointments.ts"), "utf8");
+  assert.match(hook, /const handleRefreshAppointments = async \(\) => \{[\s\S]*?await refetch\(\);/, "el hook recarga las citas del día con refetch");
 });
 
 test("HAG-55 patients-page.tsx: Integra PullToRefresh con handleRefresh", () => {
@@ -37,13 +39,4 @@ test("HAG-55 patients-page.tsx: Integra PullToRefresh con handleRefresh", () => 
   assert.match(content, /handleRefresh/, "Debe definir handleRefresh");
   assert.match(content, /<PullToRefresh\s+onRefresh=\{handleRefresh\}/, "Debe envolver el listado de pacientes con PullToRefresh");
   assert.match(content, /query\.refetch\(\)/, "handleRefresh debe invocar query.refetch()");
-});
-
-test("HAG-55 Payments.tsx: Integra PullToRefresh con handleRefresh", () => {
-  const filePath = path.resolve(__dirname, "../src/modules/clinic/views/Payments.tsx");
-  const content = fs.readFileSync(filePath, "utf8");
-
-  assert.match(content, /import\s*\{[^}]*PullToRefresh[^}]*\}\s*from\s*["']@\/shared\/components\/ui["']/, "Debe importar PullToRefresh");
-  assert.match(content, /handleRefresh/, "Debe definir handleRefresh");
-  assert.match(content, /<PullToRefresh\s+onRefresh=\{handleRefresh\}/, "Debe envolver el listado de pagos con PullToRefresh");
 });

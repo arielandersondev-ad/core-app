@@ -1,12 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import {
-  Appointment,
-  getServiceById,
-  statusColors,
-  statusLabels,
-} from "@/modules/clinic/__mocks__/data";
+import { type Appointment, statusColors, statusLabels } from "./model";
 import { EmptyState, Button } from "@/shared/components/ui";
 import { AgendaAppointmentCard } from "./AgendaAppointmentCard";
 import { usePractitionerLookup } from "@/modules/clinic/hooks";
@@ -243,7 +238,6 @@ export function AgendaTimeline({
                 );
                 const top = (start / 60) * 80;
                 const height = Math.max((duration / 60) * 80 - 4, 36);
-                const svc = getServiceById(apt.serviceId);
                 const doctor = doctorOf(apt.professionalId);
                 const isPerson = isPersonaAppointment(apt);
                 const rawPhone = apt.patientPhone || apt.personPhone || "";
@@ -251,9 +245,7 @@ export function AgendaTimeline({
                 const patientName =
                   apt.patientName || apt.personName || "Paciente sin nombre";
                 const svcName =
-                  apt.serviceName ||
-                  svc?.name ||
-                  "Consulta / Evaluación general";
+                  apt.reasonLabel || "Consulta / Evaluación general";
                 const noteContent = (apt.reason || apt.notes || "").trim();
                 const cleanedNote = noteContent
                   .replace(/^Registro rápido de persona en cita:\s*/i, "")

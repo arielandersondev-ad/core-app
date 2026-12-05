@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  Appointment,
-  getServiceById,
-  statusLabels,
-} from "@/modules/clinic/__mocks__/data";
+import { type Appointment, statusLabels } from "./model";
 import { Icons } from "@/shared/components/ui/Icons";
 import { normalizePhoneNumber } from "@/shared/utils/whatsapp-generator";
 import { usePractitionerLookup } from "@/modules/clinic/hooks";
@@ -44,7 +40,6 @@ export function AgendaAppointmentCard({
 }: AgendaAppointmentCardProps) {
   const doctorOf = usePractitionerLookup();
   const isOverdue = isAppointmentOverdue(apt, nowDateStr, nowMinutes, now);
-  const svc = getServiceById(apt.serviceId);
   const doctor = doctorOf(apt.professionalId);
   const isPerson = isPersonaAppointment(apt);
   const rawPhone = apt.patientPhone || apt.personPhone || "";
@@ -53,9 +48,7 @@ export function AgendaAppointmentCard({
   const patientName =
     apt.patientName || apt.personName || "Paciente sin nombre";
   const svcName =
-    apt.serviceName ||
-    svc?.name ||
-    "Consulta / Evaluación general";
+    apt.reasonLabel || "Consulta / Evaluación general";
   const noteContent = (apt.reason || apt.notes || "").trim();
   const cleanedNote = noteContent
     .replace(/^Registro rápido de persona en cita:\s*/i, "")
@@ -64,7 +57,7 @@ export function AgendaAppointmentCard({
   const diffMin =
     timeToMinutes(apt.endTime) - timeToMinutes(apt.startTime);
   const durationMin =
-    diffMin > 0 ? diffMin : svc?.durationMin || 30;
+    diffMin > 0 ? diffMin : 30;
 
   return (
     <div
