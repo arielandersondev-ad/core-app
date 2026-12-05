@@ -63,8 +63,8 @@ Definido en `types.ts:99` pero nunca consumido en `dynamic-table.tsx`.
 ## Roadmap de mejoras
 
 ### Fase 1: Corregir lo roto
-- [ ] Fix Rules of Hooks en `useTablePagination`
-- [ ] Eliminar `getNestedValue` duplicado
+- [x] Fix Rules of Hooks en `useTablePagination`
+- [x] Eliminar `getNestedValue` duplicado
 - [ ] Corregir `ColumnConfig.key` a `keyof T`
 - [ ] Agregar `getRowId` prop para key estable
 

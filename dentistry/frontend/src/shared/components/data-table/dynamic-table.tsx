@@ -1,5 +1,6 @@
 'use client';
 import { isValidElement, useState, type ReactNode } from 'react';
+import Image from 'next/image';
 
 import type { DynamicTableProps, ColumnConfig } from './types';
 
@@ -188,9 +189,14 @@ export function DynamicTable<
 
       case 'image':
         return typeof value === 'string' && value ? (
-          <img
+          // unoptimized: la URL puede venir de cualquier origen (incluidas URLs
+          // firmadas) y se usa tal cual, sin el optimizador ni remotePatterns.
+          <Image
             src={value}
             alt=""
+            width={40}
+            height={40}
+            unoptimized
             className="
               h-10
               w-10
