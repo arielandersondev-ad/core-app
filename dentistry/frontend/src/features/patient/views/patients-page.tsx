@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import {
   PageContainer,
   PageHeader,
@@ -37,6 +37,10 @@ import { PatientLimitNotice, PatientQuotaCounter } from "@/features/patient/comp
 import { useTimeZone } from "@/shared/time/use-time-zone";
 import { civilDateIn, todayIn } from "@/shared/time/zoned-time";
 
+// Referencia estable para que los useMemo que dependen de la lista no se
+// recalculen en cada render cuando aún no hay datos.
+const NO_PATIENTS: PatientDto[] = [];
+
 export default function PatientsPage() {
   const [createdMessage, setCreatedMessage] = useState("");
   const [isCreatePatientOpen, setIsCreatePatientOpen] = useState(false);
@@ -61,15 +65,18 @@ export default function PatientsPage() {
   );
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
-  function changeParams(
-    change: Parameters<typeof updatePatientListParams>[1],
-    addHistory = false,
-  ) {
-    const next = updatePatientListParams(searchParams.toString(), change);
-    const href = `${pathname}${next.size ? `?${next.toString()}` : ""}`;
-    if (addHistory) window.history.pushState(null, "", href);
-    else window.history.replaceState(null, "", href);
-  }
+  const changeParams = useCallback(
+    (
+      change: Parameters<typeof updatePatientListParams>[1],
+      addHistory = false,
+    ) => {
+      const next = updatePatientListParams(searchParams.toString(), change);
+      const href = `${pathname}${next.size ? `?${next.toString()}` : ""}`;
+      if (addHistory) window.history.pushState(null, "", href);
+      else window.history.replaceState(null, "", href);
+    },
+    [pathname, searchParams],
+  );
 
   const handleRefresh = async () => {
     changeParams({ page: 1 });
@@ -131,14 +138,17 @@ export default function PatientsPage() {
 
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [pagination, params.page, isLoading, query.isFetching]);
+  }, [pagination, params.page, isLoading, query.isFetching, changeParams]);
 
   // Metrics computation for KPIs
   const totalPatients = pagination?.totalItems ?? 0;
-  const currentItems =
-    accumulatedPatients.length > 0
-      ? accumulatedPatients
-      : (result?.items ?? []);
+  const currentItems = useMemo(
+    () =>
+      accumulatedPatients.length > 0
+        ? accumulatedPatients
+        : (incomingItems ?? NO_PATIENTS),
+    [accumulatedPatients, incomingItems],
+  );
   const activePatients = useMemo(() => {
     if (params.status === "ACTIVE") return totalPatients;
     if (params.status === "INACTIVE") return 0;
