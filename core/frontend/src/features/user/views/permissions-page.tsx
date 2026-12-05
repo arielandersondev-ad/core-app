@@ -2,40 +2,201 @@
 
 import { useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Toggle, Button, Card } from '@/shared/components/ui';
-import { useUsers } from '@/features/user/hooks/use-users';
-import { type Permission, MODULES } from '@/shared/utils/format';
+import { isAxiosError } from 'axios';
+import { Badge, Button, Card, Toggle } from '@/shared/components/ui';
+import {
+  useMembershipRoles,
+  useReplaceMembershipRoles,
+  useUsers,
+} from '@/features/user/hooks/use-users';
+import type { MembershipRoleItem } from '@/features/user/types/membership-roles';
+
+const ERROR_MESSAGES: Record<string, string> = {
+  LAST_ORGANIZATION_OWNER: 'La organización debe conservar al menos un propietario activo.',
+  ROLE_NOT_ASSIGNABLE: 'Solo Core puede asignar roles globales.',
+  INVALID_ROLE: 'Uno de los roles ya no existe o no pertenece a la organización.',
+  ROLE_ASSIGNMENT_FORBIDDEN: 'No tienes permisos para cambiar los roles de esta organización.',
+  MEMBERSHIP_NOT_FOUND: 'El usuario ya no pertenece a esta organización.',
+};
+
+function errorMessage(error: unknown, fallback: string): string {
+  if (isAxiosError(error)) {
+    const data = error.response?.data as { code?: unknown } | undefined;
+    if (typeof data?.code === 'string' && ERROR_MESSAGES[data.code]) {
+      return ERROR_MESSAGES[data.code];
+    }
+    if (error.response?.status === 403) return ERROR_MESSAGES.ROLE_ASSIGNMENT_FORBIDDEN;
+  }
+  return fallback;
+}
+
+const sameIds = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && [...a].sort().every((id, i) => id === [...b].sort()[i]);
+
+function MembershipRolesCard({
+  organizationId,
+  organizationName,
+  userId,
+}: {
+  organizationId: string;
+  organizationName: string;
+  userId: string;
+}) {
+  const query = useMembershipRoles(organizationId, userId);
+  const mutation = useReplaceMembershipRoles();
+  // Borrador local: null mientras no se toca nada, así siempre parte de lo guardado.
+  const [draft, setDraft] = useState<string[] | null>(null);
+  const [savedChanged, setSavedChanged] = useState<boolean | null>(null);
+
+  const data = query.data;
+  const savedIds = useMemo(() => data?.roles.map((role) => role.id) ?? [], [data]);
+  const selected = draft ?? savedIds;
+
+  const rows = useMemo(() => {
+    if (!data) return [];
+    const byId = new Map<string, MembershipRoleItem>();
+    for (const role of data.assignableRoles) byId.set(role.id, role);
+    // Roles asignados que quien edita no puede tocar (p. ej. globales asignados por Core).
+    for (const role of data.roles) if (!byId.has(role.id)) byId.set(role.id, role);
+    return [...byId.values()];
+  }, [data]);
+
+  if (query.isLoading) {
+    return (
+      <Card className="p-4">
+        <p className="text-sm font-mono text-muted-foreground">Cargando roles de {organizationName}…</p>
+      </Card>
+    );
+  }
+
+  if (query.isError || !data) {
+    return (
+      <Card className="p-4 flex flex-col gap-3">
+        <p className="text-sm font-semibold text-foreground">{organizationName}</p>
+        <p className="text-sm text-danger">
+          {errorMessage(query.error, 'No se pudieron cargar los roles.')}
+        </p>
+        <div>
+          <Button variant="outline" onClick={() => query.refetch()}>Reintentar</Button>
+        </div>
+      </Card>
+    );
+  }
+
+  const dirty = !sameIds(selected, savedIds);
+
+  const toggle = (roleId: string, on: boolean) => {
+    const next = on ? [...new Set([...selected, roleId])] : selected.filter((id) => id !== roleId);
+    setDraft(next);
+    setSavedChanged(null);
+    mutation.reset();
+  };
+
+  const save = () => {
+    mutation.mutate(
+      { organizationId, userId, roleIds: selected },
+      {
+        onSuccess: (result) => {
+          setDraft(null);
+          setSavedChanged(result.changed);
+        },
+      },
+    );
+  };
+
+  return (
+    <Card className="p-4 flex flex-col gap-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-foreground">{organizationName}</p>
+          <p className="text-[11px] font-mono text-muted-foreground">
+            {savedIds.length === 0 ? 'Sin roles asignados' : `${savedIds.length} rol(es) asignado(s)`}
+          </p>
+        </div>
+      </div>
+
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">La organización no tiene roles creados.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-border">
+          {rows.map((role) => (
+            <li key={role.id} className="flex items-center justify-between gap-4 py-3">
+              <div className="min-w-0">
+                <p className="text-sm text-foreground flex items-center gap-2">
+                  {role.name}
+                  {role.scope === 'GLOBAL' && <Badge>Global</Badge>}
+                </p>
+                <p className="text-[11px] font-mono text-muted-foreground truncate">
+                  {role.description || role.code}
+                  {!role.assignable && ' · solo Core puede cambiarlo'}
+                </p>
+              </div>
+              <Toggle
+                checked={selected.includes(role.id)}
+                disabled={!role.assignable || mutation.isPending}
+                onChange={(value) => toggle(role.id, value)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {mutation.isError && (
+        <p role="alert" className="text-sm text-danger">
+          {errorMessage(mutation.error, 'No se pudieron guardar los roles. Inténtalo de nuevo.')}
+        </p>
+      )}
+      {savedChanged !== null && !mutation.isError && (
+        <p role="status" className="text-sm text-emerald-600 dark:text-emerald-400">
+          {savedChanged
+            ? 'Roles guardados. El usuario debe volver a iniciar sesión para usar los nuevos permisos en Dentistry (o esperar a que su sesión se renueve, en pocos minutos).'
+            : 'No había cambios que guardar.'}
+        </p>
+      )}
+
+      <div className="flex justify-end gap-3">
+        {dirty && (
+          <Button
+            variant="outline"
+            disabled={mutation.isPending}
+            onClick={() => { setDraft(null); mutation.reset(); }}
+          >
+            Descartar
+          </Button>
+        )}
+        <Button onClick={save} disabled={!dirty || mutation.isPending}>
+          {mutation.isPending ? 'Guardando…' : 'Guardar roles'}
+        </Button>
+      </div>
+    </Card>
+  );
+}
 
 export default function Permissions() {
   const params = useParams<{ id: string }>();
   const userId = params.id;
 
-  const { data: users = [], isLoading } = useUsers();
+  const { data: users = [], isLoading, isError, refetch } = useUsers();
   const rawUser = useMemo(() => users.find((u) => u.id === userId), [users, userId]);
-
-  const user = useMemo(() => {
-    if (!rawUser) return null;
-    return {
-      id: rawUser.id,
-      name: `${rawUser.firstName || ''} ${rawUser.lastName || ''}`.trim() || rawUser.email,
-      email: rawUser.email,
-    };
-  }, [rawUser]);
-
-  const [permissions, setPermissions] = useState<Permission[]>(() =>
-    MODULES.map((m) => ({ module: m, view: false, create: false, edit: false, delete: false }))
-  );
-  const [saved, setSaved] = useState(false);
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-full p-8">
-        <p className="text-sm font-mono text-muted-foreground">Cargando permisos...</p>
+        <p className="text-sm font-mono text-muted-foreground">Cargando roles...</p>
       </div>
     );
   }
 
-  if (!user) {
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full p-8 gap-3">
+        <p className="text-muted-foreground">No se pudo cargar el usuario.</p>
+        <Button variant="outline" onClick={() => refetch()}>Reintentar</Button>
+      </div>
+    );
+  }
+
+  if (!rawUser) {
     return (
       <div className="flex items-center justify-center h-full p-8">
         <p className="text-muted-foreground">Usuario no encontrado</p>
@@ -43,95 +204,31 @@ export default function Permissions() {
     );
   }
 
-  const update = (module: string, action: keyof Omit<Permission, 'module'>, value: boolean) => {
-    setPermissions((prev) =>
-      prev.map((p) => {
-        if (p.module !== module) return p;
-        const updated = { ...p, [action]: value };
-        if (action === 'view' && !value) {
-          return { ...updated, create: false, edit: false, delete: false };
-        }
-        if (action !== 'view' && value) {
-          return { ...updated, view: true };
-        }
-        return updated;
-      })
-    );
-    setSaved(false);
-  };
-
-  const toggleAll = (module: string, allOn: boolean) => {
-    setPermissions((prev) =>
-      prev.map((p) =>
-        p.module === module
-          ? { module, view: allOn, create: allOn, edit: allOn, delete: allOn }
-          : p
-      )
-    );
-    setSaved(false);
-  };
-
-  const actions: { key: keyof Omit<Permission, 'module'>; label: string }[] = [
-    { key: 'view', label: 'Ver' },
-    { key: 'create', label: 'Crear' },
-    { key: 'edit', label: 'Editar' },
-    { key: 'delete', label: 'Eliminar' },
-  ];
+  const name = `${rawUser.firstName || ''} ${rawUser.lastName || ''}`.trim() || rawUser.email;
 
   return (
     <div className="flex flex-col h-full overflow-y-auto p-4 md:p-8 max-w-4xl mx-auto w-full gap-5">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-sm text-muted-foreground">
-            Permisos granulares para <strong className="text-foreground">{user.name}</strong>.
-            Los cambios sobrescriben los permisos base del rol asignado.
-          </p>
+      <p className="text-sm text-muted-foreground">
+        Roles de <strong className="text-foreground">{name}</strong> en cada organización. Los
+        permisos del usuario son los de sus roles.
+      </p>
+
+      {rawUser.memberships.length === 0 ? (
+        <Card className="p-4">
+          <p className="text-sm text-muted-foreground">El usuario no pertenece a ninguna organización.</p>
+        </Card>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {rawUser.memberships.map((membership) => (
+            <MembershipRolesCard
+              key={membership.organizationId}
+              organizationId={membership.organizationId}
+              organizationName={membership.organizationName}
+              userId={rawUser.id}
+            />
+          ))}
         </div>
-        {saved && (
-          <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 px-2.5 py-1 rounded-xs">
-            ✓ Guardado
-          </span>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-3">
-        {permissions.map((perm) => {
-          const allActive = perm.view && perm.create && perm.edit && perm.delete;
-          return (
-            <Card key={perm.module} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <p className="text-sm font-semibold text-foreground">{perm.module}</p>
-                <button
-                  type="button"
-                  onClick={() => toggleAll(perm.module, !allActive)}
-                  className="text-[11px] font-mono text-primary hover:underline mt-0.5"
-                >
-                  {allActive ? 'Desmarcar todos' : 'Marcar todos'}
-                </button>
-              </div>
-
-              {/* Controles: responsive con etiquetas en móvil */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 md:flex items-center gap-3 md:gap-6 pt-2 md:pt-0 border-t md:border-t-0 border-border">
-                {actions.map(({ key, label }) => (
-                  <div key={key} className="flex items-center justify-between md:justify-start gap-2 bg-muted/40 md:bg-transparent p-2 md:p-0 rounded-xs">
-                    <span className="text-xs text-muted-foreground md:hidden">{label}</span>
-                    <Toggle
-                      checked={perm[key]}
-                      onChange={(v) => update(perm.module, key, v)}
-                    />
-                  </div>
-                ))}
-              </div>
-            </Card>
-          );
-        })}
-      </div>
-
-      <div className="flex justify-end gap-3 pt-2">
-        <Button onClick={() => setSaved(true)} size="lg">
-          Guardar cambios
-        </Button>
-      </div>
+      )}
     </div>
   );
 }

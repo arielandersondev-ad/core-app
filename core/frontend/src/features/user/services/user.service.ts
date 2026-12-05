@@ -2,6 +2,11 @@ import { api } from '@/infrastructure/http/api';
 import { USER_ENDPOINTS } from '@/features/user/api/endpoints';
 import type { UserListItem, PaginatedUsersResponse, ListUsersParams } from '@/features/user/types/user-list';
 import type { CreateUserItem } from '../types/user';
+import type {
+  MembershipRoles,
+  ReplaceMembershipRolesResult,
+  ReplaceMembershipRolesVariables,
+} from '@/features/user/types/membership-roles';
 
 export const userService = {
   async list(): Promise<UserListItem[]> {
@@ -72,5 +77,22 @@ export const userService = {
 
   async create(data: CreateUserItem): Promise<void> {
     await api.post(USER_ENDPOINTS.create, data);
+  },
+
+  async getMembershipRoles(organizationId: string, userId: string): Promise<MembershipRoles> {
+    const res = await api.get<MembershipRoles>(USER_ENDPOINTS.membershipRoles(organizationId, userId));
+    return res.data;
+  },
+
+  async replaceMembershipRoles({
+    organizationId,
+    userId,
+    roleIds,
+  }: ReplaceMembershipRolesVariables): Promise<ReplaceMembershipRolesResult> {
+    const res = await api.put<ReplaceMembershipRolesResult>(
+      USER_ENDPOINTS.membershipRoles(organizationId, userId),
+      { roleIds },
+    );
+    return res.data;
   },
 };

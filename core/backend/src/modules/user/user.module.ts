@@ -10,12 +10,19 @@ import { ListUsersUseCase } from './application/use-case/list-users.use-case.js'
 import { ListOrganizationUsersUseCase } from './application/use-case/list-organization-users.use-case.js';
 import { OrganizationUserController } from './presentation/http/organization-user.controller.js';
 import { OrganizationUserAccessGuard } from './presentation/http/guards/organization-user-access.guard.js';
+import { MembershipRoleController } from './presentation/http/membership-role.controller.js';
+import { MembershipRoleAccessGuard } from './presentation/http/guards/membership-role-access.guard.js';
+import { MembershipRoleRepository } from './domain/repositories/membership-role.repository.js';
+import { PrismaMembershipRoleRepository } from './infrastructure/prisma-membership-role.repository.js';
+import { GetMembershipRolesUseCase } from './application/use-case/get-membership-roles.use-case.js';
+import { ReplaceMembershipRolesUseCase } from './application/use-case/replace-membership-roles.use-case.js';
 
 @Module({
   imports: [AuthSecurityModule],
   controllers: [
     UserController,
     OrganizationUserController,
+    MembershipRoleController,
   ],
   providers: [
     {
@@ -30,6 +37,13 @@ import { OrganizationUserAccessGuard } from './presentation/http/guards/organiza
     ListUsersUseCase,
     ListOrganizationUsersUseCase,
     OrganizationUserAccessGuard,
+    {
+      provide: MembershipRoleRepository,
+      useClass: PrismaMembershipRoleRepository,
+    },
+    GetMembershipRolesUseCase,
+    ReplaceMembershipRolesUseCase,
+    MembershipRoleAccessGuard,
   ],
   exports: [UserRepository, PasswordHasher],
 })

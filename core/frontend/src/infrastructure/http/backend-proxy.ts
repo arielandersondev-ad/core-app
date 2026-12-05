@@ -67,6 +67,13 @@ const proxyRules: readonly ProxyRule[] = [
     backendPath: (match) => `/organizations/${match[1]}/users`,
   },
   {
+    // Roles de la membresía de un usuario (HAG-106). Core puede editar cualquier organización;
+    // el propietario solo la suya: lo decide el backend.
+    methods: ['GET', 'PUT'],
+    pattern: new RegExp(`^organizations/(${UUID_SEGMENT})/users/(${UUID_SEGMENT})/roles$`),
+    backendPath: (match) => `/organizations/${match[1]}/users/${match[2]}/roles`,
+  },
+  {
     methods: ['POST'],
     pattern: /^organizations\/setup$/,
     backendPath: () => '/organizations/setup',

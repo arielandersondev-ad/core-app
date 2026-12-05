@@ -235,8 +235,8 @@ export default function UserDetail() {
                 <Separator />
                 <ActionRow
                   icon={Icons.shield}
-                  label="Permisos del usuario"
-                  description="Módulos y acciones autorizadas"
+                  label="Roles del usuario"
+                  description="Roles asignados en cada organización"
                   onClick={() => router.push(`/users/${userId}/permissions`)}
                 />
               </Card>

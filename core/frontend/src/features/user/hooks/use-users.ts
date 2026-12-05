@@ -23,3 +23,27 @@ export function useCreateUser() {
     }
   })
 }
+
+export function useMembershipRoles(organizationId: string, userId: string) {
+  return useQuery({
+    queryKey: userQueryKeys.membershipRoles(organizationId, userId),
+    queryFn: () => userService.getMembershipRoles(organizationId, userId),
+    enabled: Boolean(organizationId && userId),
+  });
+}
+
+export function useReplaceMembershipRoles() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: userService.replaceMembershipRoles,
+    onSuccess: async (result, variables) => {
+      queryClient.setQueryData(
+        userQueryKeys.membershipRoles(variables.organizationId, variables.userId),
+        result,
+      );
+      // La lista de usuarios muestra los nombres de los roles de cada membresía.
+      await queryClient.invalidateQueries({ queryKey: userQueryKeys.list() });
+    },
+  });
+}

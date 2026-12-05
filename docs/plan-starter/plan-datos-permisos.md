@@ -65,6 +65,14 @@ Fuente: `@RequirePermission` en `dentistry/backend/src`. La columna "En seed" se
 
 En total hay que crear **23 permisos**, todos en uso (22 de los módulos más `dentistry:branches:switch`, HAG-103).
 
+Además, un permiso **de Core** para el propietario (HAG-106):
+
+| Permiso | Usado por | Estado |
+|---|---|---|
+| `users:roles:assign:organization` | `GET` y `PUT /organizations/:organizationId/users/:userId/roles` (Core) | **Nuevo (HAG-106).** Cambiar los roles de los usuarios de su propia organización. No viaja al token de Dentistry (no empieza por `dentistry:`) |
+
+Los usuarios de Core no lo necesitan: para ellos el mismo endpoint exige `users:update` en la organización administradora.
+
 ## 4. Matriz rol → permisos recomendada
 
 El modelo de Core no fija roles: cada organización los crea en el setup (`POST /organizations/setup`, lista `roles`) o desde `/roles`. Se proponen tres roles, alineados con las personas de desarrollo:
@@ -85,6 +93,7 @@ El modelo de Core no fija roles: cada organización los crea en el setup (`POST 
 | `payments:read` / `create` | ✅ | ✅ | ✅ |
 | `payments:void` | ✅ | — | — |
 | `branches:switch` | ✅ | — | — |
+| `users:roles:assign:organization` (Core) | ✅ | — | — |
 
 Justificación:
 
@@ -102,6 +111,11 @@ Justificación:
   - **Primera sucursal:** la asignación vigente más antigua de la membresía (`OrganizationMembershipBranch.createdAt`, y el `id` en caso de empate) cuya sucursal está activa y es de la organización. Es la que recibe quien no puede cambiar de sucursal.
   - **Cambiar de sucursal:** solo con `dentistry:branches:switch` (propietario), desde la pestaña **Mi clínica** (`/my-clinic`). Core valida asignación, estado y permiso (`POST /auth/dentistry/switch-branch`); si lo rechaza responde 403 `BRANCH_NOT_ASSIGNED` o `BRANCH_SWITCH_FORBIDDEN` y la sesión no cambia.
   - **Al iniciar sesión:** quien tiene el permiso entra a la última sucursal usada en ese navegador (cookie HttpOnly `crowant_dentistry_branch`); si ya no es válida, a la primera. No hay pantalla de selección obligatoria.
+- **Cambiar los roles de un usuario existente (HAG-106):** pueden hacerlo el propietario y cualquier usuario de Core.
+  - **Propietario:** quien tiene `users:roles:assign:organization`. Solo en su organización y solo con roles propios de ella; no concede roles globales (`Role.organizationId` NULL) ni retira los que Core asignó. No aplica a la organización administradora, cuyos roles dan acceso a la plataforma.
+  - **Core:** miembro de la organización administradora con `users:update`, sobre cualquier organización y también con roles globales.
+  - La organización nunca se queda sin propietario: el cambio que deje a cero las membresías activas con `users:roles:assign:organization` (en la administradora, con `users:update`) se rechaza con 409 `LAST_ORGANIZATION_OWNER`, también si es el propio propietario quien se lo quita.
+  - Cada cambio queda auditado como `MEMBERSHIP_ROLES_REPLACED` con los roles antes y después. Core relee los permisos en cada petición; Dentistry los recibe al renovar la sesión (≤ vida del access token) o al volver a iniciar sesión.
 - **Asignación de citas (HAG-93):** una cita puede asignarse a cualquier profesional de la sucursal de la cita, no solo a uno mismo. Profesional es quien tiene `dentistry:encounters:create`, es decir, el propietario y el odontólogo; recepción no. Si se elige alguien fuera de esa lista, el backend responde 400 `PRACTITIONER_NOT_AVAILABLE`.
 
 ## 5. Plan de la organización
@@ -152,7 +166,8 @@ Requisito: un usuario de Core con `roles:read|create|update`, `plans:read|update
 | 4 | Asignar permisos a cada rol según §4 | `/roles` → seleccionar rol → editor → guardar (`PUT /role/:roleId/permissions`) | **El PUT reemplaza la lista completa**: incluir también los permisos de Core que el rol ya tenía. `GET /role/permissions/:roleId` devuelve exactamente la lista esperada, sin `dentistry:services:*` |
 | 5 | Editar el plan estándar: `treatments: true`, `services` e `inventory` en `false`, límites según §5 | `/plans` → editar (`PATCH /plans/:id`) | `GET /plans/:id` refleja las funciones. El backend rechaza `files: true` sin cupos de archivos |
 | 6 | Reasignar el plan a la organización | `/plans` → "Asignar" (`PUT /organizations/:id/plans/DENTISTRY`, estado `ACTIVE`) | `GET /organizations/:id/plans` muestra la asignación `ACTIVE`. En `audit` aparece `ORGANIZATION_PLAN_REPLACED` |
-| 7 | Usuarios de la demo con su rol y sucursales | `/users/create` (`POST /users/create` con `roleIds` y `branchIds`) | Ver hueco H1: **los roles solo se asignan al crear el usuario**. Para usuarios ya existentes, basta con que su rol actual sea uno de los del paso 3 |
+| 7 | Usuarios de la demo con su rol y sucursales | `/users/create` (`POST /users/create` con `roleIds` y `branchIds`) | `GET /users` muestra cada usuario con su rol y sus sucursales. Las sucursales solo se asignan al crear el usuario (hueco H1) |
+| 7b | Corregir los roles de un usuario ya creado | `/users/:id` → "Roles del usuario" (`PUT /organizations/:organizationId/users/:userId/roles` con `roleIds`) | La pantalla muestra los roles guardados de cada organización. Un 409 `LAST_ORGANIZATION_OWNER` indica que se iba a quitar el último propietario. En `audit` aparece `MEMBERSHIP_ROLES_REPLACED` |
 | 8 | Cerrar sesión e iniciar de nuevo en Dentistry con cada usuario | `/login` de Dentistry | El token anterior conserva los permisos viejos hasta renovarse |
 
 ### Verificación en Dentistry
@@ -187,7 +202,7 @@ Repetir estos pasos a mano en cada entorno es frágil. Se propone un **seed idem
 
 | # | Hueco | Impacto | Alternativa hoy |
 |---|---|---|---|
-| H1 | No hay endpoint para cambiar los roles o sucursales de una membresía existente (`UserController` solo tiene `GET /users` y `POST /users/create`). La página `/users/:id/permissions` no guarda nada | Un usuario creado con un rol equivocado no se corrige desde Core | Editar los permisos del rol que ya tiene, o crear el usuario de nuevo con otro correo |
+| H1 | **Roles: resuelto en HAG-106** (`PUT /organizations/:organizationId/users/:userId/roles` y la pantalla "Roles del usuario"). Sigue sin haber endpoint para cambiar las **sucursales** de una membresía existente | Un usuario creado con las sucursales equivocadas no se corrige desde Core | Crear el usuario de nuevo con otro correo |
 | H2 | `PUT /role/:roleId/permissions` reemplaza la lista completa; no hay "agregar" | Riesgo de quitar sin querer permisos de Core al rol | Partir siempre de `GET /role/permissions/:roleId` y revisar el editor antes de guardar |
 | H3 | No hay endpoint para borrar o desactivar un `Permission` | Los `dentistry:services:*`, si existen, quedan en el catálogo | Quitarlos de todos los roles; no tienen efecto sin controlador |
 | H4 | Reasignar el plan reinicia la vigencia (`startsAt`, `endsAt`, `renewalCount`) | En una organización real se pierde el historial de renovación | Aceptable en la demo; pedir un endpoint "refrescar snapshot" que conserve la vigencia |
@@ -198,6 +213,7 @@ Repetir estos pasos a mano en cada entorno es frágil. Se propone un **seed idem
 ## 9. Checklist de la demo
 
 - [ ] Los 23 permisos de §3 existen en Core (incluido `dentistry:branches:switch`, solo en `OWNER`); no se creó ningún `dentistry:services:*` nuevo.
+- [ ] `users:roles:assign:organization` existe en Core y solo lo tiene `OWNER` (HAG-106).
 - [ ] `OWNER`, `DENTIST` y `RECEPTION` tienen exactamente los permisos de §4; los tres tienen `payments:read|create`.
 - [ ] Cada pago de la demo muestra "Registrado por" con el nombre de quien lo cobró.
 - [ ] El plan estándar tiene `treatments: true`, `services` e `inventory` en `false`, y cupos suficientes para usuarios y sucursales.
