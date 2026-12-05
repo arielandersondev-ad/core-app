@@ -341,9 +341,40 @@ test('HAG-41: CreateAppointmentModal no contiene slugs ni moneda Bs. hardcodeada
   );
   assert.match(
     content,
-    /\/api\/auth\/me/,
-    'Debe consultar /api/auth/me para resolver contexto de sesión',
+    /useCurrentSession\(\)/,
+    'Debe resolver la sucursal desde la sesión (/auth/me)',
   );
+});
+
+test('HAG-93: profesionales reales en la agenda (sin personas ni sucursal fijas de desarrollo)', () => {
+  const read = (relative) => fs.readFileSync(path.resolve(__dirname, '..', relative), 'utf8');
+  const modal = read('src/modules/clinic/components/CreateAppointmentModal.tsx');
+  assert.doesNotMatch(modal, /DEV_PERSONAS|DEV_BRANCH_ID|PRACTITIONER_OPTIONS/);
+  assert.match(modal, /usePractitioners\(activeBranchId/);
+  assert.match(modal, /session\?\.context\.branchIds\?\.\[0\]/);
+  assert.match(modal, /No se pudieron cargar los profesionales/);
+  assert.match(modal, /No hay profesionales asignados a esta sucursal/);
+
+  const agendaHook = read('src/modules/clinic/views/agenda/hooks/useAgendaAppointments.ts');
+  assert.doesNotMatch(agendaHook, /DEV_PERSONAS|getProfessionalById|getDoctorDisplay/);
+  for (const view of [
+    'src/modules/clinic/views/Agenda.tsx',
+    'src/modules/clinic/views/agenda/AgendaTimeline.tsx',
+    'src/modules/clinic/views/agenda/AgendaAppointmentCard.tsx',
+  ]) {
+    assert.match(read(view), /usePractitionerLookup\(\)/, view);
+  }
+
+  const api = read('src/modules/clinic/api/practitioners.ts');
+  assert.match(api, /\/dentistry\/practitioners/);
+
+  // El BFF real solo permite GET /practitioners con el filtro branchId.
+  const proxy = read('src/infrastructure/http/dentistry-proxy.ts');
+  const rule = proxy.match(/\{\s*method: "(\w+)",\s*pattern: \/\^practitioners\$\/,[\s\S]*?parameters: (\[[^\]]*\])/);
+  assert.ok(rule, 'falta la regla de practitioners en el BFF');
+  assert.equal(rule[1], 'GET');
+  assert.deepEqual(JSON.parse(rule[2]), ['branchId']);
+  assert.equal((proxy.match(/\^practitioners/g) ?? []).length, 1);
 });
 
 // ============================================================================

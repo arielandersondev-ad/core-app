@@ -130,6 +130,15 @@ const ROUTES: readonly ProxyRule[] = [
   { method: "POST", pattern: /^persons$/ },
   { method: "GET", pattern: new RegExp(`^persons/${UUID}$`) },
   { method: "POST", pattern: new RegExp(`^persons/${UUID}/convert$`) },
+  {
+    method: "GET",
+    pattern: /^practitioners$/,
+    query: {
+      parameters: ["branchId"],
+      maxValueLength: 100,
+      errorMessage: "Filtro de profesionales inválido.",
+    },
+  },
 ];
 
 function jsonError(message: string, status: number): Response {

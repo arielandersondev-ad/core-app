@@ -9,9 +9,9 @@ import {
 } from "@/modules/clinic/__mocks__/data";
 import { EmptyState, Button } from "@/shared/components/ui";
 import { AgendaAppointmentCard } from "./AgendaAppointmentCard";
+import { usePractitionerLookup } from "@/modules/clinic/hooks";
 import {
   formatLocalPhone,
-  getDoctorDisplay,
   isPersonaAppointment,
   isAppointmentOverdue,
   timeToMinutes,
@@ -56,6 +56,7 @@ export function AgendaTimeline({
   onStatusChange,
   onRegisterProcedure,
 }: AgendaTimelineProps) {
+  const doctorOf = usePractitionerLookup();
   return (
     <div className="flex flex-col gap-3 h-full">
       {/* ── ESTADO DE ERROR DECLARATIVO ── */}
@@ -243,7 +244,7 @@ export function AgendaTimeline({
                 const top = (start / 60) * 80;
                 const height = Math.max((duration / 60) * 80 - 4, 36);
                 const svc = getServiceById(apt.serviceId);
-                const doctor = getDoctorDisplay(apt.professionalId);
+                const doctor = doctorOf(apt.professionalId);
                 const isPerson = isPersonaAppointment(apt);
                 const rawPhone = apt.patientPhone || apt.personPhone || "";
                 const displayPhone = formatLocalPhone(rawPhone);

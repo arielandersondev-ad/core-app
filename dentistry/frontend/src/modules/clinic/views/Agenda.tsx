@@ -9,7 +9,8 @@ import { PaymentPromptModal } from "@/shared/components/ui/PaymentPromptModal";
 import { CreateAppointmentModal, CreatePatientModal, RegisterPaymentModal, AppointmentDetailSheet } from "@/modules/clinic/components";
 import { useAppointmentProcedureFlow } from "@/features/clinical-encounter/components/appointment-procedure-flow";
 import { DentalWhatsAppContext, WhatsAppTemplateKey } from "@/shared/utils/whatsapp-generator";
-import { useAgendaAppointments, isAppointmentOverdue as checkIsAppointmentOverdue, getDoctorDisplay, toProcedureTarget } from "./agenda/hooks/useAgendaAppointments";
+import { usePractitionerLookup } from "@/modules/clinic/hooks";
+import { useAgendaAppointments, isAppointmentOverdue as checkIsAppointmentOverdue, toProcedureTarget } from "./agenda/hooks/useAgendaAppointments";
 import { AgendaHeader } from "./agenda/AgendaHeader";
 import { AgendaMetricsStrip } from "./agenda/AgendaMetricsStrip";
 import { AgendaTimeline } from "./agenda/AgendaTimeline";
@@ -21,6 +22,7 @@ export function isAppointmentOverdue(apt: Appointment, nowDateStr: string, nowMi
 export default function Agenda(props: { onNavigate?: (s: string, p?: Record<string, string>) => void }) {
   void props;
   const agenda = useAgendaAppointments();
+  const doctorOf = usePractitionerLookup();
   const procedureFlow = useAppointmentProcedureFlow(() => void agenda.refetch());
   const [waContext, setWaContext] = useState<DentalWhatsAppContext | null>(null);
   const [waTemplate, setWaTemplate] = useState<WhatsAppTemplateKey>("confirmacion");
@@ -34,7 +36,7 @@ export default function Agenda(props: { onNavigate?: (s: string, p?: Record<stri
 
   const handleOpenWhatsApp = (apt: Appointment) => {
     const svc = getServiceById(apt.serviceId);
-    const pro = getDoctorDisplay(apt.professionalId);
+    const pro = doctorOf(apt.professionalId);
     const dateFormatted = new Date(apt.date + "T12:00:00").toLocaleDateString("es-BO", { weekday: "long", day: "numeric", month: "long" });
     const defaultTpl: WhatsAppTemplateKey = apt.status === "en_sala" ? "turno_listo" : apt.status === "no_asistio" ? "no_show" : apt.status === "completada" ? "post_tratamiento" : "confirmacion";
     setWaContext({

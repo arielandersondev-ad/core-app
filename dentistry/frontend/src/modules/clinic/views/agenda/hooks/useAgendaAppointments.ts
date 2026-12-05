@@ -4,7 +4,6 @@ import { useState, useMemo, useEffect } from "react";
 import {
   Appointment,
   AppointmentStatus,
-  getProfessionalById,
 } from "@/modules/clinic/__mocks__/data";
 import {
   type AppointmentDto,
@@ -14,7 +13,6 @@ import {
   useUpdateAppointmentStatus,
   useCancelAppointment,
 } from "@/modules/clinic/hooks";
-import { DEV_PERSONAS } from "@/features/dev-auth/types/personas";
 import type { AppointmentProcedureTarget } from "@/features/clinical-encounter/components/appointment-procedure-flow";
 import { useTimeZone, useTimeZoneResolver } from "@/shared/time/use-time-zone";
 import { civilDateIn, minutesOfDayIn, timeIn, todayIn } from "@/shared/time/zoned-time";
@@ -24,19 +22,6 @@ export const formatLocalPhone = (phone?: string | null): string => {
   if (!phone || phone === "-") return "";
   return phone.replace(/^\+?(?:591)?[\s-]*/, "").trim();
 };
-
-export function getDoctorDisplay(professionalId?: string) {
-  if (!professionalId) return null;
-  const pro = getProfessionalById(professionalId);
-  if (pro) return { name: pro.name, color: pro.color || "#3d7a46" };
-  if (professionalId === DEV_PERSONAS.practitioner.membershipId) {
-    return { name: DEV_PERSONAS.practitioner.name, color: "#3d7a46" };
-  }
-  if (professionalId === DEV_PERSONAS.owner.membershipId) {
-    return { name: DEV_PERSONAS.owner.name, color: "#6366f1" };
-  }
-  return { name: "Odontólogo asignado", color: "#3d7a46" };
-}
 
 export function isPersonaAppointment(apt: Appointment): boolean {
   if (apt.patientType === "person") return true;

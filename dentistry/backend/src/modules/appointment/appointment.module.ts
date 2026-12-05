@@ -8,9 +8,10 @@ import { UpdateAppointmentStatusUseCase } from './application/use-case/update-ap
 import { CancelAppointmentUseCase } from './application/use-case/cancel-appointment.use-case.js';
 import { AppointmentController } from './presentation/http/appointment.controller.js';
 import { DentistryAuthModule } from '../auth/dentistry-auth.module.js';
+import { PractitionerModule } from '../practitioner/practitioner.module.js';
 
 @Module({
-  imports: [DentistryAuthModule],
+  imports: [DentistryAuthModule, PractitionerModule],
   controllers: [AppointmentController],
   providers: [
     {

@@ -6,6 +6,22 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SignJWT } from 'jose';
 
+// HAG-93: directorio de profesionales en memoria (membershipId -> sucursales).
+function practitionerDirectory(entries) {
+  return {
+    list: async ({ branchIds }) =>
+      Object.entries(entries)
+        .filter(([, branches]) => branches.some((id) => branchIds.includes(id)))
+        .map(([membershipId, branches]) => ({
+          membershipId,
+          displayName: 'Profesional',
+          roleName: null,
+          branchIds: branches.filter((id) => branchIds.includes(id)),
+        })),
+  };
+}
+
+
 // Generar par de llaves RSA para tokens en memoria
 const directory = mkdtempSync(join(tmpdir(), 'dentistry-e2e-test-'));
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -252,7 +268,7 @@ test('E2E Flujo 1: Agendamiento exitoso de Paciente Registrado, detección de so
 
   // Armar arquitectura de la aplicación
   const appointmentRepo = new PrismaAppointmentRepository(prisma);
-  const createAppointmentUseCase = new CreateAppointmentUseCase(appointmentRepo);
+  const createAppointmentUseCase = new CreateAppointmentUseCase(appointmentRepo, practitionerDirectory({ [dentistMembershipId]: [branchA] }));
   const getAppointmentByIdUseCase = new GetAppointmentByIdUseCase(appointmentRepo);
   const cancelAppointmentUseCase = new CancelAppointmentUseCase(appointmentRepo);
   const listAppointmentsUseCase = new ListAppointmentsUseCase(appointmentRepo);
@@ -354,7 +370,7 @@ test('E2E Flujo 2: Agendamiento de Prospecto (Persona sin expediente) y posterio
   const appointmentRepo = new PrismaAppointmentRepository(prisma);
   const personRepo = new PrismaPersonRepository(prisma);
 
-  const createAppointmentUseCase = new CreateAppointmentUseCase(appointmentRepo);
+  const createAppointmentUseCase = new CreateAppointmentUseCase(appointmentRepo, practitionerDirectory({ [staffMembershipId]: [branchA] }));
   const listAppointmentsUseCase = new ListAppointmentsUseCase(appointmentRepo);
   const getAppointmentByIdUseCase = new GetAppointmentByIdUseCase(appointmentRepo);
   const cancelAppointmentUseCase = new CancelAppointmentUseCase(appointmentRepo);
@@ -468,7 +484,7 @@ test('E2E Flujo 3: Batería completa de rechazo ante casos de error comunes y an
 
   const appointmentRepo = new PrismaAppointmentRepository(prisma);
   const controller = new AppointmentController(
-    new CreateAppointmentUseCase(appointmentRepo),
+    new CreateAppointmentUseCase(appointmentRepo, practitionerDirectory({ [staffMembershipId]: [branchA] })),
     new ListAppointmentsUseCase(appointmentRepo),
     new GetAppointmentByIdUseCase(appointmentRepo),
     new UpdateAppointmentStatusUseCase(appointmentRepo),
@@ -494,16 +510,20 @@ test('E2E Flujo 3: Batería completa de rechazo ante casos de error comunes y an
     { status: 403, message: 'No tiene acceso a la sucursal indicada.' },
   );
 
-  // Error común 2: Suplantación de profesional (asignar a otra membresía)
+  // Error común 2: profesional que no está en el directorio de la sucursal
   await assert.rejects(
     controller.create(principal, {
       branchId: branchA,
       patientId: patientRow.id,
-      practitionerMembershipId: randomUUID(), // otro odontólogo
+      practitionerMembershipId: randomUUID(), // membresía inexistente o sin rol clínico
       scheduledStartAt: '2026-11-07T09:00:00.000Z',
       scheduledEndAt: '2026-11-07T09:30:00.000Z',
     }),
-    { status: 403, message: 'No puede asignar citas a otra membresía.' },
+    (error) => {
+      assert.equal(error.status, 400);
+      assert.equal(error.getResponse().code, 'PRACTITIONER_NOT_AVAILABLE');
+      return true;
+    },
   );
 
   // Error común 3: Paciente de otra organización (intento de brecha multi-tenant)

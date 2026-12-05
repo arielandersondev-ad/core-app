@@ -21,26 +21,10 @@ import {
 import {
   useCurrentSession,
   useCreateAppointment,
+  usePractitioners,
 } from "@/modules/clinic/hooks";
-import {
-  DEV_BRANCH_ID_CENTRAL,
-  DEV_PERSONAS,
-} from "@/features/dev-auth/types/personas";
 
-export const PRACTITIONER_OPTIONS = [
-  {
-    value: "",
-    label: "Sin asignar / Por definir",
-  },
-  {
-    value: DEV_PERSONAS.practitioner.membershipId,
-    label: `${DEV_PERSONAS.practitioner.name} (${DEV_PERSONAS.practitioner.roleTitle})`,
-  },
-  {
-    value: DEV_PERSONAS.owner.membershipId,
-    label: `${DEV_PERSONAS.owner.name} (${DEV_PERSONAS.owner.roleTitle})`,
-  },
-];
+const UNASSIGNED_OPTION = { value: "", label: "Sin asignar / Por definir" };
 
 interface CreateAppointmentModalProps {
   open: boolean;
@@ -66,28 +50,35 @@ export function CreateAppointmentModal({
   onClose,
   onSuccess,
 }: CreateAppointmentModalProps) {
-  // Contextual IDs dinámicos (con fallback UUID v7 canónico)
-  const [activeBranchId, setActiveBranchId] = useState<string>(
-    propBranchId || DEV_BRANCH_ID_CENTRAL,
-  );
-  const [activePractitionerId, setActivePractitionerId] = useState<string>(
-    propPractitionerId || DEV_PERSONAS.practitioner.membershipId,
-  );
-
-  // Consulta de sesión activa (/api/auth/me) mediante hook reactivo useCurrentSession()
+  // La sucursal sale de la prop o de la sesión (/auth/me); nunca de un valor fijo.
   const { data: session } = useCurrentSession();
   const createApptMutation = useCreateAppointment();
+  const activeBranchId = propBranchId || session?.context.branchIds?.[0] || "";
 
-  useEffect(() => {
-    if (session?.context) {
-      if (session.context.branchIds?.[0] && !propBranchId) {
-        setActiveBranchId(session.context.branchIds[0]);
-      }
-      if (session.context.membershipId && !propPractitionerId) {
-        setActivePractitionerId((current) => (current === "" ? "" : session.context.membershipId));
-      }
-    }
-  }, [session, propBranchId, propPractitionerId]);
+  // Profesionales reales de la sucursal de la cita (GET /practitioners).
+  const practitionersQuery = usePractitioners(activeBranchId || undefined, {
+    enabled: open && Boolean(activeBranchId),
+  });
+  const practitioners = practitionersQuery.data ?? [];
+  const practitionerOptions = [
+    UNASSIGNED_OPTION,
+    ...practitioners.map((practitioner) => ({
+      value: practitioner.membershipId,
+      label: practitioner.roleName
+        ? `${practitioner.displayName} (${practitioner.roleName})`
+        : practitioner.displayName,
+    })),
+  ];
+  // null: el usuario no eligió; por defecto la prop o uno mismo si atiende en la sucursal.
+  const [practitionerChoice, setPractitionerChoice] = useState<string | null>(null);
+  const selfMembershipId = session?.context.membershipId;
+  const defaultPractitionerId =
+    propPractitionerId ??
+    (selfMembershipId &&
+    practitioners.some((practitioner) => practitioner.membershipId === selfMembershipId)
+      ? selfMembershipId
+      : "");
+  const activePractitionerId = practitionerChoice ?? defaultPractitionerId;
 
   // Booking target: Paciente registrado o Persona (Registro Rápido)
   const [bookingType, setBookingType] = useState<"patient" | "person">(
@@ -159,6 +150,7 @@ export function CreateAppointmentModal({
         email: "",
       });
       setSelectedPersonId("");
+      setPractitionerChoice(null);
       setErrors({});
       void handleSearchPatients("");
     }
@@ -209,6 +201,9 @@ export function CreateAppointmentModal({
     }
 
     if (!form.date) e.date = "Selecciona una fecha";
+    if (!activeBranchId) {
+      e.form = "Tu usuario no tiene una sucursal asignada. Pide a un administrador que te asigne una.";
+    }
 
     return e;
   };
@@ -548,9 +543,30 @@ export function CreateAppointmentModal({
             <Select
               selectSize="sm"
               value={activePractitionerId}
-              onChange={(e) => setActivePractitionerId(e.target.value)}
-              options={PRACTITIONER_OPTIONS}
+              onChange={(e) => setPractitionerChoice(e.target.value)}
+              options={practitionerOptions}
+              disabled={practitionersQuery.isLoading}
             />
+            {practitionersQuery.isLoading && (
+              <p className="mt-1 text-xs text-[var(--muted)]">Cargando profesionales…</p>
+            )}
+            {practitionersQuery.isError && (
+              <p className="mt-1 text-xs text-[var(--danger)]">
+                No se pudieron cargar los profesionales.{" "}
+                <button
+                  type="button"
+                  className="underline font-semibold"
+                  onClick={() => void practitionersQuery.refetch()}
+                >
+                  Reintentar
+                </button>
+              </p>
+            )}
+            {practitionersQuery.isSuccess && practitioners.length === 0 && (
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                No hay profesionales asignados a esta sucursal; la cita quedará sin asignar.
+              </p>
+            )}
           </div>
         </div>
 

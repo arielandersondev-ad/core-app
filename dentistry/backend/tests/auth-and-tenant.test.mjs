@@ -6,6 +6,22 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SignJWT } from 'jose';
 
+// HAG-93: directorio de profesionales en memoria (membershipId -> sucursales).
+function practitionerDirectory(entries) {
+  return {
+    list: async ({ branchIds }) =>
+      Object.entries(entries)
+        .filter(([, branches]) => branches.some((id) => branchIds.includes(id)))
+        .map(([membershipId, branches]) => ({
+          membershipId,
+          displayName: 'Profesional',
+          roleName: null,
+          branchIds: branches.filter((id) => branchIds.includes(id)),
+        })),
+  };
+}
+
+
 const directory = mkdtempSync(join(tmpdir(), 'dentistry-auth-test-'));
 const { privateKey, publicKey } = generateKeyPairSync('rsa', {
   modulusLength: 2048,
@@ -130,7 +146,7 @@ test('el mapper conserva valores y asociaciones con los nombres nuevos de citas'
   assert.equal('professionalMembershipId' in appointment, false);
 });
 
-test('las citas se crean sin servicios y sin ampliar la autoasignación existente', async () => {
+test('las citas se crean sin servicios y solo con profesionales del directorio', async () => {
   const { CreateAppointmentUseCase } = await import(
     '../dist/modules/appointment/application/use-case/create-appointment.use-case.js'
   );
@@ -148,7 +164,7 @@ test('las citas se crean sin servicios y sin ampliar la autoasignación existent
       return value;
     },
   };
-  const useCase = new CreateAppointmentUseCase(repository);
+  const useCase = new CreateAppointmentUseCase(repository, practitionerDirectory({ [actor]: [branchId] }));
   const command = {
     organizationId: randomUUID(),
     branchId,
@@ -166,7 +182,7 @@ test('las citas se crean sin servicios y sin ampliar la autoasignación existent
       ...command,
       practitionerMembershipId: randomUUID(),
     }),
-    { status: 403 },
+    { status: 400 },
   );
   assert.equal(created.practitionerMembershipId, actor);
   assert.equal(created.scheduledStartAt, command.scheduledStartAt);

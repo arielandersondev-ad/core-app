@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Appointment } from '../../domain/entities/appointment.entity.js';
 import { AppointmentRepository } from '../../domain/repositories/appointment.repository.js';
+import { PractitionerDirectory } from '../../../practitioner/domain/repositories/practitioner.directory.js';
 
 export interface CreateAppointmentCommand {
   organizationId: string;
@@ -24,18 +25,14 @@ export interface CreateAppointmentCommand {
 
 @Injectable()
 export class CreateAppointmentUseCase {
-  constructor(private readonly appointmentRepository: AppointmentRepository) {}
+  constructor(
+    private readonly appointmentRepository: AppointmentRepository,
+    private readonly practitioners: PractitionerDirectory,
+  ) {}
 
   async execute(command: CreateAppointmentCommand): Promise<Appointment> {
     if (!command.authorizedBranchIds.includes(command.branchId)) {
       throw new ForbiddenException('No tiene acceso a la sucursal indicada.');
-    }
-    // Sin un directorio confiable de profesionales, solo se permite autoasignación si se especifica un profesional.
-    if (
-      command.practitionerMembershipId &&
-      command.practitionerMembershipId !== command.createdByMembershipId
-    ) {
-      throw new ForbiddenException('No puede asignar citas a otra membresía.');
     }
     if (
       Number.isNaN(command.scheduledStartAt?.getTime()) ||
@@ -64,6 +61,26 @@ export class CreateAppointmentUseCase {
       throw new BadRequestException(
         'Paciente, persona o tratamiento inválido para la organización.',
       );
+    }
+
+    // El profesional debe estar en el directorio de la sucursal de la cita.
+    if (command.practitionerMembershipId) {
+      const available = await this.practitioners.list({
+        organizationId: command.organizationId,
+        branchIds: [command.branchId],
+      });
+      if (
+        !available.some(
+          (practitioner) =>
+            practitioner.membershipId === command.practitionerMembershipId,
+        )
+      ) {
+        throw new BadRequestException({
+          statusCode: 400,
+          code: 'PRACTITIONER_NOT_AVAILABLE',
+          message: 'El profesional indicado no atiende en la sucursal de la cita.',
+        });
+      }
     }
 
     // Comprobar que no exista solapamiento de horario para el profesional si se especificó uno

@@ -7,10 +7,10 @@ import {
 } from "@/modules/clinic/__mocks__/data";
 import { Icons } from "@/shared/components/ui/Icons";
 import { normalizePhoneNumber } from "@/shared/utils/whatsapp-generator";
+import { usePractitionerLookup } from "@/modules/clinic/hooks";
 import { AppointmentEncounterActions } from "@/features/clinical-encounter/components/appointment-encounter-actions";
 import {
   formatLocalPhone,
-  getDoctorDisplay,
   isPersonaAppointment,
   isAppointmentOverdue,
   timeToMinutes,
@@ -42,9 +42,10 @@ export function AgendaAppointmentCard({
   nowMinutes,
   now,
 }: AgendaAppointmentCardProps) {
+  const doctorOf = usePractitionerLookup();
   const isOverdue = isAppointmentOverdue(apt, nowDateStr, nowMinutes, now);
   const svc = getServiceById(apt.serviceId);
-  const doctor = getDoctorDisplay(apt.professionalId);
+  const doctor = doctorOf(apt.professionalId);
   const isPerson = isPersonaAppointment(apt);
   const rawPhone = apt.patientPhone || apt.personPhone || "";
   const cleanPhone = normalizePhoneNumber(rawPhone, "591");

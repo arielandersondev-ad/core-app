@@ -16,6 +16,22 @@ import { CreateAppointmentDto } from '../dist/modules/appointment/presentation/d
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
+// HAG-93: directorio de profesionales en memoria (membershipId -> sucursales).
+function practitionerDirectory(entries) {
+  return {
+    list: async ({ branchIds }) =>
+      Object.entries(entries)
+        .filter(([, branches]) => branches.some((id) => branchIds.includes(id)))
+        .map(([membershipId, branches]) => ({
+          membershipId,
+          displayName: 'Profesional',
+          roleName: null,
+          branchIds: branches.filter((id) => branchIds.includes(id)),
+        })),
+  };
+}
+
+
 const actor = randomUUID(),
   organizationId = randomUUID();
 function patient() {
@@ -370,7 +386,7 @@ test('valida las referencias de una cita y no escribe si alguna pertenece a otra
     create: async () => {
       writes++;
     },
-  });
+  }, practitionerDirectory({ [actor]: [branchId] }));
   await assert.rejects(
     useCase.execute({
       organizationId,

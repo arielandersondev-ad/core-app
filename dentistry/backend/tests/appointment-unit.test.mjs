@@ -8,6 +8,22 @@ import { PrismaAppointmentRepository } from '../dist/modules/appointment/infrast
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
+// HAG-93: directorio de profesionales en memoria (membershipId -> sucursales).
+function practitionerDirectory(entries) {
+  return {
+    list: async ({ branchIds }) =>
+      Object.entries(entries)
+        .filter(([, branches]) => branches.some((id) => branchIds.includes(id)))
+        .map(([membershipId, branches]) => ({
+          membershipId,
+          displayName: 'Profesional',
+          roleName: null,
+          branchIds: branches.filter((id) => branchIds.includes(id)),
+        })),
+  };
+}
+
+
 const actor = randomUUID();
 const organizationId = randomUUID();
 const branchId = randomUUID();
@@ -186,7 +202,7 @@ test('CreateAppointmentUseCase: rechaza acceso si la sucursal no está autorizad
     referencesBelongToOrganization: async () => true,
     hasOverlap: async () => false,
     create: async (a) => a,
-  });
+  }, practitionerDirectory({ [actor]: [branchId] }));
 
   await assert.rejects(
     useCase.execute({
@@ -203,27 +219,75 @@ test('CreateAppointmentUseCase: rechaza acceso si la sucursal no está autorizad
   );
 });
 
-test('CreateAppointmentUseCase: prohíbe asignación de citas a otra membresía (autoasignación estricta)', async () => {
-  const otherPractitioner = randomUUID();
-  const useCase = new CreateAppointmentUseCase({
-    referencesBelongToOrganization: async () => true,
-    hasOverlap: async () => false,
-    create: async (a) => a,
-  });
-
-  await assert.rejects(
-    useCase.execute({
-      organizationId,
-      branchId,
-      authorizedBranchIds: [branchId],
-      patientId: randomUUID(),
-      practitionerMembershipId: otherPractitioner, // diferente a createdByMembershipId
-      scheduledStartAt: new Date('2026-11-01T09:00:00Z'),
-      scheduledEndAt: new Date('2026-11-01T09:30:00Z'),
-      createdByMembershipId: actor,
-    }),
-    { status: 403, message: 'No puede asignar citas a otra membresía.' },
+test('CreateAppointmentUseCase: asigna la cita a otro profesional del directorio de la sucursal (HAG-93)', async () => {
+  const dentist = randomUUID();
+  let directoryScope = null;
+  let saved = null;
+  const directory = practitionerDirectory({ [dentist]: [branchId] });
+  const useCase = new CreateAppointmentUseCase(
+    {
+      referencesBelongToOrganization: async () => true,
+      hasOverlap: async () => false,
+      create: async (a) => (saved = a),
+    },
+    {
+      list: async (scope) => {
+        directoryScope = scope;
+        return directory.list(scope);
+      },
+    },
   );
+
+  await useCase.execute({
+    organizationId,
+    branchId,
+    authorizedBranchIds: [branchId],
+    patientId: randomUUID(),
+    practitionerMembershipId: dentist, // distinto de quien agenda (recepción)
+    scheduledStartAt: new Date('2026-11-01T09:00:00Z'),
+    scheduledEndAt: new Date('2026-11-01T09:30:00Z'),
+    createdByMembershipId: actor,
+  });
+  assert.deepEqual(directoryScope, { organizationId, branchIds: [branchId] });
+  assert.equal(saved.practitionerMembershipId, dentist);
+  assert.equal(saved.createdByMembershipId, actor);
+});
+
+test('CreateAppointmentUseCase: rechaza profesionales fuera del directorio o de otra sucursal (PRACTITIONER_NOT_AVAILABLE)', async () => {
+  const otherBranchDentist = randomUUID();
+  let writes = 0;
+  const useCase = new CreateAppointmentUseCase(
+    {
+      referencesBelongToOrganization: async () => true,
+      hasOverlap: async () => false,
+      create: async (a) => {
+        writes++;
+        return a;
+      },
+    },
+    practitionerDirectory({ [actor]: [branchId], [otherBranchDentist]: [randomUUID()] }),
+  );
+  const command = {
+    organizationId,
+    branchId,
+    authorizedBranchIds: [branchId],
+    patientId: randomUUID(),
+    scheduledStartAt: new Date('2026-11-01T09:00:00Z'),
+    scheduledEndAt: new Date('2026-11-01T09:30:00Z'),
+    createdByMembershipId: actor,
+  };
+
+  for (const practitionerMembershipId of [randomUUID(), otherBranchDentist]) {
+    await assert.rejects(useCase.execute({ ...command, practitionerMembershipId }), (error) => {
+      assert.equal(error.status, 400);
+      assert.equal(error.getResponse().code, 'PRACTITIONER_NOT_AVAILABLE');
+      return true;
+    });
+  }
+  assert.equal(writes, 0);
+  // Sin profesional la cita sigue siendo válida (queda sin asignar).
+  await useCase.execute(command);
+  assert.equal(writes, 1);
 });
 
 test('CreateAppointmentUseCase: rechaza si faltan tanto patientId como personId', async () => {
@@ -231,7 +295,7 @@ test('CreateAppointmentUseCase: rechaza si faltan tanto patientId como personId'
     referencesBelongToOrganization: async () => true,
     hasOverlap: async () => false,
     create: async (a) => a,
-  });
+  }, practitionerDirectory({ [actor]: [branchId] }));
 
   await assert.rejects(
     useCase.execute({
@@ -252,7 +316,7 @@ test('CreateAppointmentUseCase: rechaza fechas invertidas o fecha fin igual/meno
     referencesBelongToOrganization: async () => true,
     hasOverlap: async () => false,
     create: async (a) => a,
-  });
+  }, practitionerDirectory({ [actor]: [branchId] }));
 
   await assert.rejects(
     useCase.execute({
@@ -275,7 +339,7 @@ test('CreateAppointmentUseCase: rechaza referencias ajenas o inactivas (paciente
     hasOverlap: async () => false,
     create: async (a) => a,
   };
-  const useCase = new CreateAppointmentUseCase(mockRepo);
+  const useCase = new CreateAppointmentUseCase(mockRepo, practitionerDirectory({ [actor]: [branchId] }));
 
   await assert.rejects(
     useCase.execute({
@@ -301,7 +365,7 @@ test('CreateAppointmentUseCase: rechaza por solapamiento de horario (409 Conflic
     hasOverlap: async () => true, // Solapamiento detectado
     create: async (a) => a,
   };
-  const useCase = new CreateAppointmentUseCase(mockRepo);
+  const useCase = new CreateAppointmentUseCase(mockRepo, practitionerDirectory({ [actor]: [branchId] }));
 
   await assert.rejects(
     useCase.execute({
@@ -339,7 +403,7 @@ test('CreateAppointmentUseCase: crea exitosamente cita con paciente', async () =
     },
   };
 
-  const useCase = new CreateAppointmentUseCase(mockRepo);
+  const useCase = new CreateAppointmentUseCase(mockRepo, practitionerDirectory({ [actor]: [branchId] }));
   const result = await useCase.execute({
     organizationId,
     branchId,
@@ -477,7 +541,7 @@ test('CreateAppointmentUseCase: crea exitosamente cita con solo { branchId, pati
     },
   };
 
-  const useCase = new CreateAppointmentUseCase(mockRepo);
+  const useCase = new CreateAppointmentUseCase(mockRepo, practitionerDirectory({ [actor]: [branchId] }));
   const result = await useCase.execute({
     organizationId,
     branchId,
@@ -513,7 +577,7 @@ test('CreateAppointmentUseCase: crea exitosamente cita con solo { branchId, pers
     },
   };
 
-  const useCase = new CreateAppointmentUseCase(mockRepo);
+  const useCase = new CreateAppointmentUseCase(mockRepo, practitionerDirectory({ [actor]: [branchId] }));
   const result = await useCase.execute({
     organizationId,
     branchId,
