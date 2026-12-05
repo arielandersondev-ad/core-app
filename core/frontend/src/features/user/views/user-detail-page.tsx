@@ -9,16 +9,14 @@ import {
   Separator,
   Icons,
   SectionHeader,
-  Toggle,
 } from '@/shared/components/ui';
 import { useUsers } from '@/features/user/hooks/use-users';
 import { useOrganizations } from '@/features/organization/hooks/use-organizations';
+import { UserAccessSummary } from '@/features/user/components/user-access-summary';
 import {
   roleLabels,
   formatDate,
   timeAgo,
-  MODULES,
-  type Permission,
 } from '@/shared/utils/format';
 
 type Tab = 'info' | 'permisos';
@@ -81,10 +79,6 @@ export default function UserDetail() {
   }, [rawOrgs, user]);
 
   const [tab, setTab] = useState<Tab>('info');
-  const [permissions, setPermissions] = useState<Permission[]>(() =>
-    MODULES.map((m) => ({ module: m, view: false, create: false, edit: false, delete: false }))
-  );
-  const [permSaved, setPermSaved] = useState(false);
 
   if (loadingUsers) {
     return (
@@ -105,29 +99,6 @@ export default function UserDetail() {
   const statusVariant = user.status === 'active' ? 'active' : 'inactive';
   const statusLabel = user.status === 'active' ? 'Activo' : 'Inactivo';
 
-  const updatePerm = (module: string, action: keyof Omit<Permission, 'module'>, value: boolean) => {
-    setPermissions((prev) =>
-      prev.map((p) => {
-        if (p.module !== module) return p;
-        const updated = { ...p, [action]: value };
-        if (action === 'view' && !value) {
-          return { ...updated, create: false, edit: false, delete: false };
-        }
-        if (action !== 'view' && value) {
-          return { ...updated, view: true };
-        }
-        return updated;
-      })
-    );
-    setPermSaved(false);
-  };
-
-  const actions: { key: keyof Omit<Permission, 'module'>; label: string }[] = [
-    { key: 'view', label: 'Ver' },
-    { key: 'create', label: 'Crear' },
-    { key: 'edit', label: 'Editar' },
-    { key: 'delete', label: 'Eliminar' },
-  ];
 
   return (
     <div className="flex flex-col h-full overflow-y-auto p-4 md:p-8 gap-6">
@@ -324,144 +295,13 @@ export default function UserDetail() {
       )}
 
       {tab === 'permisos' && (
-        <div>
-          {/* Vista móvil de permisos (< 768px) */}
-          <div className="grid gap-3 md:hidden">
-            {permissions.map((perm) => {
-              const allOn = perm.view && perm.create && perm.edit && perm.delete;
-              return (
-                <Card key={perm.module} className="overflow-hidden p-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-border">
-                    <h3 className="text-sm font-display font-semibold text-foreground">
-                      {perm.module}
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPermissions((prev) =>
-                          prev.map((p) =>
-                            p.module === perm.module
-                              ? {
-                                  module: p.module,
-                                  view: !allOn,
-                                  create: !allOn,
-                                  edit: !allOn,
-                                  delete: !allOn,
-                                }
-                              : p
-                          )
-                        );
-                        setPermSaved(false);
-                      }}
-                      className="text-[10px] font-mono uppercase tracking-wider text-muted hover:text-primary transition-colors"
-                    >
-                      {allOn ? 'Revocar todo' : 'Dar todo'}
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 pt-3">
-                    {actions.map((a) => (
-                      <div key={a.key} className="flex items-center justify-between rounded-md bg-background/50 p-2 border border-border/50">
-                        <span className="text-xs text-muted font-medium">{a.label}</span>
-                        <Toggle
-                          checked={perm[a.key]}
-                          onChange={(v) => updatePerm(perm.module, a.key, v)}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-
-          {/* Vista desktop de tabla tradicional (>= 768px) */}
-          <div className="hidden md:block">
-            <Card className="overflow-hidden">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-border bg-background/50">
-                    <th className="text-left px-5 py-3 text-[10px] font-mono uppercase tracking-widest text-muted">
-                      Módulo
-                    </th>
-                    {actions.map((a) => (
-                      <th
-                        key={a.key}
-                        className="text-center px-4 py-3 text-[10px] font-mono uppercase tracking-widest text-muted w-24"
-                      >
-                        {a.label}
-                      </th>
-                    ))}
-                    <th className="px-4 py-3 w-28" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {permissions.map((perm, i) => (
-                    <tr
-                      key={perm.module}
-                      className={`border-b border-border last:border-0 ${
-                        i % 2 === 0 ? '' : 'bg-background/20'
-                      }`}
-                    >
-                      <td className="px-5 py-3 text-sm font-display font-semibold text-foreground">
-                        {perm.module}
-                      </td>
-                      {actions.map((a) => (
-                        <td key={a.key} className="px-4 py-3 text-center">
-                          <div className="flex justify-center">
-                            <Toggle
-                              checked={perm[a.key]}
-                              onChange={(v) => updatePerm(perm.module, a.key, v)}
-                            />
-                          </div>
-                        </td>
-                      ))}
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          onClick={() => {
-                            const allOn = perm.view && perm.create && perm.edit && perm.delete;
-                            setPermissions((prev) =>
-                              prev.map((p) =>
-                                p.module === perm.module
-                                  ? {
-                                      module: p.module,
-                                      view: !allOn,
-                                      create: !allOn,
-                                      edit: !allOn,
-                                      delete: !allOn,
-                                    }
-                                  : p
-                              )
-                            );
-                            setPermSaved(false);
-                          }}
-                          className="text-[10px] font-mono uppercase tracking-wider text-muted hover:text-primary transition-colors"
-                        >
-                          {perm.view && perm.create && perm.edit && perm.delete
-                            ? 'Revocar todo'
-                            : 'Dar todo'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Card>
-          </div>
-
-          <div className="flex items-center gap-3 mt-4">
-            <button
-              onClick={() => setPermSaved(true)}
-              className="h-9 px-5 bg-primary text-primary-foreground rounded-sm text-sm font-semibold hover:opacity-90 transition-opacity"
-            >
-              Guardar permisos
-            </button>
-            {permSaved && (
-              <span className="text-sm text-emerald-600 dark:text-emerald-400 font-mono">
-                ✓ Cambios guardados
-              </span>
-            )}
-          </div>
-        </div>
+        <UserAccessSummary
+          userId={user.id}
+          memberships={(rawUser?.memberships ?? []).map((membership) => ({
+            organizationId: membership.organizationId,
+            organizationName: membership.organizationName,
+          }))}
+        />
       )}
     </div>
   );
