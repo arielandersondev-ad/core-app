@@ -73,25 +73,47 @@ export class AuthController {
    */
   @Post('dentistry/switch-branch')
   @HttpCode(HttpStatus.OK)
-  async switchDentistryBranch(@Body() body: SwitchBranchDto) {
+  async switchDentistryBranch(
+    @Body() body: SwitchBranchDto,
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent?: string,
+  ) {
     return await this.refreshSessionUseCase.execute(
       body.refresh_token,
       TOKEN_AUDIENCES.dentistry,
       new Date(),
       { branchId: body.branchId, strict: true },
+      clientContext(ip, userAgent),
     );
   }
 
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async logout(@Body() body: RefreshTokenDto): Promise<void> {
-    await this.logoutUseCase.execute(body.refresh_token);
+  async logout(
+    @Body() body: RefreshTokenDto,
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent?: string,
+  ): Promise<void> {
+    await this.logoutUseCase.execute(body.refresh_token, new Date(), clientContext(ip, userAgent));
   }
 
   @Post('logout-all')
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
-  async logoutAll(@CurrentPrincipal() principal: AuthenticatedPrincipal): Promise<void> {
-    await this.logoutUseCase.executeForUser(principal.sub);
+  async logoutAll(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent?: string,
+  ): Promise<void> {
+    await this.logoutUseCase.executeForUser(
+      {
+        userId: principal.sub,
+        organizationId: principal.organizationId,
+        membershipId: principal.membershipId,
+        sessionId: principal.sessionId,
+      },
+      new Date(),
+      clientContext(ip, userAgent),
+    );
   }
 }

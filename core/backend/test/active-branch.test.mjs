@@ -92,7 +92,7 @@ function setup(options) {
     signed,
     sessions,
     lastBranches: () => signed.at(-1).principal.branchIds,
-    login: new LoginUseCase(users, hasher, policy, sessions, issuer),
+    login: new LoginUseCase(users, hasher, policy, sessions, issuer, { record: async () => {} }),
     refresh: new RefreshSessionUseCase(sessions, users, policy, issuer),
     exchange: new DevTokenExchangeUseCase(users, policy, sessions, issuer),
   };
