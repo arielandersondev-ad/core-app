@@ -1,3 +1,7 @@
+"use client";
+
+// El barrel de @app/ui reexporta componentes con hooks (Modal); importarlo desde un
+// Server Component rompe `next build`, así que la pantalla se renderiza como cliente.
 import Link from "next/link";
 import { Badge } from "@app/ui";
 import { PageContainer, PageHeader } from "@/shared/components/layout";
