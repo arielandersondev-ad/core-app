@@ -61,6 +61,13 @@ export function globalRateLimit(env: Env = process.env): GlobalRateLimit {
 /** Valida todo al arrancar: un valor inválido detiene el servicio en lugar de ignorarse. */
 export function httpSecurityConfig(env: Env = process.env) {
   const secret = bffSharedSecret(env);
+  // HAG-132: en producción los BFF siempre reenvían la IP del navegador con el secreto; sin
+  // él todos los usuarios compartirían la IP de Vercel en límites y auditorías.
+  if (secret === null && env.NODE_ENV === 'production') {
+    throw new Error(
+      `Configuración: BFF_SHARED_SECRET es obligatorio en producción (al menos ${MIN_BFF_SECRET_LENGTH} caracteres)`,
+    );
+  }
   if (secret !== null && secret.length < MIN_BFF_SECRET_LENGTH) {
     throw new Error(`Configuración: BFF_SHARED_SECRET debe tener al menos ${MIN_BFF_SECRET_LENGTH} caracteres`);
   }

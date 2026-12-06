@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { readFileSync } from 'node:fs';
 import { createPrivateKey, createPublicKey } from 'node:crypto';
+import { assertProductionConfig } from './production-requirements.js';
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -127,6 +128,9 @@ function validateEnvironment(service: 'core' | 'dentistry') {
   } else if (required('JWT_DENTISTRY_AUDIENCE') !== 'dentistry-api') {
     throw new Error('Configuración: JWT_DENTISTRY_AUDIENCE debe ser dentistry-api');
   }
+
+  // HAG-132: en producción, secreto BFF y conexión a la base por TLS obligatorios.
+  assertProductionConfig(process.env);
 
   return {
     nodeEnv,
