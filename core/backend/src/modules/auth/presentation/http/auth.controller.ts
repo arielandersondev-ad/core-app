@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Ip, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
 import { LoginUseCase } from '../../application/use-case/login.use-case.js';
 import { RefreshSessionUseCase } from '../../application/use-case/refresh-session.use-case.js';
 import { LogoutUseCase } from '../../application/use-case/logout.use-case.js';
@@ -13,6 +13,9 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { CurrentPrincipal } from './decorators/current-principal.decorator.js';
 import type { AuthenticatedPrincipal } from '../../application/contracts/authenticated-principal.js';
 import { clientContext } from './client-context.js';
+import { ClientIp } from '../../../../common/http/client-ip.js';
+import { RateLimit } from '../../../../common/http/rate-limit/rate-limit.guard.js';
+import { AUTH_RATE_LIMITS } from './auth-rate-limits.js';
 
 @Controller('auth')
 export class AuthController {
@@ -31,27 +34,32 @@ export class AuthController {
   }
 
   @Post('login')
-  async login(@Body() body: LoginDto, @Ip() ip: string, @Headers('user-agent') userAgent?: string) {
+  @RateLimit(AUTH_RATE_LIMITS.loginEmail, AUTH_RATE_LIMITS.loginIp)
+  async login(@Body() body: LoginDto, @ClientIp() ip: string | null, @Headers('user-agent') userAgent?: string) {
     return await this.loginUseCase.execute(body, TOKEN_AUDIENCES.core, clientContext(ip, userAgent));
   }
 
   @Post('core/login')
-  async loginToCore(@Body() body: LoginDto, @Ip() ip: string, @Headers('user-agent') userAgent?: string) {
+  @RateLimit(AUTH_RATE_LIMITS.loginEmail, AUTH_RATE_LIMITS.loginIp)
+  async loginToCore(@Body() body: LoginDto, @ClientIp() ip: string | null, @Headers('user-agent') userAgent?: string) {
     return await this.loginUseCase.execute(body, TOKEN_AUDIENCES.core, clientContext(ip, userAgent));
   }
 
   @Post('dentistry/login')
-  async loginToDentistry(@Body() body: LoginDto, @Ip() ip: string, @Headers('user-agent') userAgent?: string) {
+  @RateLimit(AUTH_RATE_LIMITS.loginEmail, AUTH_RATE_LIMITS.loginIp)
+  async loginToDentistry(@Body() body: LoginDto, @ClientIp() ip: string | null, @Headers('user-agent') userAgent?: string) {
     return await this.loginUseCase.execute(body, TOKEN_AUDIENCES.dentistry, clientContext(ip, userAgent));
   }
 
   @Post('refresh')
+  @RateLimit(AUTH_RATE_LIMITS.refresh)
   @HttpCode(HttpStatus.OK)
   async refresh(@Body() body: RefreshTokenDto) {
     return await this.refreshSessionUseCase.execute(body.refresh_token, TOKEN_AUDIENCES.core);
   }
 
   @Post('dentistry/refresh')
+  @RateLimit(AUTH_RATE_LIMITS.refresh)
   @HttpCode(HttpStatus.OK)
   async refreshDentistry(@Body() body: DentistryRefreshTokenDto) {
     return await this.refreshSessionUseCase.execute(
@@ -68,10 +76,11 @@ export class AuthController {
    * `BRANCH_NOT_ASSIGNED` y `BRANCH_SWITCH_FORBIDDEN`; en ambos casos la sesión no se rota.
    */
   @Post('dentistry/switch-branch')
+  @RateLimit(AUTH_RATE_LIMITS.switchBranch)
   @HttpCode(HttpStatus.OK)
   async switchDentistryBranch(
     @Body() body: SwitchBranchDto,
-    @Ip() ip: string,
+    @ClientIp() ip: string | null,
     @Headers('user-agent') userAgent?: string,
   ) {
     return await this.refreshSessionUseCase.execute(
@@ -90,10 +99,11 @@ export class AuthController {
    * 403 `VERTICAL_ACCESS_DENIED` y 423 `ACCOUNT_LOCKED`.
    */
   @Post('dentistry/password')
+  @RateLimit(AUTH_RATE_LIMITS.changePassword)
   @HttpCode(HttpStatus.OK)
   async changeDentistryPassword(
     @Body() body: DentistryChangePasswordDto,
-    @Ip() ip: string,
+    @ClientIp() ip: string | null,
     @Headers('user-agent') userAgent?: string,
   ) {
     return await this.changeOwnPasswordUseCase.execute(
@@ -112,7 +122,7 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(
     @Body() body: RefreshTokenDto,
-    @Ip() ip: string,
+    @ClientIp() ip: string | null,
     @Headers('user-agent') userAgent?: string,
   ): Promise<void> {
     await this.logoutUseCase.execute(body.refresh_token, new Date(), clientContext(ip, userAgent));
@@ -123,7 +133,7 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async logoutAll(
     @CurrentPrincipal() principal: AuthenticatedPrincipal,
-    @Ip() ip: string,
+    @ClientIp() ip: string | null,
     @Headers('user-agent') userAgent?: string,
   ): Promise<void> {
     await this.logoutUseCase.executeForUser(

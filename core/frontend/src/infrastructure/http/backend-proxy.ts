@@ -3,6 +3,7 @@ import 'server-only';
 import type { NextRequest } from 'next/server';
 import { env } from '@/infrastructure/config/env';
 import { getSessionToken } from '@/infrastructure/auth/server-session';
+import { bffHeaders, clientIpFromHeaders } from '@/infrastructure/http/client-ip';
 
 const MAX_BODY_BYTES = 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -150,6 +151,8 @@ function hasValidOrigin(request: NextRequest) {
 function createBackendHeaders(request: NextRequest, token: string) {
   const headers = new Headers({
     Authorization: `Bearer ${token}`,
+    // IP del navegador para los límites y auditorías de Core (HAG-124).
+    ...bffHeaders(clientIpFromHeaders(request.headers)),
   });
 
   for (const name of ['accept', 'content-type', 'if-match']) {
@@ -165,7 +168,7 @@ function createBackendHeaders(request: NextRequest, token: string) {
 function createBrowserHeaders(response: Response) {
   const headers = new Headers(NO_STORE_HEADERS);
 
-  for (const name of ['content-type', 'content-disposition', 'etag']) {
+  for (const name of ['content-type', 'content-disposition', 'etag', 'retry-after']) {
     const value = response.headers.get(name);
     if (value) {
       headers.set(name, value);

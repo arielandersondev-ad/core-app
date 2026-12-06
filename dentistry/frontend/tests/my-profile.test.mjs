@@ -33,6 +33,7 @@ test("el cliente HTTP manda el cuerpo del contrato y mapea cada respuesta de Cor
     () => Response.json({ code: "INVALID_SESSION" }, { status: 401 }),
     () => new Response(null, { status: 401 }),
     () => Response.json({ code: "ACCOUNT_LOCKED" }, { status: 423 }),
+    () => Response.json({ statusCode: 429, code: "TOO_MANY_REQUESTS" }, { status: 429, headers: { "Retry-After": "60" } }),
     () => Response.json({}, { status: 409 }),
     () => Response.json({}, { status: 403 }),
     () => Response.json({}, { status: 500 }),
@@ -57,6 +58,7 @@ test("el cliente HTTP manda el cuerpo del contrato y mapea cada respuesta de Cor
   assert.deepEqual(await run(), { kind: "invalid" });
   assert.deepEqual(await run(), { kind: "invalid" });
   assert.deepEqual(await run(), { kind: "locked" });
+  assert.deepEqual(await run(), { kind: "rate_limited" });
   assert.deepEqual(await run(), { kind: "busy" });
   assert.deepEqual(await run(), { kind: "forbidden" });
   assert.deepEqual(await run(), { kind: "unavailable" });
@@ -95,6 +97,10 @@ test("mensajes por desenlace y por regla", () => {
   assert.match(passwordChangeFailureMessage({ kind: "busy" }), /se está renovando/);
   assert.match(passwordChangeFailureMessage({ kind: "bad_request" }), /no son válidos/);
   assert.match(passwordChangeFailureMessage({ kind: "forbidden" }), /acceso a Dentistry/);
+  assert.equal(
+    passwordChangeFailureMessage({ kind: "rate_limited" }),
+    "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
+  );
   assert.equal(
     passwordChangeFailureMessage({ kind: "unavailable" }),
     "No se pudo cambiar la contraseña. Inténtalo nuevamente.",
@@ -142,6 +148,7 @@ function loadAction({ refreshToken = "refresh", outcome, lastUsed = { userId: AN
     "@/infrastructure/auth/session-refresh": {
       requestPasswordChange: async (...args) => { requests.push(args); return outcome; },
     },
+    "@/infrastructure/http/request-client-ip": { requestClientIp: async () => "203.0.113.7" },
   })("src/features/my-profile/actions/change-password-action.ts");
   return { ...action, saved, requests, events };
 }
@@ -151,7 +158,8 @@ test("la acción reemite la sesión nueva al éxito y no llama a Core sin refres
   const ok = loadAction({ outcome: { kind: "changed", tokens: fresh } });
   assert.deepEqual(await ok.changePasswordAction("Actual1", "Nueva1234"), { ok: true });
   assert.deepEqual(ok.saved, [fresh]);
-  assert.deepEqual(ok.requests, [["refresh", "Actual1", "Nueva1234", { userId: ANA, branchId: NORTE }]]);
+  // HAG-124: la IP del navegador viaja a Core para el límite y la auditoría.
+  assert.deepEqual(ok.requests, [["refresh", "Actual1", "Nueva1234", { userId: ANA, branchId: NORTE }, "203.0.113.7"]]);
 
   const persona = loadAction({ refreshToken: null, outcome: { kind: "changed", tokens: fresh } });
   const result = await persona.changePasswordAction("Actual1", "Nueva1234");

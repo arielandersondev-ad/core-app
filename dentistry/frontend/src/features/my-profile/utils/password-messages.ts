@@ -1,4 +1,5 @@
 import type { PasswordChangeOutcome, PasswordRule } from "@/infrastructure/auth/session-refresh";
+import { TOO_MANY_REQUESTS_MESSAGE } from "@/infrastructure/http/rate-limit";
 
 export const PASSWORD_RULE_MESSAGES: Record<PasswordRule, string> = {
   MIN_LENGTH: "Debe tener al menos 8 caracteres.",
@@ -24,6 +25,8 @@ export function passwordChangeFailureMessage(
       return "La sesión se está renovando. Inténtalo de nuevo en unos segundos.";
     case "forbidden":
       return "Tu organización no tiene acceso a Dentistry.";
+    case "rate_limited":
+      return TOO_MANY_REQUESTS_MESSAGE;
     default:
       return "No se pudo cambiar la contraseña. Inténtalo nuevamente.";
   }

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { clearAccessToken, getLastUsedBranch, getRefreshToken, setSession } from "@/infrastructure/auth/server-session";
 import { requestPasswordChange } from "@/infrastructure/auth/session-refresh";
+import { requestClientIp } from "@/infrastructure/http/request-client-ip";
 import type { ChangePasswordResult } from "@/features/my-profile/types/password";
 import { passwordChangeFailureMessage } from "@/features/my-profile/utils/password-messages";
 
@@ -24,7 +25,13 @@ export async function changePasswordAction(
   }
   if (!currentPassword || !newPassword) return { ok: false, message: "Ingresa tu contraseña actual y la nueva." };
 
-  const outcome = await requestPasswordChange(refreshToken, currentPassword, newPassword, await getLastUsedBranch());
+  const outcome = await requestPasswordChange(
+    refreshToken,
+    currentPassword,
+    newPassword,
+    await getLastUsedBranch(),
+    await requestClientIp(),
+  );
   if (outcome.kind === "changed") {
     await setSession(outcome.tokens);
     return { ok: true };

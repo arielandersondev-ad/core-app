@@ -2,6 +2,8 @@ import "server-only";
 
 import axios, { isAxiosError } from "axios";
 import { serverEnv } from "@/infrastructure/config/server-env";
+import { requestBffHeaders } from "@/infrastructure/http/request-client-ip";
+import { TOO_MANY_REQUESTS_MESSAGE } from "@/infrastructure/http/rate-limit";
 import {
   lastUsedBranchFields,
   parseSessionTokens,
@@ -27,7 +29,7 @@ export async function login(
       url,
       { email, password, ...lastUsedBranchFields(lastUsed) },
       {
-        headers: { Accept: "application/json" },
+        headers: { Accept: "application/json", ...(await requestBffHeaders()) },
         timeout: 15_000,
       }
     );
@@ -39,6 +41,7 @@ export async function login(
     if (isAxiosError(error) && error.response) {
       if (error.response.status === 401) throw new AuthenticationError("Correo o contraseña incorrectos.");
       if (error.response.status === 403) throw new AuthenticationError("Tu organización no tiene acceso a Dentistry.");
+      if (error.response.status === 429) throw new AuthenticationError(TOO_MANY_REQUESTS_MESSAGE);
       throw new AuthenticationError("No se pudo iniciar sesión. Inténtalo nuevamente.");
     }
     throw new AuthenticationError("No se pudo conectar con el servicio de acceso.");

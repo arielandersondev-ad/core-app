@@ -9,6 +9,7 @@ import {
   sessionCookies,
 } from "@/infrastructure/auth/session";
 import { requestSessionRefresh } from "@/infrastructure/auth/session-refresh";
+import { clientIpFromHeaders } from "@/infrastructure/http/client-ip";
 
 function isApiRequest(request: NextRequest) {
   return request.nextUrl.pathname.startsWith("/api/");
@@ -45,6 +46,7 @@ export async function proxy(request: NextRequest) {
   const outcome = await requestSessionRefresh(
     refreshToken,
     parseLastUsedBranch(request.cookies.get(DENTISTRY_BRANCH_COOKIE)?.value),
+    clientIpFromHeaders(request.headers),
   );
   if (outcome.kind === "renewed") {
     const cookies = sessionCookies(outcome.tokens);
@@ -55,7 +57,8 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  // Rotación concurrente o servicio caído: se conserva la sesión mientras el access siga vigente.
+  // Rotación concurrente, servicio caído o límite de peticiones (429): se conserva la sesión
+  // mientras el access siga vigente.
   if (outcome.kind !== "invalid" && (secondsLeft > 0 || isApiRequest(request))) {
     return NextResponse.next();
   }

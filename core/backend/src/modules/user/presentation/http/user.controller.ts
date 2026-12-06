@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Ip, Param, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, Post, Query, UseGuards } from "@nestjs/common";
 import { CreateUserUseCase } from "../../application/use-case/create-user.use-case.js";
 import { CreateUserDto } from "../dto/create-user.dto.js";
 import { ListUsersUseCase } from '../../application/use-case/list-users.use-case.js';
@@ -8,6 +8,9 @@ import { JwtAuthGuard } from '../../../auth/presentation/http/guards/jwt-auth.gu
 import { CoreAccessGuard } from '../../../auth/presentation/http/guards/core-access.guard.js';
 import { CurrentPrincipal } from '../../../auth/presentation/http/decorators/current-principal.decorator.js';
 import { clientContext } from '../../../auth/presentation/http/client-context.js';
+import { AUTH_RATE_LIMITS } from '../../../auth/presentation/http/auth-rate-limits.js';
+import { ClientIp } from '../../../../common/http/client-ip.js';
+import { RateLimit } from '../../../../common/http/rate-limit/rate-limit.guard.js';
 import type { AuthenticatedPrincipal } from '../../../auth/application/contracts/authenticated-principal.js';
 import { ResetUserPasswordUseCase } from '../../application/use-case/reset-user-password.use-case.js';
 import { ResetUserPasswordDto, UserIdParamsDto } from '../dto/reset-user-password.dto.js';
@@ -40,12 +43,13 @@ export class UserController {
    */
   @Post(':userId/password-reset')
   @RequireCoreAccess('users:password:reset')
+  @RateLimit(AUTH_RATE_LIMITS.passwordReset)
   @HttpCode(HttpStatus.NO_CONTENT)
   async resetPassword(
     @Param() params: UserIdParamsDto,
     @Body() body: ResetUserPasswordDto,
     @CurrentPrincipal() principal: AuthenticatedPrincipal,
-    @Ip() ip: string,
+    @ClientIp() ip: string | null,
     @Headers('user-agent') userAgent?: string,
   ): Promise<void> {
     await this.resetUserPasswordUseCase.execute(

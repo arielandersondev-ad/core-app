@@ -11,6 +11,7 @@ import {
   passwordPolicyMessage,
   passwordPolicyViolations,
 } from '@/features/user/chemas/password-policy';
+import { TOO_MANY_REQUESTS_MESSAGE } from '@/infrastructure/http/rate-limit';
 
 type ResetPasswordProps = {
   /** Usuario de la sesión; null si no se pudo leer. */
@@ -35,6 +36,7 @@ function resetErrorMessage(error: unknown): string {
     if (status === 403) return 'No tienes permiso para restablecer contraseñas.';
     if (status === 404) return ERROR_MESSAGES.USER_NOT_FOUND;
     if (status === 401) return 'Tu sesión expiró. Vuelve a iniciar sesión.';
+    if (status === 429) return TOO_MANY_REQUESTS_MESSAGE;
   }
   return 'No se pudo restablecer la contraseña. Inténtalo de nuevo.';
 }

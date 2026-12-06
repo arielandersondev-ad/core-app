@@ -1,6 +1,7 @@
 import "server-only";
 
 import { serverEnv } from "@/infrastructure/config/server-env";
+import { requestBffHeaders } from "@/infrastructure/http/request-client-ip";
 import type { CurrentSession } from "@/infrastructure/auth/session";
 import { isSessionPlan } from "@/shared/plan/plan-access";
 
@@ -33,7 +34,7 @@ function isCurrentSession(value: unknown): value is CurrentSession {
 
 export async function getCurrentSession(token: string): Promise<CurrentSession | null> {
   const response = await fetch(new URL("/auth/me", serverEnv.dentistryApiUrl), {
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json", ...(await requestBffHeaders()) },
     cache: "no-store",
     signal: AbortSignal.timeout(15_000),
   });

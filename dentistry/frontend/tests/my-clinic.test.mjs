@@ -77,6 +77,7 @@ test("el refresh y el login mandan la última sucursal usada como preferencia", 
       isAxiosError: () => false,
     },
     "@/infrastructure/config/server-env": { serverEnv: { authApiUrl: new URL("http://core.test:3002") } },
+    "@/infrastructure/http/request-client-ip": { requestBffHeaders: async () => ({}) },
   })("src/features/auth/services/auth.service.ts");
   // Core decide si la preferencia es de quien entra: el BFF siempre la manda con su usuario.
   await login("beto@clinica.test", "secreto", { userId: BETO, branchId: NORTE });
@@ -98,6 +99,7 @@ test("el cambio de sucursal traduce las respuestas de Core", async (t) => {
     Response.json({ statusCode: 400, message: ["refresh_token must be shorter"] }, { status: 400 }),
     new Response(null, { status: 401 }),
     new Response(null, { status: 409 }),
+    Response.json({ statusCode: 429, code: "TOO_MANY_REQUESTS" }, { status: 429 }),
   ];
   const calls = [];
   t.mock.method(globalThis, "fetch", async (url, init) => {
@@ -117,9 +119,10 @@ test("el cambio de sucursal traduce las respuestas de Core", async (t) => {
   assert.deepEqual(await requestBranchSwitch("refresh", NORTE), { kind: "bad_request" });
   assert.deepEqual(await requestBranchSwitch("refresh", NORTE), { kind: "invalid" });
   assert.deepEqual(await requestBranchSwitch("refresh", NORTE), { kind: "busy" });
+  assert.deepEqual(await requestBranchSwitch("refresh", NORTE), { kind: "rate_limited" });
   // Un id inválido ni siquiera llega a Core.
   assert.deepEqual(await requestBranchSwitch("refresh", "no-uuid"), { kind: "unavailable" });
-  assert.equal(calls.length, 6);
+  assert.equal(calls.length, 7);
 });
 
 function loadSwitchAction({ refreshToken = "refresh", outcome }) {
@@ -136,6 +139,7 @@ function loadSwitchAction({ refreshToken = "refresh", outcome }) {
     "@/infrastructure/auth/session-refresh": {
       requestBranchSwitch: async (...args) => { switches.push(args); return outcome; },
     },
+    "@/infrastructure/http/request-client-ip": { requestClientIp: async () => "203.0.113.7" },
   })("src/features/my-clinic/actions/switch-branch-action.ts");
   return { ...action, saved, revalidated, switches };
 }
@@ -144,7 +148,7 @@ test("la acción de cambio reemite las cookies y refresca el layout solo si Core
   const tokens = { accessToken: "a", accessExpiresIn: 1800, refreshToken: "r", refreshExpiresIn: 100 };
   const ok = loadSwitchAction({ outcome: { kind: "switched", tokens } });
   assert.deepEqual(await ok.switchBranchAction(NORTE), { ok: true });
-  assert.deepEqual(ok.switches, [["refresh", NORTE]]);
+  assert.deepEqual(ok.switches, [["refresh", NORTE, "203.0.113.7"]]);
   assert.deepEqual(ok.saved, [tokens]);
   assert.deepEqual(ok.revalidated, [["/", "layout"]]);
 
