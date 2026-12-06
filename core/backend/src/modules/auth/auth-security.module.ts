@@ -9,17 +9,20 @@ import { CoreAccessGuard } from './presentation/http/guards/core-access.guard.js
 import { CorePermissionService } from './infrastructure/security/core-permission.service.js';
 import { AuthSessionRepository } from './application/ports/auth-session.repository.js';
 import { PrismaAuthSessionRepository } from './infrastructure/persistence/prisma-auth-session.repository.js';
+import { PasswordChangeRepository } from './application/ports/password-change.repository.js';
+import { PrismaPasswordChangeRepository } from './infrastructure/persistence/prisma-password-change.repository.js';
 
 @Module({
   providers: [
     { provide: AccessTokenIssuer, useClass: JoseAccessTokenIssuer },
     { provide: AccessTokenVerifier, useClass: JoseAccessTokenVerifier },
     { provide: AuthSessionRepository, useClass: PrismaAuthSessionRepository },
+    { provide: PasswordChangeRepository, useClass: PrismaPasswordChangeRepository },
     JwtAuthGuard,
     RolesGuard,
     CoreAccessGuard,
     CorePermissionService
   ],
-  exports: [AccessTokenIssuer, AccessTokenVerifier, AuthSessionRepository, JwtAuthGuard, RolesGuard, CoreAccessGuard, CorePermissionService],
+  exports: [AccessTokenIssuer, AccessTokenVerifier, AuthSessionRepository, PasswordChangeRepository, JwtAuthGuard, RolesGuard, CoreAccessGuard, CorePermissionService],
 })
 export class AuthSecurityModule {}

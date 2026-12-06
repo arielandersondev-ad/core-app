@@ -20,7 +20,8 @@ export abstract class UserRepository {
 
   abstract findAuthRecord(email: string): Promise<UserAuthRecord | null>;
   abstract findAuthRecordByUserId(userId: string): Promise<UserAuthRecord | null>;
-  abstract registerFailedLogin(userId: string, policy: FailedLoginPolicy): Promise<void>;
+  /** Devuelve true si este fallo alcanzó el máximo y bloqueó la cuenta. */
+  abstract registerFailedLogin(userId: string, policy: FailedLoginPolicy): Promise<boolean>;
   abstract clearFailedLogins(userId: string): Promise<void>;
   abstract findCurrentSession(
     userId: string,

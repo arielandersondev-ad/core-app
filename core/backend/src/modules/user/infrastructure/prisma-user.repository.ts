@@ -361,6 +361,7 @@ export class PrismaUserRepository extends UserRepository {
       permissions: [...permissions].sort(),
       passwordHash: auth.passwordHash,
       passwordChangedAt: auth.passwordChangedAt,
+      lockedUntil: auth.lockedUntil,
     };
   }
 
@@ -371,9 +372,9 @@ export class PrismaUserRepository extends UserRepository {
     return record && record.user.id === userId ? record : null;
   }
 
-  async registerFailedLogin(userId: string, policy: FailedLoginPolicy): Promise<void> {
+  async registerFailedLogin(userId: string, policy: FailedLoginPolicy): Promise<boolean> {
     const credential = await this.prisma.orm.core.UserCredential.where({ userId }).first();
-    if (!credential || credential.deletedAt) return;
+    if (!credential || credential.deletedAt) return false;
 
     const attempts = credential.failedAttempts + 1;
     if (attempts >= policy.maxAttempts) {
@@ -381,12 +382,13 @@ export class PrismaUserRepository extends UserRepository {
         failedAttempts: 0,
         lockedUntil: new Date(policy.now.getTime() + policy.lockDurationMs),
       });
-      return;
+      return true;
     }
 
     await this.prisma.orm.core.UserCredential.where({ id: credential.id }).update({
       failedAttempts: attempts,
     });
+    return false;
   }
 
   async clearFailedLogins(userId: string): Promise<void> {
