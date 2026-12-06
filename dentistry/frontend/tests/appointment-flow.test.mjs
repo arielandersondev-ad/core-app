@@ -198,7 +198,7 @@ function buildWhatsAppContext({
   dateStr,
   startTime,
   professionalName,
-  clinicName = 'Dental Care Consultorio',
+  clinicName = 'Clínica Demo',
 }) {
   let attendeeName = 'Paciente';
   let attendeePhone = '';

@@ -9,7 +9,7 @@ import { PaymentPromptModal } from "@/shared/components/ui/PaymentPromptModal";
 import { CreateAppointmentModal, AppointmentDetailSheet } from "@/modules/clinic/components";
 import { CreatePatientDialog } from "@/features/patient/components/create-patient-dialog";
 import { useAppointmentProcedureFlow } from "@/features/clinical-encounter/components/appointment-procedure-flow";
-import { DentalWhatsAppContext, WhatsAppTemplateKey } from "@/shared/utils/whatsapp-generator";
+import type { DentalWhatsAppContext, WhatsAppTemplateKey } from "@/shared/utils/whatsapp-generator";
 import { usePractitionerLookup } from "@/modules/clinic/hooks";
 import { useAgendaAppointments, isAppointmentOverdue as checkIsAppointmentOverdue, isPersonaAppointment, toProcedureTarget } from "./agenda/hooks/useAgendaAppointments";
 import { type Appointment, DEFAULT_APPOINTMENT_LABEL } from "./agenda/model";
@@ -17,6 +17,8 @@ import { AgendaHeader } from "./agenda/AgendaHeader";
 import { AgendaMetricsStrip } from "./agenda/AgendaMetricsStrip";
 import { isModuleNotInPlanError } from "@/shared/plan/module-not-in-plan";
 import { AgendaTimeline } from "./agenda/AgendaTimeline";
+import { buildAppointmentWhatsAppContext, defaultWhatsAppTemplate } from "./agenda/whatsapp-context";
+import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 
 export function isAppointmentOverdue(apt: Appointment, nowDateStr: string, nowMinutes: number): boolean {
   return checkIsAppointmentOverdue(apt, nowDateStr, nowMinutes);
@@ -24,6 +26,8 @@ export function isAppointmentOverdue(apt: Appointment, nowDateStr: string, nowMi
 
 export default function Agenda({ initialCitaId }: { initialCitaId?: string }) {
   const router = useRouter();
+  // Nombre real de la organización; si falta, el generador usa un texto neutro.
+  const clinicName = useAuthenticatedSession().context.organizationName?.trim() || undefined;
   const agenda = useAgendaAppointments();
   const doctorOf = usePractitionerLookup();
   const procedureFlow = useAppointmentProcedureFlow(() => void agenda.refetch());
@@ -43,19 +47,8 @@ export default function Agenda({ initialCitaId }: { initialCitaId?: string }) {
   };
 
   const handleOpenWhatsApp = (apt: Appointment) => {
-    const pro = doctorOf(apt.professionalId);
-    const dateFormatted = new Date(apt.date + "T12:00:00").toLocaleDateString("es-BO", { weekday: "long", day: "numeric", month: "long" });
-    const defaultTpl: WhatsAppTemplateKey = apt.status === "en_sala" ? "turno_listo" : apt.status === "no_asistio" ? "no_show" : apt.status === "completada" ? "post_tratamiento" : "confirmacion";
-    setWaContext({
-      patientName: apt.patientName || apt.personName || "Paciente sin nombre",
-      patientPhone: apt.patientPhone || apt.personPhone || "",
-      serviceName: apt.reasonLabel || DEFAULT_APPOINTMENT_LABEL,
-      dateStr: dateFormatted,
-      timeStr: apt.startTime,
-      clinicName: "Dental Care Consultorio",
-      professionalName: pro?.name,
-    });
-    setWaTemplate(defaultTpl);
+    setWaContext(buildAppointmentWhatsAppContext(apt, doctorOf(apt.professionalId)?.name, clinicName));
+    setWaTemplate(defaultWhatsAppTemplate(apt.status));
     setIsWaOpen(true);
   };
 
@@ -136,7 +129,7 @@ export default function Agenda({ initialCitaId }: { initialCitaId?: string }) {
         onOpenPayment={(_citaId, patientId) => { setIsDetailSheetOpen(false); openPatientAccount(patientId); }}
         onOpenWhatsApp={(patientName, patientPhone, serviceName, dateStr, timeStr) => {
           setIsDetailSheetOpen(false);
-          setWaContext({ patientName, patientPhone, serviceName, dateStr, timeStr, clinicName: "Dental Care Consultorio" });
+          setWaContext({ patientName, patientPhone, serviceName, dateStr, timeStr, clinicName });
           setWaTemplate("confirmacion");
           setIsWaOpen(true);
         }}
