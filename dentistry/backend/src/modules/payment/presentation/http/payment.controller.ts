@@ -149,7 +149,11 @@ export class PaymentController {
     return this.toResponse(principal.organizationId, payment);
   }
 
-  /** Estado de cuenta: presupuesto, cobrado y saldo acumulado por pago. */
+  /**
+   * Estado de cuenta: presupuesto, cobrado y saldo acumulado por pago. Los
+   * totales son del tratamiento completo; los movimientos, solo de las
+   * sucursales del token.
+   */
   @Get('treatments/:treatmentId/account')
   @RequirePermission('dentistry:payments:read')
   async account(
@@ -160,6 +164,7 @@ export class PaymentController {
     const account = await this.accountUseCase.execute(
       { organizationId: principal.organizationId, patientId },
       treatmentId,
+      principal.branchIds,
     );
     const names = await this.authorNames(
       principal.organizationId,

@@ -132,7 +132,10 @@ test(
       },
       async findPage(filters) {
         const items = [...files.values()].filter((row) =>
-          inScope(filters, row) && row.deletedAt === null && row.uploadStatus === 'READY');
+          inScope(filters, row) && row.deletedAt === null && row.uploadStatus === 'READY' &&
+          (!filters.clinicalEncounterId || row.clinicalEncounterId === filters.clinicalEncounterId) &&
+          (row.clinicalEncounterId === null ||
+            filters.authorizedBranchIds.includes(encounters.get(row.clinicalEncounterId)?.branchId)));
         return createPaginatedResult(items, { page: 1, pageSize: 20 }, items.length);
       },
       async markReady(scope, id, change) {
@@ -506,12 +509,29 @@ test(
       assert.equal(list.status, 403);
       assert.equal(list.body.code, 'BRANCH_FORBIDDEN');
       assert.equal((await request(`${base}?clinicalEncounterId=${randomUUID()}`)).status, 404);
+      // Fuera del alcance el archivo se responde como inexistente.
       const edit = await request(`${base}/${ticket.file.id}`, 'PATCH', { expectedUpdatedAt: ready.updatedAt, description: 'x' });
-      assert.equal(edit.status, 403);
-      assert.equal((await request(`${base}/${ticket.file.id}`, 'DELETE')).status, 403);
+      assert.equal(edit.status, 404);
+      assert.equal(edit.body.code, 'CLINICAL_FILE_NOT_FOUND');
+      const remove = await request(`${base}/${ticket.file.id}`, 'DELETE');
+      assert.equal(remove.status, 404);
+      assert.equal(remove.body.code, 'CLINICAL_FILE_NOT_FOUND');
       assert.equal(files.get(ticket.file.id).deletedAt, null);
-      // La galería del paciente sigue siendo de toda la organización.
-      assert.ok((await request(base)).body.items.some((item) => item.id === ticket.file.id));
+      const signed = await request(`${base}/${ticket.file.id}/access-url?disposition=inline`);
+      assert.equal(signed.status, 404);
+      assert.equal(signed.body.code, 'CLINICAL_FILE_NOT_FOUND');
+      // La galería oculta los archivos de atenciones de otras sucursales.
+      const gallery = (await request(base)).body.items;
+      assert.ok(!gallery.some((item) => item.id === ticket.file.id));
+      assert.ok(gallery.some((item) => item.clinicalEncounterId === null), 'los archivos sin atención siguen visibles');
+
+      // Confirmar la subida de un archivo de otra sucursal tampoco lo revela.
+      const pending = await reserveAndPut(PDF, { clinicalEncounterId: seedEncounter().id });
+      files.get(pending.file.id).clinicalEncounterId = foreignBranch.id;
+      const complete = await request(`${base}/${pending.file.id}/complete`, 'POST');
+      assert.equal(complete.status, 404);
+      assert.equal(complete.body.code, 'CLINICAL_FILE_NOT_FOUND');
+      assert.equal(files.get(pending.file.id).uploadStatus, 'PENDING');
     });
 
     await t.test('el cupo informa uso, límites y tipos admitidos', async () => {

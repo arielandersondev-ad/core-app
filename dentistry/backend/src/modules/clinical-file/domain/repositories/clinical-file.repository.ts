@@ -33,6 +33,11 @@ export type ClinicalFileUsage = {
 };
 
 export type FindClinicalFilesFilters = ClinicalFileScope & {
+  /**
+   * Sucursales del token: los archivos de una atención solo se listan si la
+   * atención es de una de ellas; los archivos sin atención son del paciente.
+   */
+  authorizedBranchIds: readonly string[];
   clinicalEncounterId?: string;
   category?: ClinicalFileCategory;
   page?: number;
@@ -66,7 +71,10 @@ export abstract class ClinicalFileRepository {
   /** Archivo no eliminado del paciente, en cualquier estado de subida. */
   abstract findById(scope: ClinicalFileScope, id: string): Promise<ClinicalFile | null>;
 
-  /** Solo archivos READY no eliminados, del más reciente al más antiguo. */
+  /**
+   * Solo archivos READY no eliminados, del más reciente al más antiguo, sin
+   * atención o con atención de una sucursal autorizada.
+   */
   abstract findPage(filters: FindClinicalFilesFilters): Promise<PaginatedResult<ClinicalFile>>;
 
   /** PENDING → READY y registro de auditoría; null si ya no estaba PENDING. */

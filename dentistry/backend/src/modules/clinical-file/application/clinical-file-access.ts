@@ -48,6 +48,28 @@ export class ClinicalFileAccess {
   }
 
   /**
+   * Como `loadFile`, pero un archivo de una atención de otra sucursal se
+   * responde como inexistente (404) para no revelar que existe.
+   */
+  async loadFileInBranches(
+    scope: ClinicalFileScope,
+    fileId: string,
+    authorizedBranchIds: readonly string[],
+  ): Promise<ClinicalFile> {
+    const file = await this.loadFile(scope, fileId);
+    if (file.clinicalEncounterId) {
+      const encounter = await this.fileRepository.findEncounter(
+        scope,
+        file.clinicalEncounterId,
+      );
+      if (!encounter || !authorizedBranchIds.includes(encounter.branchId)) {
+        throw ClinicalFileErrors.fileNotFound();
+      }
+    }
+    return file;
+  }
+
+  /**
    * La atención debe ser del paciente y de una sucursal autorizada, igual que
    * su detalle: el alcance de sucursal también protege sus archivos.
    */

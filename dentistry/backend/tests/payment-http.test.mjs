@@ -616,6 +616,17 @@ test(
       const detail = await request(`${base}/payments/${advance.id}`, 'GET', owner);
       assert.equal(detail.status, 200);
       assert.equal(detail.body.id, advance.id);
+
+      // La cuenta del tratamiento: totales globales, movimientos solo autorizados.
+      assert.ok(hidden.treatmentId, 'el pago oculto pertenece a un tratamiento');
+      const account = await request(`${base}/treatments/${hidden.treatmentId}/account`, 'GET', owner);
+      assert.equal(account.status, 200);
+      assert.ok(account.body.movements.every((m) => m.id !== hidden.id), 'sin movimientos de otra sucursal');
+      assert.ok(account.body.movements.every((m) => m.branchId === branchId));
+      const received = payments
+        .filter((p) => p.treatmentId === hidden.treatmentId && p.status === 'COMPLETED')
+        .reduce((sum, p) => sum + p.amountMinor, 0);
+      assert.equal(account.body.paidMinor, received, 'el cobrado incluye todas las sucursales');
     });
 
     await t.test('los campos que el cliente no puede fijar se descartan', async () => {

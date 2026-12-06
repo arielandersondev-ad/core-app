@@ -116,6 +116,18 @@ export class PrismaClinicalFileRepository extends ClinicalFileRepository {
       query = query.where({ clinicalEncounterId: filters.clinicalEncounterId });
     }
     if (filters.category) query = query.where({ category: filters.category });
+    // El alcance de sucursal de la atención también protege sus archivos.
+    const branchIds = [...filters.authorizedBranchIds];
+    query = query.where((file) =>
+      branchIds.length === 0
+        ? file.clinicalEncounterId.isNull()
+        : or(
+            file.clinicalEncounterId.isNull(),
+            file.clinicalEncounter.some((encounter) =>
+              encounter.branchId.in(branchIds),
+            ),
+          ),
+    );
 
     const { totalItems } = await query.aggregate((aggregate) => ({
       totalItems: aggregate.count(),
