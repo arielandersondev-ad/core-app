@@ -134,9 +134,7 @@ export async function updateAppointmentStatus(
     );
     return data;
   } catch (error) {
-    if (error instanceof ApiError) {
-      throw new Error(error.message);
-    }
+    // Se conserva el ApiError (status y code) para que la vista distinga reglas de negocio de fallos del servidor.
     throw error;
   }
 }
@@ -155,9 +153,7 @@ export async function cancelAppointment(
     );
     return data;
   } catch (error) {
-    if (error instanceof ApiError) {
-      throw new Error(error.message);
-    }
+    // Se conserva el ApiError (status y code) para que la vista distinga reglas de negocio de fallos del servidor.
     throw error;
   }
 }

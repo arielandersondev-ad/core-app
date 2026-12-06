@@ -58,7 +58,7 @@ export default function Agenda({ initialCitaId }: { initialCitaId?: string }) {
     <div className="w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-4 pb-24 h-full">
       <AgendaHeader
         date={agenda.date} today={agenda.today} dayCounts={agenda.weekCounts} onDateChange={agenda.changeDate} viewMode={agenda.viewMode} onViewModeChange={agenda.setViewMode}
-        totalCount={agenda.counters.totalCount} onOpenCreateModal={() => setIsCreateApptOpen(true)}
+        totalCount={agenda.counters.totalCount} onOpenCreateModal={() => setIsCreateApptOpen(true)} toolbar={agenda.toolbar}
       />
 
       {procedureFlow.banner}
@@ -71,7 +71,7 @@ export default function Agenda({ initialCitaId }: { initialCitaId?: string }) {
 
       <PullToRefresh onRefresh={handleRefreshAppointments}>
         <AgendaTimeline
-          viewMode={agenda.viewMode} isLoading={agenda.isLoading} isError={agenda.isError} isNotInPlan={isModuleNotInPlanError(agenda.error)} onRetry={() => void agenda.refetch()}
+          viewMode={agenda.viewMode} hourRange={agenda.hourRange} isLoading={agenda.isLoading} isError={agenda.isError} isNotInPlan={isModuleNotInPlanError(agenda.error)} onRetry={() => void agenda.refetch()}
           dayAppts={agenda.dayAppts} expandedId={agenda.expandedId} onToggleExpand={agenda.handleToggleExpand}
           nowDateStr={agenda.nowDateStr} nowMinutes={agenda.nowMinutes} now={agenda.now} onOpenCreateModal={() => setIsCreateApptOpen(true)}
           onOpenDetail={(aptId) => {

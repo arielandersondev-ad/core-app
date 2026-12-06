@@ -939,7 +939,7 @@ test('HAG-83 Frontend: TanStack Query en Agenda.tsx y CreateAppointmentModal con
   // 1. Agenda.tsx consume useAppointments y mutaciones de TanStack Query
   assert.match(
     agendaContent,
-    /useAppointments\(\{\s*date\s*\}\)/,
+    /useAppointments\(\{\s*date\b/,
     'Agenda.tsx debe consumir useAppointments({ date })',
   );
   assert.match(

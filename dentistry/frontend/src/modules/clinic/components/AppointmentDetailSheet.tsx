@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { statusChangeErrorMessage } from "@/modules/clinic/utils/status-change-error";
 import { BottomSheet } from "@/shared/components/ui";
 import { Icons } from "@/shared/components/ui/Icons";
 import {
@@ -99,6 +100,8 @@ export function AppointmentDetailSheet({
   // Kebab menu state (3 vertical dots)
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  // Error del último cambio de estado; se muestra en línea, no en un diálogo del navegador.
+  const [statusError, setStatusError] = useState<string | null>(null);
   const [showCancelPrompt, setShowCancelPrompt] = useState(false);
   const [cancelReasonInput, setCancelReasonInput] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
@@ -131,6 +134,7 @@ export function AppointmentDetailSheet({
     loadSource.initialAppointment !== initialAppointment
   ) {
     setLoadSource({ key: loadKey, initialAppointment });
+    setStatusError(null);
     if (loadKey === null) {
       setAppointment(null);
       setPatientDetails(null);
@@ -267,6 +271,7 @@ export function AppointmentDetailSheet({
   const handleMutateStatus = async (targetStatus: AppointmentDto["status"]) => {
     if (!citaId || !appointment) return;
     setIsUpdatingStatus(true);
+    setStatusError(null);
     setIsMenuOpen(false);
 
     try {
@@ -285,7 +290,7 @@ export function AppointmentDetailSheet({
       setShowCancelPrompt(false);
       setCancelReasonInput("");
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Error al actualizar el estado de la cita.");
+      setStatusError(statusChangeErrorMessage(err));
     } finally {
       setIsUpdatingStatus(false);
     }
@@ -488,6 +493,11 @@ export function AppointmentDetailSheet({
           </div>
         ) : (
           <>
+            {statusError && (
+              <p role="alert" className="p-3 rounded-xl border border-rose-500/25 bg-rose-500/5 text-xs font-medium text-rose-700 dark:text-rose-300">
+                {statusError}
+              </p>
+            )}
             {/* Modal de confirmación de cancelación en caso de activarse desde los 3 puntos */}
             {showCancelPrompt && (
               <div className="p-3.5 rounded-xl border border-rose-500/30 bg-rose-500/5 flex flex-col gap-2.5">
