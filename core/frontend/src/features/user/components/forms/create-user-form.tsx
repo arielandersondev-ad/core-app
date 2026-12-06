@@ -12,16 +12,29 @@ import { createUserDefaultValues, CreateUserFormValues, createUserSchema, toCrea
 import { CredentialsFields } from './credential-fields';
 import { passwordPolicyMessage } from '../../chemas/password-policy';
 
+/** Accesos con los que se abre el formulario; el usuario puede cambiarlos. */
+export type CreateUserAssignment = {
+  organizationId: string;
+  branchIds?: string[];
+};
+
 type CreateUserFormProps = {
   onCancel: () => void;
   onCreated: () => void;
+  initialAssignment?: CreateUserAssignment;
 };
 
 export function CreateUserForm({
   onCancel,
   onCreated,
+  initialAssignment,
 }: CreateUserFormProps) {
   const createUser = useCreateUser();
+  const defaultValues: CreateUserFormValues = {
+    ...createUserDefaultValues,
+    organizationId: initialAssignment?.organizationId ?? '',
+    branchIds: initialAssignment?.branchIds ?? [],
+  };
 
   const {
     control,
@@ -35,7 +48,7 @@ export function CreateUserForm({
     },
   } = useForm<CreateUserFormValues>({
     resolver: zodResolver(createUserSchema),
-    defaultValues: createUserDefaultValues,
+    defaultValues,
   });
 
   const submitting = isSubmitting || createUser.isPending;
@@ -44,7 +57,7 @@ export function CreateUserForm({
   async function onSubmit(values: CreateUserFormValues) {
     try {
       await createUser.mutateAsync(toCreateUserItem(values));
-      reset(createUserDefaultValues);
+      reset(defaultValues);
       onCreated();
     } catch {
       // La mutación conserva el error para mostrarlo en el formulario.

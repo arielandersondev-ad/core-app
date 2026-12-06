@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
   Badge,
@@ -10,6 +10,7 @@ import {
 } from '@/shared/components/ui';
 import { useOrganizations, useBranches } from '../hooks/use-organizations';
 import { useUsers } from '@/features/user/hooks/use-users';
+import { CreateUserDialog } from '@/features/user/components/create-user-dialog';
 import { formatDate, roleLabels } from '@/shared/utils/format';
 
 function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
@@ -33,6 +34,7 @@ export default function BranchDetail() {
   const { data: orgs = [], isLoading: loadingOrgs } = useOrganizations();
   const { data: rawBranches = [], isLoading: loadingBranches } = useBranches(orgId);
   const { data: rawUsers = [] } = useUsers();
+  const [isCreateUserOpen, setIsCreateUserOpen] = useState(false);
 
   const org = useMemo(() => orgs.find((o) => o.id === orgId), [orgs, orgId]);
   const rawBranch = useMemo(() => rawBranches.find((b) => b.id === branchId), [rawBranches, branchId]);
@@ -105,7 +107,7 @@ export default function BranchDetail() {
         </div>
         <div className="flex gap-2 self-start md:self-center">
           <button
-            onClick={() => router.push(`/users/create?branchId=${branchId}`)}
+            onClick={() => setIsCreateUserOpen(true)}
             className="h-9 px-4 bg-primary text-primary-foreground rounded-sm text-sm font-semibold flex items-center gap-1.5 hover:opacity-90"
           >
             {Icons.plus} Agregar usuario
@@ -128,7 +130,7 @@ export default function BranchDetail() {
             <div className="bg-surface border border-dashed border-border rounded-md py-16 flex flex-col items-center justify-center text-muted">
               <p className="text-sm">Sin usuarios asignados a esta sucursal</p>
               <button
-                onClick={() => router.push(`/users/create?branchId=${branchId}`)}
+                onClick={() => setIsCreateUserOpen(true)}
                 className="mt-3 text-xs text-primary font-mono hover:underline"
               >
                 + Crear usuario
@@ -227,6 +229,14 @@ export default function BranchDetail() {
           </div>
         </div>
       </div>
+
+      {isCreateUserOpen && (
+        <CreateUserDialog
+          open={isCreateUserOpen}
+          onClose={() => setIsCreateUserOpen(false)}
+          initialAssignment={{ organizationId: orgId, branchIds: [branchId] }}
+        />
+      )}
     </div>
   );
 }

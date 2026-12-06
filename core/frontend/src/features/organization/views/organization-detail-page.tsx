@@ -1,10 +1,11 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Badge, Avatar, Separator, Icons } from '@/shared/components/ui';
 import { useOrganizations, useBranches } from '../hooks/use-organizations';
 import { useUsers } from '@/features/user/hooks/use-users';
+import { CreateUserDialog } from '@/features/user/components/create-user-dialog';
 import { formatDate, planLabels } from '@/shared/utils/format';
 
 function InfoRow({ label, value }: { label: string; value?: string | null }) {
@@ -24,6 +25,7 @@ export default function OrganizationDetail() {
   const { data: orgs = [], isLoading: loadingOrgs } = useOrganizations();
   const { data: rawBranches = [], isLoading: loadingBranches } = useBranches(orgId);
   const { data: rawUsers = [] } = useUsers();
+  const [isCreateUserOpen, setIsCreateUserOpen] = useState(false);
 
   const org = useMemo(() => orgs.find((o) => o.id === orgId), [orgs, orgId]);
 
@@ -236,7 +238,7 @@ export default function OrganizationDetail() {
                 Usuarios ({orgUsers.length})
               </p>
               <button
-                onClick={() => router.push('/users/create')}
+                onClick={() => setIsCreateUserOpen(true)}
                 className="text-xs text-primary font-mono hover:underline flex items-center gap-1"
               >
                 {Icons.plus} Agregar
@@ -312,6 +314,14 @@ export default function OrganizationDetail() {
           </div>
         </div>
       </div>
+
+      {isCreateUserOpen && (
+        <CreateUserDialog
+          open={isCreateUserOpen}
+          onClose={() => setIsCreateUserOpen(false)}
+          initialAssignment={{ organizationId: orgId }}
+        />
+      )}
     </div>
   );
 }

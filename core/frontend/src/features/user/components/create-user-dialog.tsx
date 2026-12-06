@@ -1,16 +1,19 @@
 'use client';
 
-import { CreateUserForm } from '@/features/user/components/forms/create-user-form';
+import { CreateUserForm, type CreateUserAssignment } from '@/features/user/components/forms/create-user-form';
 import { Modal } from '@/shared/components/ui/Modal';
 
 type CreateUserDialogProps = {
   open: boolean;
   onClose: () => void;
+  /** Organización (y sucursales) preseleccionadas al abrir desde su detalle (HAG-129). */
+  initialAssignment?: CreateUserAssignment;
 };
 
 export function CreateUserDialog({
   open,
   onClose,
+  initialAssignment,
 }: CreateUserDialogProps) {
   return (
     <Modal
@@ -24,6 +27,7 @@ export function CreateUserDialog({
         <CreateUserForm
           onCancel={onClose}
           onCreated={onClose}
+          initialAssignment={initialAssignment}
         />
       )}
     </Modal>
