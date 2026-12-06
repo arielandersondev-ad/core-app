@@ -1,5 +1,5 @@
 // HAG-105: citas, personas y profesionales exigen el módulo `appointments` del plan;
-// convertir una persona en paciente exige además `patients`.
+// convertir una persona en paciente exige además `patients` (HAG-115: se acumulan).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ForbiddenException } from '@nestjs/common';
@@ -88,6 +88,39 @@ test('convertir una persona exige patients aunque la agenda esté incluida', asy
   assert.equal(
     await guardWith(plan({ appointments: true, clinicalHistory: true })).canActivate(
       contextFor(PersonController, 'convert'),
+    ),
+    true,
+  );
+});
+
+// HAG-115: el @RequireModule del método se suma al de la clase, no lo reemplaza.
+test('convertir una persona exige también la agenda: sin appointments responde 403', async () => {
+  await assertBlocked(
+    guardWith(plan({ clinicalHistory: true })).canActivate(contextFor(PersonController, 'convert')),
+    'appointments',
+  );
+  // Sin ninguno de los dos, el 403 nombra primero el módulo del controlador.
+  await assertBlocked(
+    guardWith(plan({})).canActivate(contextFor(PersonController, 'convert')),
+    'appointments',
+  );
+});
+
+test('los módulos de clase y de método se acumulan en los demás controladores', async () => {
+  const { ClinicalEncounterController } = await import(
+    '../dist/modules/clinical-encounter/presentation/http/clinical-encounter.controller.js'
+  );
+  const quick = Object.getOwnPropertyNames(ClinicalEncounterController.prototype).find(
+    (name) => Reflect.getMetadata(REQUIRED_MODULE, ClinicalEncounterController.prototype[name]) === 'procedures',
+  );
+  assert.ok(quick, 'falta el método con @RequireModule(procedures)');
+  await assertBlocked(
+    guardWith(plan({ procedureNotes: true })).canActivate(contextFor(ClinicalEncounterController, quick)),
+    'patients',
+  );
+  assert.equal(
+    await guardWith(plan({ procedureNotes: true, clinicalHistory: true })).canActivate(
+      contextFor(ClinicalEncounterController, quick),
     ),
     true,
   );
