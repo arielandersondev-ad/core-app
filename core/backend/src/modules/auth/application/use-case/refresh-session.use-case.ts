@@ -21,7 +21,7 @@ import {
   parseRefreshToken,
   refreshHashMatches,
 } from '../services/refresh-token.js';
-import { selectActiveBranch, type BranchPreference } from '../services/active-branch.js';
+import type { BranchPreference } from '../services/active-branch.js';
 import type { AuthClientContext } from '../ports/auth-audit.log.js';
 import { branchSwitchedEvent } from '../services/auth-audit-events.js';
 
@@ -94,11 +94,13 @@ export class RefreshSessionUseCase {
     // Un cambio explícito de sucursal se valida antes de rotar y se audita en la misma
     // transacción que la rotación. Los refresh ordinarios no se auditan (volumen alto;
     // AuthSession.lastUsedAt ya registra su actividad).
-    let switchAudit: ReturnType<typeof branchSwitchedEvent> | undefined;
-    if (audience === TOKEN_AUDIENCES.dentistry && branchPreference?.strict) {
-      const [branchId] = selectActiveBranch(record, branchPreference);
-      switchAudit = branchSwitchedEvent(record, audience, session.id, branchId, client);
-    }
+    // La sucursal se resuelve una sola vez, antes de rotar: un cambio inválido se rechaza
+    // sin tocar la sesión, y el token y la auditoría usan el mismo valor (HAG-119).
+    const scope = this.sessionIssuer.branchScope(record, audience, branchPreference);
+    const switchAudit =
+      audience === TOKEN_AUDIENCES.dentistry && branchPreference?.strict && scope.activeBranchId
+        ? branchSwitchedEvent(record, audience, session.id, scope.activeBranchId, client)
+        : undefined;
 
     const secret = generateRefreshSecret();
     const rotated = await this.sessions.rotate(
@@ -115,7 +117,7 @@ export class RefreshSessionUseCase {
       audience,
       { id: session.id, secret, expiresAt: session.expiresAt },
       now,
-      branchPreference,
+      scope,
     );
   }
 }

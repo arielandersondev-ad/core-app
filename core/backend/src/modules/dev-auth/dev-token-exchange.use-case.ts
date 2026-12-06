@@ -89,7 +89,11 @@ export class DevTokenExchangeUseCase {
       { id: session.id, secret, expiresAt: session.expiresAt },
       now,
       // Igual que el login: una sola sucursal activa, la preferida si sigue siendo válida.
-      preferredBranchId ? { branchId: preferredBranchId, strict: false } : null,
+      this.issuer.branchScope(
+        record,
+        TOKEN_AUDIENCES.dentistry,
+        preferredBranchId ? { branchId: preferredBranchId, strict: false } : null,
+      ),
     );
   }
 }

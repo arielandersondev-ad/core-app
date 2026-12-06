@@ -13,7 +13,7 @@ import {
 } from '../contracts/auth-session-policy.js';
 import { AuthSessionIssuer } from '../services/auth-session-issuer.js';
 import { generateRefreshSecret, hashRefreshSecret } from '../services/refresh-token.js';
-import { lastUsedBranch, selectActiveBranch } from '../services/active-branch.js';
+import { lastUsedBranch } from '../services/active-branch.js';
 import { AuthAuditLog, type AuthClientContext } from '../ports/auth-audit.log.js';
 import {
   loginFailedEvent,
@@ -91,23 +91,20 @@ export class LoginUseCase {
       credentials.preferredBranchUserId,
     );
 
+    // Una sola resolución de la sucursal para el token y la auditoría (HAG-119).
+    const scope = this.sessionIssuer.branchScope(record, audience, branchPreference);
     const result = await this.sessionIssuer.issue(
       record,
       audience,
       { id: session.id, secret, expiresAt: session.expiresAt },
       now,
-      branchPreference,
+      scope,
     );
 
-    // Misma regla que el emisor: en Dentistry el token lleva una sola sucursal activa.
-    const activeBranchId =
-      audience === TOKEN_AUDIENCES.dentistry
-        ? (selectActiveBranch(record, branchPreference)[0] ?? null)
-        : null;
     await recordBestEffort(
       this.audit,
       this.logger,
-      loginSucceededEvent(record, audience, session.id, activeBranchId, client),
+      loginSucceededEvent(record, audience, session.id, scope.activeBranchId, client),
     );
     return result;
   }

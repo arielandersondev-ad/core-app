@@ -133,6 +133,25 @@ test('el login correcto audita AUTH_LOGIN_SUCCEEDED con actor, sesión, cliente 
   assert.equal(event.audience, TOKEN_AUDIENCES.dentistry);
 });
 
+test('HAG-119: la sucursal auditada es la del token, también cuando la preferencia no aplica', async () => {
+  const signed = [];
+  const issuer = new AuthSessionIssuer({ async sign(principal) { signed.push(principal); return 'access-token'; } });
+  const recorded = [];
+  const policy = { canAccessDentistry: async () => true };
+  const login = new LoginUseCase(new FakeUsers(authRecord()), hasher, policy, new AuditingSessions(), issuer, {
+    async record(event) { recorded.push(event); },
+  });
+  for (const preferredBranchUserId of [USER_ID, '00000000-0000-4000-8000-0000000000ff']) {
+    await login.execute(
+      { email: EMAIL, password: PASSWORD, preferredBranchId: BRANCH_B, preferredBranchUserId },
+      TOKEN_AUDIENCES.dentistry,
+      client,
+    );
+    assert.deepEqual(signed.at(-1).branchIds, [recorded.at(-1).branchId]);
+  }
+  assert.notEqual(recorded[0].branchId, recorded[1].branchId);
+});
+
 test('el login a Core no registra sucursal activa', async () => {
   const { login, recorded } = setup();
   await login.execute({ email: EMAIL, password: PASSWORD }, TOKEN_AUDIENCES.core, client);
