@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../common/infrastructure/prisma.service.js';
 import type { Branch, CreateBranch } from '../domain/entities/branch.entity.js';
-import { BranchRepository } from '../domain/repositories/branch.repository.js';
+import { BranchRepository, type BranchCreationActor } from '../domain/repositories/branch.repository.js';
 import { toBranchEntity } from './branch.mapper.js';
 import { PrismaBranchWriter } from './prisma-branch.writer.js';
 
@@ -22,7 +22,10 @@ export class PrismaBranchRepository extends BranchRepository {
     return rows.filter((row) => !row.deletedAt).map(toBranchEntity);
   }
 
-  async create(branch: CreateBranch): Promise<Branch> {
-    return this.writer.create(branch);
+  async createInOrganization(
+    branch: CreateBranch & { organizationId: string },
+    actor: BranchCreationActor,
+  ): Promise<Branch> {
+    return this.writer.createInOrganization(branch, actor);
   }
 }

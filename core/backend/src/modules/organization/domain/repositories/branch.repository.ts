@@ -1,7 +1,19 @@
-import { Branch } from "../entities/branch.entity.js";
-import { CreateBranch } from "../entities/branch.entity.js";
+import type { Branch, CreateBranch } from '../entities/branch.entity.js';
+
+/** Quién crea la sucursal, para la auditoría. */
+export type BranchCreationActor = {
+  userId: string;
+  membershipId: string;
+};
 
 export abstract class BranchRepository {
   abstract listByOrganization(organizationId: string): Promise<Branch[]>;
-  abstract create(branch: CreateBranch): Promise<Branch>;
+  /**
+   * Crea la sucursal en una organización existente y activa, respetando el cupo del plan
+   * y la unicidad del código, y la audita en la misma transacción.
+   */
+  abstract createInOrganization(
+    branch: CreateBranch & { organizationId: string },
+    actor: BranchCreationActor,
+  ): Promise<Branch>;
 }

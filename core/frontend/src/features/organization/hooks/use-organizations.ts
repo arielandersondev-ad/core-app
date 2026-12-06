@@ -40,3 +40,18 @@ export function useBranchesByOrganizations(organizationIds: readonly string[]) {
     })),
   });
 }
+
+/**
+ * Crea una sucursal (HAG-128). Invalida todas las consultas de organizaciones: la lista de
+ * sucursales de la organización y la propia lista de organizaciones.
+ */
+export function useCreateBranch() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: organizationService.createBranch,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: organizationQueryKeys.all });
+    },
+  });
+}

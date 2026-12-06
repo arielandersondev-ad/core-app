@@ -81,6 +81,13 @@ const proxyRules: readonly ProxyRule[] = [
     pattern: /^organizations\/setup$/,
     backendPath: () => '/organizations/setup',
   },
+  {
+    // Alta de una sucursal en una organización existente (HAG-128). Sin parámetros de consulta.
+    methods: ['POST'],
+    pattern: /^branches\/create$/,
+    backendPath: () => '/branches/create',
+    forwardQuery: false,
+  },
 
   //USers
   {
