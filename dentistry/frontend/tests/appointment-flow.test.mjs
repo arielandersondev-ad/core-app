@@ -387,6 +387,17 @@ test('HAG-93: profesionales reales en la agenda (sin personas ni sucursal fijas 
   assert.equal((proxy.match(/\^practitioners/g) ?? []).length, 1);
 });
 
+test('HAG-114: el motivo escrito en el modal se envía como reason, el campo que muestran agenda, dashboard y WhatsApp', () => {
+  const modal = fs.readFileSync(
+    path.resolve(__dirname, '../src/modules/clinic/components/CreateAppointmentModal.tsx'),
+    'utf8',
+  );
+  const call = modal.match(/createApptMutation\.mutateAsync\(\{([\s\S]*?)\}\);/);
+  assert.ok(call, 'falta la llamada de creación de la cita');
+  assert.match(call[1], /reason:\s*form\.notes\.trim\(\)/);
+  assert.doesNotMatch(call[1], /\bnotes:/);
+});
+
 // ============================================================================
 // 6. HAG-45: Odontólogo y servicios opcionales en CreateAppointmentModal + Tarjetas enriquecidas en Agenda.tsx
 // ============================================================================

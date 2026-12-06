@@ -292,7 +292,9 @@ export function CreateAppointmentModal({
         practitionerMembershipId: activePractitionerId || undefined,
         scheduledStartAt,
         scheduledEndAt,
-        notes: form.notes.trim(),
+        // La agenda, el dashboard y WhatsApp muestran `reason`: el campo del
+        // modal es el motivo de la consulta.
+        reason: form.notes.trim() || undefined,
       });
 
       onSuccess?.(newAppt);
