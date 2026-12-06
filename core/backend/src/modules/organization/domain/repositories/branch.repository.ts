@@ -1,4 +1,5 @@
 import type { Branch, CreateBranch } from '../entities/branch.entity.js';
+import type { ChangeBranchStatusInput, ChangeBranchStatusResult } from '../entities/branch-status.js';
 
 /** Quién crea la sucursal, para la auditoría. */
 export type BranchCreationActor = {
@@ -16,4 +17,10 @@ export abstract class BranchRepository {
     branch: CreateBranch & { organizationId: string },
     actor: BranchCreationActor,
   ): Promise<Branch>;
+  /**
+   * Desactiva o reactiva la sucursal con el bloqueo de sucursales de la organización:
+   * no deja a la organización sin sucursales activas, la reactivación respeta el cupo del
+   * plan y el cambio se audita en la misma transacción.
+   */
+  abstract changeStatus(input: ChangeBranchStatusInput): Promise<ChangeBranchStatusResult>;
 }

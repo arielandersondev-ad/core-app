@@ -3,6 +3,7 @@ export const ORGANIZATION_ENDPOINTS = {
   createSetup: '/organizations/setup',
   branches: (organizationId: string) => `/organizations/${organizationId}/branches`,
   createBranch: '/branches/create',
+  branchStatus: (branchId: string, action: 'deactivate' | 'reactivate') => `/branches/${branchId}/${action}`,
 } as const;
 
 export const organizationQueryKeys = {

@@ -40,7 +40,10 @@ export function UserAssignmentFields({
     description: role.description ?? role.code,
   }));
 
-  const branchOptions = branches.map((branch) => ({
+  // Solo sucursales activas: el alta rechaza las desactivadas (HAG-142).
+  const branchOptions = branches
+    .filter((branch) => branch.status.toUpperCase() === 'ACTIVE')
+    .map((branch) => ({
     id: branch.id,
     label: branch.name,
   }));

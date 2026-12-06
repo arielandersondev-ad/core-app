@@ -88,6 +88,13 @@ const proxyRules: readonly ProxyRule[] = [
     backendPath: () => '/branches/create',
     forwardQuery: false,
   },
+  {
+    // Desactivar y reactivar una sucursal (HAG-142). Sin parámetros de consulta.
+    methods: ['POST'],
+    pattern: new RegExp(`^branches/(${UUID_SEGMENT})/(deactivate|reactivate)$`),
+    backendPath: (match) => `/branches/${match[1]}/${match[2]}`,
+    forwardQuery: false,
+  },
 
   //USers
   {

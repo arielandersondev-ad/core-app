@@ -55,3 +55,18 @@ export function useCreateBranch() {
     },
   });
 }
+
+/**
+ * Desactiva o reactiva una sucursal (HAG-142). Invalida las consultas de organizaciones,
+ * que incluyen las listas de sucursales con su estado.
+ */
+export function useChangeBranchStatus() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: organizationService.changeBranchStatus,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: organizationQueryKeys.all });
+    },
+  });
+}

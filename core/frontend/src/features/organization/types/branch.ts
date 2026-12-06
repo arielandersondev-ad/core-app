@@ -38,9 +38,13 @@ export type Branch = {
   updatedAt: string;
 };
 
-export type branchMinimalList = {
-	id: string
-	name: string
-	code: string
-	status: string
-}
+/** Cambios de estado de una sucursal (HAG-142). */
+export type BranchStatusAction = 'deactivate' | 'reactivate';
+
+export type ChangeBranchStatusResult = {
+  branchId: string;
+  organizationId: string;
+  status: string;
+  /** false si ya estaba en el estado pedido. */
+  changed: boolean;
+};
