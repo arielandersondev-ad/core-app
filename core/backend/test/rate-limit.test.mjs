@@ -8,6 +8,7 @@ import { Module, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
 // HAG-124: límites de peticiones e IP del cliente reenviada por el BFF.
+// HAG-125: cabeceras de seguridad de la API.
 
 const BFF_SECRET = 'secreto-bff-de-pruebas-0123456789abcdef';
 const ADMIN_ORG = '00000000-0000-4000-8000-0000000000a1';
@@ -270,7 +271,7 @@ test('el restablecimiento de contraseña de Core se limita por actor', async (t)
   assert.equal(calls.reset.at(-1).client.ipAddress, '198.51.100.30');
 });
 
-test('límite global configurable por cliente', async (t) => {
+test('límite global configurable por cliente y cabeceras de seguridad de la API', async (t) => {
   const { call } = await startApp(t, {
     BFF_SHARED_SECRET: BFF_SECRET,
     RATE_LIMIT_GLOBAL_LIMIT: '3',
@@ -280,6 +281,10 @@ test('límite global configurable por cliente', async (t) => {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const response = await logout('198.51.100.40');
     assert.equal(response.status, 204);
+    assert.equal(response.headers.get('x-powered-by'), null);
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(response.headers.get('strict-transport-security') ?? '', /max-age=\d+/);
+    assert.equal(response.headers.get('x-frame-options'), 'SAMEORIGIN');
   }
   await assertTooMany(await logout('198.51.100.40'));
   assert.equal((await logout('198.51.100.41')).status, 204);

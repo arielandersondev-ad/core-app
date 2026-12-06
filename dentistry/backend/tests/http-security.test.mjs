@@ -4,6 +4,7 @@ import { Controller, Get, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
 // HAG-124: límite global por IP de cliente (reenviada por el BFF con su secreto).
+// HAG-125: cabeceras de seguridad de la API.
 
 const BFF_SECRET = 'secreto-bff-de-pruebas-0123456789abcdef';
 
@@ -59,7 +60,7 @@ test('la IP del cliente solo se acepta con el secreto del BFF', () => {
   assert.deepEqual(httpSecurityConfig({}).globalRateLimit, { limit: 600, ttlMs: 60_000 });
 });
 
-test('límite global por cliente con 429 estable, Retry-After y CORS intacto', { timeout: 30_000 }, async (t) => {
+test('límite global por cliente con 429 estable, Retry-After y cabeceras de helmet', { timeout: 30_000 }, async (t) => {
   const ping = await startApp(t, {
     BFF_SHARED_SECRET: BFF_SECRET,
     RATE_LIMIT_GLOBAL_LIMIT: '3',
@@ -68,6 +69,9 @@ test('límite global por cliente con 429 estable, Retry-After y CORS intacto', {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const response = await ping({ ...fromClient('198.51.100.1'), Origin: 'http://127.0.0.1:3000' });
     assert.equal(response.status, 200);
+    assert.equal(response.headers.get('x-powered-by'), null);
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(response.headers.get('strict-transport-security') ?? '', /max-age=\d+/);
     // CORS se mantiene para los orígenes configurados.
     assert.equal(response.headers.get('access-control-allow-origin'), 'http://127.0.0.1:3000');
   }
