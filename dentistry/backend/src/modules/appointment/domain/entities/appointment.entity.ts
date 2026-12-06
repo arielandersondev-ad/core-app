@@ -1,3 +1,5 @@
+import { DomainRuleError } from '../../../../common/domain/domain-rule.error.js';
+
 export type AppointmentStatus =
   | 'SCHEDULED'
   | 'CONFIRMED'
@@ -34,6 +36,28 @@ export interface AppointmentProps {
   personPhone?: string | null;
 }
 
+/** Reglas de la cita con `code` estable; el filtro global las traduce a 400/409. */
+export const AppointmentRuleErrors = {
+  invalidTimeRange: () =>
+    new DomainRuleError(
+      'APPOINTMENT_INVALID_TIME_RANGE',
+      'La hora de inicio debe ser anterior a la hora de fin.',
+    ),
+  contactRequired: () =>
+    new DomainRuleError(
+      'APPOINTMENT_CONTACT_REQUIRED',
+      'Debe tener asociado un paciente o una persona de contacto.',
+    ),
+  cancellationReasonRequired: () =>
+    new DomainRuleError(
+      'APPOINTMENT_CANCELLATION_REASON_REQUIRED',
+      'El motivo de cancelación es obligatorio.',
+    ),
+  /** Cambio de estado incompatible con el estado actual de la cita. */
+  invalidTransition: (message: string) =>
+    new DomainRuleError('APPOINTMENT_INVALID_STATUS_TRANSITION', message, 'conflict'),
+} as const;
+
 export class Appointment {
   readonly id: string;
   readonly organizationId: string;
@@ -66,10 +90,10 @@ export class Appointment {
       Number.isNaN(props.scheduledEndAt?.getTime()) ||
       props.scheduledStartAt >= props.scheduledEndAt
     ) {
-      throw new Error('La hora de inicio debe ser anterior a la hora de fin.');
+      throw AppointmentRuleErrors.invalidTimeRange();
     }
     if (!props.patientId && !props.personId) {
-      throw new Error('Debe tener asociado un paciente o una persona de contacto.');
+      throw AppointmentRuleErrors.contactRequired();
     }
 
     this.id = props.id ?? '';
@@ -125,64 +149,60 @@ export class Appointment {
 
   confirm(): void {
     if (this._status === 'CANCELED') {
-      throw new Error('No se puede confirmar una cita cancelada.');
+      throw AppointmentRuleErrors.invalidTransition('No se puede confirmar una cita cancelada.');
     }
     if (this._status === 'COMPLETED') {
-      throw new Error('No se puede confirmar una cita ya completada.');
+      throw AppointmentRuleErrors.invalidTransition('No se puede confirmar una cita ya completada.');
     }
     this._status = 'CONFIRMED';
   }
 
   markInWaitingRoom(): void {
     if (this._status === 'CANCELED') {
-      throw new Error('No se puede marcar en sala una cita cancelada.');
+      throw AppointmentRuleErrors.invalidTransition('No se puede marcar en sala una cita cancelada.');
     }
     if (this._status === 'COMPLETED') {
-      throw new Error('No se puede marcar en sala una cita ya completada.');
+      throw AppointmentRuleErrors.invalidTransition('No se puede marcar en sala una cita ya completada.');
     }
     this._status = 'WAITING_ROOM';
   }
 
   start(): void {
     if (this._status === 'CANCELED') {
-      throw new Error('No se puede iniciar una cita cancelada.');
+      throw AppointmentRuleErrors.invalidTransition('No se puede iniciar una cita cancelada.');
     }
     if (this._status === 'COMPLETED') {
-      throw new Error('No se puede iniciar una cita ya completada.');
+      throw AppointmentRuleErrors.invalidTransition('No se puede iniciar una cita ya completada.');
     }
     this._status = 'IN_PROGRESS';
   }
 
   complete(): void {
     if (this._status === 'CANCELED') {
-      throw new Error('No se puede completar una cita cancelada.');
+      throw AppointmentRuleErrors.invalidTransition('No se puede completar una cita cancelada.');
     }
     this._status = 'COMPLETED';
   }
 
   markNoShow(): void {
     if (this._status === 'COMPLETED') {
-      throw new Error(
-        'No se puede marcar como no asistió una cita ya completada.',
-      );
+      throw AppointmentRuleErrors.invalidTransition('No se puede marcar como no asistió una cita ya completada.');
     }
     this._status = 'NO_SHOW';
   }
 
   schedule(): void {
     if (this._status === 'COMPLETED') {
-      throw new Error(
-        'No se puede reprogramar como pendiente una cita ya completada.',
-      );
+      throw AppointmentRuleErrors.invalidTransition('No se puede reprogramar como pendiente una cita ya completada.');
     }
     this._status = 'SCHEDULED';
   }
 
   cancel(canceledByMembershipId: string, reason: string): void {
     if (!reason.trim())
-      throw new Error('El motivo de cancelación es obligatorio.');
+      throw AppointmentRuleErrors.cancellationReasonRequired();
     if (this._status === 'COMPLETED') {
-      throw new Error('No se puede cancelar una cita completada.');
+      throw AppointmentRuleErrors.invalidTransition('No se puede cancelar una cita completada.');
     }
     this._status = 'CANCELED';
     this._canceledAt = new Date();

@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
+import { DomainExceptionFilter } from './common/presentation/http/domain-exception.filter.js';
 import { PrismaModule } from './common/infrastructure/prisma.module.js';
 import { RateLimitModule } from './common/http/rate-limit/rate-limit.module.js';
 import { AppointmentModule } from './modules/appointment/appointment.module.js';
@@ -30,6 +32,7 @@ import { BranchModule } from './modules/branch/branch.module.js';
     BranchModule,
   ],
   controllers: [],
-  providers: [],
+  // Errores de dominio → 400/409; no controlados → 500 genérico.
+  providers: [{ provide: APP_FILTER, useClass: DomainExceptionFilter }],
 })
 export class AppModule {}

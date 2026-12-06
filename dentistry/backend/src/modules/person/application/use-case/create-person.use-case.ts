@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Person } from '../../domain/entities/person.entity.js';
+import { Person, PersonRuleErrors } from '../../domain/entities/person.entity.js';
 import { PersonRepository } from '../../domain/repositories/person.repository.js';
 
 export interface CreatePersonCommand {
@@ -23,7 +23,7 @@ export class CreatePersonUseCase {
       `${command.firstName ?? ''} ${command.lastName ?? ''}`.trim();
 
     if (!rawName) {
-      throw new Error('El nombre completo es obligatorio.');
+      throw PersonRuleErrors.nameRequired('El nombre completo es obligatorio.');
     }
 
     const person = new Person({

@@ -1,3 +1,17 @@
+import { DomainRuleError } from '../../../../common/domain/domain-rule.error.js';
+
+/** Reglas de la persona con `code` estable; el filtro global las traduce a 400/409. */
+export const PersonRuleErrors = {
+  nameRequired: (message: string) =>
+    new DomainRuleError('PERSON_NAME_REQUIRED', message),
+  alreadyConverted: () =>
+    new DomainRuleError(
+      'PERSON_ALREADY_CONVERTED',
+      'La persona ya ha sido convertida a paciente anteriormente.',
+      'conflict',
+    ),
+} as const;
+
 export interface PersonProps {
   id?: string;
   organizationId: string;
@@ -38,7 +52,7 @@ export class Person {
       `${props.firstName ?? ''} ${props.lastName ?? ''}`.trim();
 
     if (!rawName) {
-      throw new Error('El nombre de la persona es obligatorio.');
+      throw PersonRuleErrors.nameRequired('El nombre de la persona es obligatorio.');
     }
 
     let fName = props.firstName?.trim();
@@ -123,9 +137,7 @@ export class Person {
     convertedAt = new Date(),
   ): void {
     if (this._convertedToPatientId) {
-      throw new Error(
-        'La persona ya ha sido convertida a paciente anteriormente.',
-      );
+      throw PersonRuleErrors.alreadyConverted();
     }
     this._convertedToPatientId = patientId;
     this._convertedAt = convertedAt;
@@ -143,14 +155,14 @@ export class Person {
   }): void {
     if (props.nombreCompleto !== undefined) {
       const trimmed = props.nombreCompleto.trim();
-      if (!trimmed) throw new Error('El nombre no puede estar vacío.');
+      if (!trimmed) throw PersonRuleErrors.nameRequired('El nombre no puede estar vacío.');
       const parts = trimmed.split(/\s+/);
       this._firstName = parts[0];
       this._lastName = parts.length > 1 ? parts.slice(1).join(' ') : null;
     } else {
       if (props.firstName !== undefined) {
         if (!props.firstName.trim())
-          throw new Error('El nombre no puede estar vacío.');
+          throw PersonRuleErrors.nameRequired('El nombre no puede estar vacío.');
         this._firstName = props.firstName.trim();
       }
       if (props.lastName !== undefined) {
