@@ -61,6 +61,11 @@ export function globalRateLimit(env: Env = process.env): GlobalRateLimit {
 /** Valida todo al arrancar: un valor inválido detiene el servicio en lugar de ignorarse. */
 export function httpSecurityConfig(env: Env = process.env) {
   const secret = bffSharedSecret(env);
+  // En producción el BFF siempre reenvía la IP del navegador: sin secreto, el
+  // límite por IP agruparía a todos los usuarios tras la IP del BFF.
+  if (env.NODE_ENV === 'production' && secret === null) {
+    throw new Error('Configuración: BFF_SHARED_SECRET es obligatorio en producción');
+  }
   if (secret !== null && secret.length < MIN_BFF_SECRET_LENGTH) {
     throw new Error(`Configuración: BFF_SHARED_SECRET debe tener al menos ${MIN_BFF_SECRET_LENGTH} caracteres`);
   }
