@@ -67,7 +67,7 @@ export const config = {
     "/dashboard/:path*", "/agenda/:path*", "/patients/:path*",
     "/treatments/:path*", "/payments/:path*",
     "/register-payment/:path*", "/services/:path*", "/inventory/:path*",
-    "/my-clinic/:path*",
+    "/my-clinic/:path*", "/my-profile/:path*",
     "/api/:path*",
   ],
 };

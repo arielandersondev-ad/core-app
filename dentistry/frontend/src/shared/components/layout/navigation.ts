@@ -9,7 +9,8 @@ export type AppSection =
   | "agenda"
   | "servicios"
   | "inventario"
-  | "mi-clinica";
+  | "mi-clinica"
+  | "mi-perfil";
 
 export const NAV_ITEMS: readonly {
   section: AppSection;
@@ -79,6 +80,16 @@ export const NAV_ITEMS: readonly {
     showInBottomNav: false,
     permission: BRANCH_SWITCH_PERMISSION,
   },
+  // HAG-123: datos de la cuenta y cambio de contraseña. Cualquier usuario con sesión; en
+  // móvil se llega desde el enlace "Perfil" de la barra superior.
+  {
+    section: "mi-perfil",
+    module: null,
+    label: "Mi perfil",
+    href: "/my-profile",
+    icon: Icons.profile,
+    showInBottomNav: false,
+  },
 ] as const;
 
 /** El dashboard solo se marca en su propia ruta; el resto también en sus subrutas. */
@@ -102,4 +113,5 @@ export const SECTION_TITLES: Record<AppSection, string> = {
   servicios: "Servicios",
   inventario: "Inventario",
   "mi-clinica": "Mi clínica",
+  "mi-perfil": "Mi perfil",
 };

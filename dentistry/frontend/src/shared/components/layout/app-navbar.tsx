@@ -65,6 +65,12 @@ export function AppNavbar() {
         </span>
       ))}
       <ThemeToggle variant="icon" />
+      <Link
+        href="/my-profile"
+        className="flex h-10 items-center rounded-lg px-3 text-sm font-medium text-muted transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 md:hidden"
+      >
+        Perfil
+      </Link>
       <form action={logoutAction} className="md:hidden">
         <button
           type="submit"

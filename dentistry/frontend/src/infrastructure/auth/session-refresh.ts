@@ -101,6 +101,87 @@ export async function requestBranchSwitch(refreshToken: string, branchId: string
   }
 }
 
+export type PasswordRule = "MIN_LENGTH" | "MAX_BYTES" | "UPPERCASE" | "DIGIT" | "CONTAINS_EMAIL" | "SAME_AS_CURRENT";
+
+const PASSWORD_RULES: readonly PasswordRule[] = [
+  "MIN_LENGTH",
+  "MAX_BYTES",
+  "UPPERCASE",
+  "DIGIT",
+  "CONTAINS_EMAIL",
+  "SAME_AS_CURRENT",
+];
+
+export type PasswordChangeOutcome =
+  /** Core revocó todas las sesiones anteriores y emitió una nueva. */
+  | { kind: "changed"; tokens: SessionTokens }
+  /** 400 PASSWORD_POLICY: la contraseña nueva incumple estas reglas. */
+  | { kind: "policy"; rules: PasswordRule[] }
+  /** 400 sin política: datos inválidos. */
+  | { kind: "bad_request" }
+  /** 401 INVALID_CURRENT_PASSWORD: la sesión sigue viva. */
+  | { kind: "wrong_password" }
+  /** 401 INVALID_SESSION (o sin código): la sesión terminó. */
+  | { kind: "invalid" }
+  /** 423 ACCOUNT_LOCKED: Core bloqueó la cuenta y cerró todas las sesiones. */
+  | { kind: "locked" }
+  | { kind: "busy" }
+  /** 403: la organización no tiene acceso a Dentistry. */
+  | { kind: "forbidden" }
+  | { kind: "unavailable" };
+
+/**
+ * Cambio de contraseña (HAG-123). Core valida la actual, aplica la política, revoca todas
+ * las sesiones (incluida esta) y emite una nueva conservando la última sucursal usada.
+ */
+export async function requestPasswordChange(
+  refreshToken: string,
+  currentPassword: string,
+  newPassword: string,
+  lastUsed?: LastUsedBranch | null,
+): Promise<PasswordChangeOutcome> {
+  const url = authUrl("/auth/dentistry/password");
+  if (!url) return { kind: "unavailable" };
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        refresh_token: refreshToken,
+        currentPassword,
+        newPassword,
+        ...lastUsedBranchFields(lastUsed),
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (response.ok) {
+      const tokens = parseSessionTokens(await response.json().catch(() => null));
+      return tokens ? { kind: "changed", tokens } : { kind: "unavailable" };
+    }
+    const body = (await response.json().catch(() => null)) as { code?: unknown; rules?: unknown } | null;
+    switch (response.status) {
+      case 400: {
+        if (body?.code !== "PASSWORD_POLICY" || !Array.isArray(body.rules)) return { kind: "bad_request" };
+        const rules = PASSWORD_RULES.filter((rule) => (body.rules as unknown[]).includes(rule));
+        return rules.length ? { kind: "policy", rules } : { kind: "bad_request" };
+      }
+      case 401:
+        return body?.code === "INVALID_CURRENT_PASSWORD" ? { kind: "wrong_password" } : { kind: "invalid" };
+      case 403:
+        return { kind: "forbidden" };
+      case 409:
+        return { kind: "busy" };
+      case 423:
+        return { kind: "locked" };
+      default:
+        return { kind: "unavailable" };
+    }
+  } catch {
+    return { kind: "unavailable" };
+  }
+}
+
 /** Revoca la sesión en Core. Nunca lanza: el logout local debe completarse igual. */
 export async function requestSessionRevocation(refreshToken: string): Promise<void> {
   const url = authUrl("/auth/logout");
