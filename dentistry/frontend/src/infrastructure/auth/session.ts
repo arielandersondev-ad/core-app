@@ -5,6 +5,8 @@ export const DENTISTRY_REFRESH_COOKIE = "crowant_dentistry_refresh";
 /**
  * Última sucursal usada (HAG-103). Es solo una preferencia que el BFF manda a Core al
  * iniciar sesión y al renovar; Core la valida y, si ya no sirve, usa la primera asignada.
+ * Guarda `<userId>.<branchId>` (HAG-116): Core solo la aplica al mismo usuario, así que en
+ * un navegador compartido nadie hereda la sucursal de quien entró antes.
  */
 export const DENTISTRY_BRANCH_COOKIE = "crowant_dentistry_branch";
 export const BRANCH_COOKIE_MAX_AGE_SECONDS = 180 * 24 * 60 * 60;
@@ -35,6 +37,24 @@ export type CurrentSession = {
   /** Plan vigente de la organización; null cuando no hay ninguno. */
   plan: SessionPlan | null;
 };
+
+/** Última sucursal usada en el navegador y el usuario que la usó. */
+export type LastUsedBranch = { userId: string; branchId: string };
+
+export function formatLastUsedBranch(value: LastUsedBranch): string {
+  return `${value.userId}.${value.branchId}`;
+}
+
+/** Lee la cookie de última sucursal; un valor antiguo (solo la sucursal) o inválido da null. */
+export function parseLastUsedBranch(value: string | undefined): LastUsedBranch | null {
+  const [userId, branchId, ...rest] = (value ?? "").split(".");
+  return rest.length === 0 && isUuid(userId) && isUuid(branchId) ? { userId, branchId } : null;
+}
+
+/** Campos que Core espera para la preferencia de sucursal (login y refresh). */
+export function lastUsedBranchFields(value: LastUsedBranch | null | undefined) {
+  return value ? { preferredBranchId: value.branchId, preferredBranchUserId: value.userId } : {};
+}
 
 export type SessionTokens = {
   accessToken: string;
@@ -88,7 +108,7 @@ export function isUuid(value: unknown): value is string {
 
 /**
  * Cookies httpOnly que materializan una sesión; se usan en Server Actions y en el proxy.
- * Incluye la última sucursal usada cuando el token trae una.
+ * Incluye la última sucursal usada, con su usuario, cuando el token trae ambos.
  */
 export function sessionCookies(tokens: SessionTokens) {
   const cookies: { name: string; value: string; options: ReturnType<typeof sessionCookieOptions> }[] = [
@@ -96,8 +116,13 @@ export function sessionCookies(tokens: SessionTokens) {
     { name: DENTISTRY_REFRESH_COOKIE, value: tokens.refreshToken, options: sessionCookieOptions(tokens.refreshExpiresIn) },
   ];
   const branchId = accessTokenBranchId(tokens.accessToken);
-  if (branchId) {
-    cookies.push({ name: DENTISTRY_BRANCH_COOKIE, value: branchId, options: sessionCookieOptions(BRANCH_COOKIE_MAX_AGE_SECONDS) });
+  const userId = accessTokenUserId(tokens.accessToken);
+  if (branchId && userId) {
+    cookies.push({
+      name: DENTISTRY_BRANCH_COOKIE,
+      value: formatLastUsedBranch({ userId, branchId }),
+      options: sessionCookieOptions(BRANCH_COOKIE_MAX_AGE_SECONDS),
+    });
   }
   return cookies;
 }
@@ -128,4 +153,10 @@ export function accessTokenBranchId(token: string | undefined): string | null {
   const branchIds = accessTokenPayload(token)?.branchIds;
   const first = Array.isArray(branchIds) ? branchIds[0] : undefined;
   return isUuid(first) ? first : null;
+}
+
+/** Usuario del access token (claim `sub`), o null. */
+export function accessTokenUserId(token: string | undefined): string | null {
+  const sub = accessTokenPayload(token)?.sub;
+  return isUuid(sub) ? sub : null;
 }

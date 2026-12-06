@@ -1,4 +1,10 @@
-import { isUuid, parseSessionTokens, type SessionTokens } from "./session";
+import {
+  isUuid,
+  lastUsedBranchFields,
+  parseSessionTokens,
+  type LastUsedBranch,
+  type SessionTokens,
+} from "./session";
 
 export type RefreshOutcome =
   | { kind: "renewed"; tokens: SessionTokens }
@@ -24,12 +30,13 @@ function authUrl(path: string): URL | null {
 }
 
 /**
- * Renueva la sesión de Dentistry. `preferredBranchId` es la última sucursal usada (cookie
- * propia del BFF): Core la conserva si sigue siendo válida y si no usa la primera asignada.
+ * Renueva la sesión de Dentistry. `lastUsed` es la última sucursal usada (cookie propia del
+ * BFF) con su usuario: Core la conserva si es de esa sesión y sigue siendo válida; si no,
+ * usa la primera asignada.
  */
 export async function requestSessionRefresh(
   refreshToken: string,
-  preferredBranchId?: string | null,
+  lastUsed?: LastUsedBranch | null,
 ): Promise<RefreshOutcome> {
   const url = authUrl("/auth/dentistry/refresh");
   if (!url) return { kind: "unavailable" };
@@ -37,11 +44,7 @@ export async function requestSessionRefresh(
     const response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(
-        isUuid(preferredBranchId)
-          ? { refresh_token: refreshToken, preferredBranchId }
-          : { refresh_token: refreshToken },
-      ),
+      body: JSON.stringify({ refresh_token: refreshToken, ...lastUsedBranchFields(lastUsed) }),
       cache: "no-store",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

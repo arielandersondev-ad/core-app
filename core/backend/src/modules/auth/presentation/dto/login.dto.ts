@@ -12,4 +12,13 @@ export class LoginDto {
   @IsOptional()
   @IsUUID('all')
   preferredBranchId?: string;
+
+  /**
+   * Usuario que usó `preferredBranchId` por última vez en ese navegador (HAG-116). La
+   * preferencia solo se aplica si coincide con quien inicia sesión: así otra persona en el
+   * mismo navegador no hereda la sucursal anterior.
+   */
+  @IsOptional()
+  @IsUUID('all')
+  preferredBranchUserId?: string;
 }

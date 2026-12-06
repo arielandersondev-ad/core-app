@@ -2,18 +2,30 @@ import "server-only";
 
 import axios, { isAxiosError } from "axios";
 import { serverEnv } from "@/infrastructure/config/server-env";
-import { parseSessionTokens, type SessionTokens } from "@/infrastructure/auth/session";
+import {
+  lastUsedBranchFields,
+  parseSessionTokens,
+  type LastUsedBranch,
+  type SessionTokens,
+} from "@/infrastructure/auth/session";
 
 export class AuthenticationError extends Error {}
 
-/** `preferredBranchId`: última sucursal usada; Core la ignora si ya no es válida. */
-export async function login(email: string, password: string, preferredBranchId?: string): Promise<SessionTokens> {
+/**
+ * `lastUsed`: última sucursal usada en el navegador y su usuario. Core la ignora si no es
+ * de quien inicia sesión o si ya no es válida.
+ */
+export async function login(
+  email: string,
+  password: string,
+  lastUsed?: LastUsedBranch | null,
+): Promise<SessionTokens> {
   let result: unknown;
   try {
     const url = new URL("/auth/dentistry/login", serverEnv.authApiUrl).toString();
     const response = await axios.post(
       url,
-      preferredBranchId ? { email, password, preferredBranchId } : { email, password },
+      { email, password, ...lastUsedBranchFields(lastUsed) },
       {
         headers: { Accept: "application/json" },
         timeout: 15_000,

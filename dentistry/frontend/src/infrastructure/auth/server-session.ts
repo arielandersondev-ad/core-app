@@ -5,9 +5,10 @@ import {
   DENTISTRY_ACCESS_COOKIE,
   DENTISTRY_BRANCH_COOKIE,
   DENTISTRY_REFRESH_COOKIE,
-  isUuid,
+  parseLastUsedBranch,
   sessionCookieOptions,
   sessionCookies,
+  type LastUsedBranch,
   type SessionTokens,
 } from "./session";
 
@@ -19,10 +20,9 @@ export async function getRefreshToken(): Promise<string | null> {
   return (await cookies()).get(DENTISTRY_REFRESH_COOKIE)?.value ?? null;
 }
 
-/** Última sucursal usada en este navegador; Core decide si sigue siendo válida. */
-export async function getPreferredBranchId(): Promise<string | undefined> {
-  const value = (await cookies()).get(DENTISTRY_BRANCH_COOKIE)?.value;
-  return isUuid(value) ? value : undefined;
+/** Última sucursal usada en este navegador y su usuario; Core decide si sigue siendo válida. */
+export async function getLastUsedBranch(): Promise<LastUsedBranch | null> {
+  return parseLastUsedBranch((await cookies()).get(DENTISTRY_BRANCH_COOKIE)?.value);
 }
 
 /** Sesión real emitida por Core: access + refresh token (y la sucursal activa como preferencia). */

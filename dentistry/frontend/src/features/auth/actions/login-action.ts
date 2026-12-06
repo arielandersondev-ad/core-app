@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { login, AuthenticationError } from "@/features/auth/services/auth.service";
 import type { LoginFormState } from "@/features/auth/types/auth.types";
-import { getPreferredBranchId, setSession } from "@/infrastructure/auth/server-session";
+import { getLastUsedBranch, setSession } from "@/infrastructure/auth/server-session";
 import { safeReturnTo } from "@/features/auth/utils/safe-return-to";
 
 export async function loginAction(_state: LoginFormState, data: FormData): Promise<LoginFormState> {
@@ -17,7 +17,7 @@ export async function loginAction(_state: LoginFormState, data: FormData): Promi
 
   try {
     // Quien puede cambiar de sucursal entra a la última que usó en este navegador.
-    await setSession(await login(email, password, await getPreferredBranchId()));
+    await setSession(await login(email, password, await getLastUsedBranch()));
   } catch (error) {
     return { message: error instanceof AuthenticationError ? error.message : "Ocurrió un error inesperado." };
   }

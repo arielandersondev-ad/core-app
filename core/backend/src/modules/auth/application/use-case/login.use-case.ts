@@ -13,7 +13,7 @@ import {
 } from '../contracts/auth-session-policy.js';
 import { AuthSessionIssuer } from '../services/auth-session-issuer.js';
 import { generateRefreshSecret, hashRefreshSecret } from '../services/refresh-token.js';
-import { selectActiveBranch, type BranchPreference } from '../services/active-branch.js';
+import { lastUsedBranch, selectActiveBranch } from '../services/active-branch.js';
 import { AuthAuditLog, type AuthClientContext } from '../ports/auth-audit.log.js';
 import {
   loginFailedEvent,
@@ -84,10 +84,12 @@ export class LoginUseCase {
     });
 
     // La sucursal preferida (la última usada) es solo una preferencia: si ya no es válida
-    // se entra a la primera asignada en lugar de rechazar el login.
-    const branchPreference: BranchPreference | null = credentials.preferredBranchId
-      ? { branchId: credentials.preferredBranchId, strict: false }
-      : null;
+    // se entra a la primera asignada en lugar de rechazar el login. Solo cuenta si la usó
+    // este mismo usuario (HAG-116): el navegador puede ser compartido.
+    const branchPreference = lastUsedBranch(
+      credentials.preferredBranchId,
+      credentials.preferredBranchUserId,
+    );
 
     const result = await this.sessionIssuer.issue(
       record,

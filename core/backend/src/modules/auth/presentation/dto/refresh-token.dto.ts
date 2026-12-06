@@ -12,6 +12,11 @@ export class DentistryRefreshTokenDto extends RefreshTokenDto {
   @IsOptional()
   @IsUUID('all')
   preferredBranchId?: string;
+
+  /** Usuario dueño de la preferencia; si no coincide con el de la sesión se ignora (HAG-116). */
+  @IsOptional()
+  @IsUUID('all')
+  preferredBranchUserId?: string;
 }
 
 /** Cambio explícito de sucursal: rota la sesión y emite un token con la sucursal pedida. */

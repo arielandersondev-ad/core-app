@@ -116,7 +116,7 @@ function setup({ record = authRecord(), dentistryAllowed = true, audit } = {}) {
 test('el login correcto audita AUTH_LOGIN_SUCCEEDED con actor, sesión, cliente y sucursal activa', async () => {
   const { login, recorded } = setup();
   const result = await login.execute(
-    { email: EMAIL, password: PASSWORD, preferredBranchId: BRANCH_B },
+    { email: EMAIL, password: PASSWORD, preferredBranchId: BRANCH_B, preferredBranchUserId: USER_ID },
     TOKEN_AUDIENCES.dentistry,
     client,
   );

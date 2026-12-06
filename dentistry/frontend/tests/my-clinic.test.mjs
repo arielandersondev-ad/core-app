@@ -11,6 +11,8 @@ import { createBffLoader, createSourceLoader } from "./support/load-source.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CENTRAL = "01a043d0-05e1-77ce-b3fe-aeccb845bbf0";
 const NORTE = "01a0441d-b517-7629-acb3-e9cd1bbca7d1";
+const ANA = "01a043d1-5ed9-73f9-a9fb-bc9cfb502c43";
+const BETO = "01a043d1-5ed9-73f9-a9fb-bc9cfb502c44";
 
 /** Access token sin firma real: el BFF solo lo decodifica para UX, nunca para autorizar. */
 function fakeAccessToken(payload) {
@@ -19,7 +21,7 @@ function fakeAccessToken(payload) {
 }
 
 const tokensFor = (branchIds) => ({
-  access_token: fakeAccessToken({ exp: Math.floor(Date.now() / 1000) + 600, branchIds }),
+  access_token: fakeAccessToken({ sub: ANA, exp: Math.floor(Date.now() / 1000) + 600, branchIds }),
   token_type: "Bearer",
   expires_in: 1800,
   refresh_token: "refresh-rotado",
@@ -32,7 +34,13 @@ test("las cookies de sesión guardan la sucursal activa del token como última u
   assert.equal(session.accessTokenBranchId(tokens.accessToken), NORTE);
   const cookies = session.sessionCookies(tokens);
   const branch = cookies.find((cookie) => cookie.name === session.DENTISTRY_BRANCH_COOKIE);
-  assert.equal(branch.value, NORTE);
+  // HAG-116: la cookie recuerda también quién usó la sucursal.
+  assert.equal(branch.value, `${ANA}.${NORTE}`);
+  assert.deepEqual(session.parseLastUsedBranch(branch.value), { userId: ANA, branchId: NORTE });
+  // Un valor antiguo (solo la sucursal) o manipulado no sirve como preferencia.
+  for (const value of [NORTE, `${ANA}.no-uuid`, `${ANA}.${NORTE}.${NORTE}`, "", undefined]) {
+    assert.equal(session.parseLastUsedBranch(value), null, String(value));
+  }
   assert.equal(branch.options.httpOnly, true);
   assert.equal(branch.options.maxAge, session.BRANCH_COOKIE_MAX_AGE_SECONDS);
 
@@ -52,11 +60,11 @@ test("el refresh y el login mandan la última sucursal usada como preferencia", 
     bodies.push(JSON.parse(init.body));
     return Response.json(tokensFor([NORTE]));
   });
-  assert.equal((await requestSessionRefresh("refresh", NORTE)).kind, "renewed");
-  assert.equal((await requestSessionRefresh("refresh", "no-uuid")).kind, "renewed");
+  assert.equal((await requestSessionRefresh("refresh", { userId: ANA, branchId: NORTE })).kind, "renewed");
+  assert.equal((await requestSessionRefresh("refresh", null)).kind, "renewed");
   assert.equal((await requestSessionRefresh("refresh")).kind, "renewed");
   assert.deepEqual(bodies, [
-    { refresh_token: "refresh", preferredBranchId: NORTE },
+    { refresh_token: "refresh", preferredBranchId: NORTE, preferredBranchUserId: ANA },
     { refresh_token: "refresh" },
     { refresh_token: "refresh" },
   ]);
@@ -70,10 +78,11 @@ test("el refresh y el login mandan la última sucursal usada como preferencia", 
     },
     "@/infrastructure/config/server-env": { serverEnv: { authApiUrl: new URL("http://core.test:3002") } },
   })("src/features/auth/services/auth.service.ts");
-  await login("ana@clinica.test", "secreto", NORTE);
+  // Core decide si la preferencia es de quien entra: el BFF siempre la manda con su usuario.
+  await login("beto@clinica.test", "secreto", { userId: BETO, branchId: NORTE });
   await login("ana@clinica.test", "secreto");
   assert.deepEqual(posts.map((post) => post.body), [
-    { email: "ana@clinica.test", password: "secreto", preferredBranchId: NORTE },
+    { email: "beto@clinica.test", password: "secreto", preferredBranchId: NORTE, preferredBranchUserId: BETO },
     { email: "ana@clinica.test", password: "secreto" },
   ]);
   assert.equal(posts[0].url, "http://core.test:3002/auth/dentistry/login");

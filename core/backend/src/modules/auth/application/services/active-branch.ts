@@ -9,7 +9,26 @@ export const BRANCH_SWITCH_PERMISSION = 'dentistry:branches:switch';
  * - `strict: false` (login/refresh): preferencia; si no es válida se usa la primera sin error.
  * - `strict: true` (cambio explícito): si no es válida se rechaza con un código estable.
  */
-export type BranchPreference = { branchId: string; strict: boolean };
+export type BranchPreference = {
+  branchId: string;
+  strict: boolean;
+  /**
+   * Usuario que dejó la preferencia (HAG-116). Si viene y no es el de la sesión, la
+   * preferencia se ignora: el navegador puede estar compartido.
+   */
+  userId?: string;
+};
+
+/**
+ * Última sucursal usada que manda el BFF de Dentistry. Solo se acepta con su dueño:
+ * sin `userId` no hay forma de saber si pertenece a quien entra.
+ */
+export function lastUsedBranch(
+  branchId: string | undefined,
+  userId: string | undefined,
+): BranchPreference | null {
+  return branchId && userId ? { branchId, strict: false, userId } : null;
+}
 
 export function canSwitchBranch(record: Pick<UserAuthRecord, 'permissions'>): boolean {
   return record.permissions.includes(BRANCH_SWITCH_PERMISSION);
@@ -22,9 +41,11 @@ export function canSwitchBranch(record: Pick<UserAuthRecord, 'permissions'>): bo
  * Devuelve la lista de un elemento (o vacía si no tiene sucursales) que viaja en el token.
  */
 export function selectActiveBranch(
-  record: Pick<UserAuthRecord, 'branchIds' | 'permissions'>,
-  preference?: BranchPreference | null,
+  record: Pick<UserAuthRecord, 'branchIds' | 'permissions' | 'user'>,
+  requested?: BranchPreference | null,
 ): string[] {
+  const preference =
+    requested?.userId !== undefined && requested.userId !== record.user.id ? null : requested;
   const first = record.branchIds[0];
   if (!first) {
     if (preference?.strict) throw branchNotAssigned();

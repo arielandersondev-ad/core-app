@@ -3,6 +3,7 @@ import { LoginUseCase, type LoginClientContext } from '../../application/use-cas
 import { RefreshSessionUseCase } from '../../application/use-case/refresh-session.use-case.js';
 import { LogoutUseCase } from '../../application/use-case/logout.use-case.js';
 import { TOKEN_AUDIENCES } from '../../application/contracts/token-audience.js';
+import { lastUsedBranch } from '../../application/services/active-branch.js';
 import { LoginDto } from '../dto/login.dto.js';
 import { DentistryRefreshTokenDto, RefreshTokenDto, SwitchBranchDto } from '../dto/refresh-token.dto.js';
 import { GetCurrentSessionUseCase } from '../../application/use-case/get-current-session.use-case.js';
@@ -62,7 +63,7 @@ export class AuthController {
       body.refresh_token,
       TOKEN_AUDIENCES.dentistry,
       new Date(),
-      body.preferredBranchId ? { branchId: body.preferredBranchId, strict: false } : null,
+      lastUsedBranch(body.preferredBranchId, body.preferredBranchUserId),
     );
   }
 

@@ -8,6 +8,7 @@ import { RefreshSessionUseCase } from '../dist/modules/auth/application/use-case
 import { AuthSessionIssuer } from '../dist/modules/auth/application/services/auth-session-issuer.js';
 import {
   BRANCH_SWITCH_PERMISSION,
+  lastUsedBranch,
   selectActiveBranch,
 } from '../dist/modules/auth/application/services/active-branch.js';
 import { TOKEN_AUDIENCES } from '../dist/modules/auth/application/contracts/token-audience.js';
@@ -99,6 +100,8 @@ function setup(options) {
 }
 
 const credentials = { email: 'ana@example.com', password: 'secreto' };
+// La preferencia del login solo vale para el usuario que la dejó en el navegador (HAG-116).
+const prefer = (branchId, userId = USER_ID) => ({ ...credentials, preferredBranchId: branchId, preferredBranchUserId: userId });
 const dentistry = TOKEN_AUDIENCES.dentistry;
 
 async function forbiddenCode(promise) {
@@ -119,7 +122,7 @@ test('el token de Dentistry lleva una sola sucursal: la primera asignada', async
 
 test('el token de Core conserva todas las sucursales asignadas', async () => {
   const { login, lastBranches } = setup({ owner: true });
-  await login.execute({ ...credentials, preferredBranchId: NORTE }, TOKEN_AUDIENCES.core);
+  await login.execute(prefer(NORTE), TOKEN_AUDIENCES.core);
   assert.deepEqual(lastBranches(), [CENTRAL, NORTE]);
 });
 
@@ -131,25 +134,44 @@ test('sin sucursales asignadas el token de Dentistry no lleva ninguna', async ()
 
 test('con el permiso, el login entra a la última sucursal usada', async () => {
   const { login, lastBranches } = setup({ owner: true });
-  await login.execute({ ...credentials, preferredBranchId: NORTE }, dentistry);
+  await login.execute(prefer(NORTE), dentistry);
   assert.deepEqual(lastBranches(), [NORTE]);
 });
 
 test('una preferencia no asignada o sin permiso no bloquea el login: se usa la primera', async () => {
   const owner = setup({ owner: true });
-  await owner.login.execute({ ...credentials, preferredBranchId: AJENA }, dentistry);
+  await owner.login.execute(prefer(AJENA), dentistry);
   assert.deepEqual(owner.lastBranches(), [CENTRAL]);
 
   const staff = setup();
-  await staff.login.execute({ ...credentials, preferredBranchId: NORTE }, dentistry);
+  await staff.login.execute(prefer(NORTE), dentistry);
   assert.deepEqual(staff.lastBranches(), [CENTRAL]);
+});
+
+test('la preferencia de otro usuario (navegador compartido) se ignora en el login', async () => {
+  const { login, lastBranches } = setup({ owner: true });
+  await login.execute(prefer(NORTE, '00000000-0000-0000-0000-0000000000ff'), dentistry);
+  assert.deepEqual(lastBranches(), [CENTRAL]);
+  // Sin dueño declarado tampoco se aplica.
+  await login.execute({ ...credentials, preferredBranchId: NORTE }, dentistry);
+  assert.deepEqual(lastBranches(), [CENTRAL]);
 });
 
 test('el refresh conserva la sucursal elegida que manda el BFF', async () => {
   const { login, refresh, lastBranches } = setup({ owner: true });
-  const first = await login.execute({ ...credentials, preferredBranchId: NORTE }, dentistry);
+  const first = await login.execute(prefer(NORTE), dentistry);
   await refresh.execute(first.refresh_token, dentistry, new Date(), { branchId: NORTE, strict: false });
   assert.deepEqual(lastBranches(), [NORTE]);
+});
+
+test('el refresh ignora la sucursal que dejó otro usuario en el navegador', async () => {
+  const { login, refresh, lastBranches } = setup({ owner: true });
+  const first = await login.execute(credentials, dentistry);
+  await refresh.execute(first.refresh_token, dentistry, new Date(), lastUsedBranch(NORTE, '00000000-0000-0000-0000-0000000000ff'));
+  assert.deepEqual(lastBranches(), [CENTRAL]);
+  // El BFF de Dentistry siempre manda la sucursal con su dueño; sin él no hay preferencia.
+  assert.equal(lastUsedBranch(NORTE, undefined), null);
+  assert.deepEqual(lastUsedBranch(NORTE, USER_ID), { branchId: NORTE, strict: false, userId: USER_ID });
 });
 
 test('el cambio explícito emite un token con la sucursal pedida y rota la sesión', async () => {
@@ -197,6 +219,8 @@ test('los DTO validan la sucursal como UUID', async () => {
   assert.ok((await validate(bad)).some((error) => error.property === 'branchId'));
   const missing = plainToInstance(SwitchBranchDto, { refresh_token: 'x.y' });
   assert.ok((await validate(missing)).some((error) => error.property === 'branchId'));
-  const login = plainToInstance(LoginDto, { email: 'a@b.co', password: 'x', preferredBranchId: NORTE });
+  const login = plainToInstance(LoginDto, { email: 'a@b.co', password: 'x', preferredBranchId: NORTE, preferredBranchUserId: '00000000-0000-4000-8000-000000000001' });
   assert.equal((await validate(login)).length, 0);
+  const badOwner = plainToInstance(LoginDto, { email: 'a@b.co', password: 'x', preferredBranchUserId: 'no-uuid' });
+  assert.ok((await validate(badOwner)).some((error) => error.property === 'preferredBranchUserId'));
 });

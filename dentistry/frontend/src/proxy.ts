@@ -4,6 +4,7 @@ import {
   DENTISTRY_ACCESS_COOKIE,
   DENTISTRY_BRANCH_COOKIE,
   DENTISTRY_REFRESH_COOKIE,
+  parseLastUsedBranch,
   REFRESH_LEEWAY_SECONDS,
   sessionCookies,
 } from "@/infrastructure/auth/session";
@@ -41,7 +42,10 @@ export async function proxy(request: NextRequest) {
   }
 
   // La última sucursal usada viaja como preferencia para que la renovación no cambie de sucursal.
-  const outcome = await requestSessionRefresh(refreshToken, request.cookies.get(DENTISTRY_BRANCH_COOKIE)?.value);
+  const outcome = await requestSessionRefresh(
+    refreshToken,
+    parseLastUsedBranch(request.cookies.get(DENTISTRY_BRANCH_COOKIE)?.value),
+  );
   if (outcome.kind === "renewed") {
     const cookies = sessionCookies(outcome.tokens);
     // La petición actual debe usar ya el token nuevo (layouts y route handlers).
