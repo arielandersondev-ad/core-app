@@ -17,6 +17,7 @@ import { ResetUserPasswordDto, UserIdParamsDto } from '../dto/reset-user-passwor
 import { ChangeMembershipStatusUseCase } from '../../application/use-case/change-membership-status.use-case.js';
 import { MembershipStatusChangeDto, MembershipStatusParamsDto } from '../dto/membership-status.dto.js';
 import type { MembershipStatusAction } from '../../domain/entities/membership-status.js';
+import { GetUserUseCase } from '../../application/use-case/get-user.use-case.js';
 
 @Controller('users')
 @UseGuards(JwtAuthGuard, CoreAccessGuard)
@@ -26,12 +27,20 @@ export class UserController {
     private readonly listUsersUseCase: ListUsersUseCase,
     private readonly resetUserPasswordUseCase: ResetUserPasswordUseCase,
     private readonly changeMembershipStatusUseCase: ChangeMembershipStatusUseCase,
+    private readonly getUserUseCase: GetUserUseCase,
   ){}
 
   @Get()
   @RequireCoreAccess('users:read')
   listUsers(@Query() query: ListUsersQueryDto) {
     return this.listUsersUseCase.execute(query);
+  }
+
+  /** Un usuario con la forma de la lista (HAG-141). 404 `USER_NOT_FOUND`. */
+  @Get(':userId')
+  @RequireCoreAccess('users:read')
+  getUser(@Param() params: UserIdParamsDto) {
+    return this.getUserUseCase.execute(params.userId);
   }
 
   @Post('create')

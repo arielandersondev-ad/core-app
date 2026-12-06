@@ -3,15 +3,14 @@
 import { useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Input, Button, Card, Icons } from '@/shared/components/ui';
-import { useUsers } from '@/features/user/hooks/use-users';
+import { useUser } from '@/features/user/hooks/use-users';
 
 export default function ChangeEmail() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const userId = params.id;
 
-  const { data: users = [], isLoading } = useUsers();
-  const rawUser = useMemo(() => users.find((u) => u.id === userId), [users, userId]);
+  const { data: rawUser, isLoading, isError, refetch } = useUser(userId);
 
   const user = useMemo(() => {
     if (!rawUser) return null;
@@ -26,6 +25,15 @@ export default function ChangeEmail() {
     return (
       <div className="flex items-center justify-center h-full p-8">
         <p className="text-sm font-mono text-muted-foreground">Cargando usuario...</p>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full p-8 gap-3">
+        <p className="text-muted-foreground">No se pudo cargar el usuario.</p>
+        <Button variant="outline" onClick={() => refetch()}>Reintentar</Button>
       </div>
     );
   }

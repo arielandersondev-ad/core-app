@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { CreateOrganizationDialog } from '@/features/organization/components/create-organization-dialog';
 import { useBranchesByOrganizations, useOrganizations } from '@/features/organization/hooks/use-organizations';
 import { CreateUserDialog } from '@/features/user/components/create-user-dialog';
-import { useUsers } from '@/features/user/hooks/use-users';
+import { useUserPage, useUserTotalsByOrganization } from '@/features/user/hooks/use-users';
 import { StatCard, Card, Avatar, Badge, Icons, Separator } from '@/shared/components/ui';
 
 function timeAgo(iso: string): string {
@@ -23,9 +23,10 @@ export default function Dashboard() {
   const [isCreateUserOpen, setIsCreateUserOpen] = useState(false);
   const [isCreateOrganizationOpen, setIsCreateOrganizationOpen] = useState(false);
   const organizationsQuery = useOrganizations();
-  const usersQuery = useUsers();
+  // Totales y recientes salen de consultas filtradas, no de la primera página (HAG-141).
+  const activeUsersQuery = useUserPage({ status: 'ACTIVE', limit: 1 });
+  const recentUsersQuery = useUserPage({ sort: 'recent', limit: 4 });
   const organizations = organizationsQuery.data ?? [];
-  const users = usersQuery.data ?? [];
   const organizationIds = organizations.map((organization) => organization.id);
   const branchQueries = useBranchesByOrganizations(organizationIds);
   const branchCountByOrganization = new Map(
@@ -34,35 +35,39 @@ export default function Dashboard() {
       branchQueries[index]?.data?.length ?? 0,
     ]),
   );
-  const userCountByOrganization = new Map<string, number>();
-
-  for (const user of users) {
-    for (const membership of user.memberships) {
-      userCountByOrganization.set(
-        membership.organizationId,
-        (userCountByOrganization.get(membership.organizationId) ?? 0) + 1,
-      );
-    }
-  }
-
-  const recentUsers = [...users]
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 4);
   const activeOrganizations = organizations.filter(
     (organization) => organization.status.toUpperCase() === 'ACTIVE',
   );
+  const visibleOrganizations = activeOrganizations.slice(0, 4);
+  const userTotalQueries = useUserTotalsByOrganization(
+    visibleOrganizations.map((organization) => organization.id),
+  );
+  const userCountByOrganization = new Map(
+    visibleOrganizations.map((organization, index) => [
+      organization.id,
+      userTotalQueries[index]?.data?.total ?? 0,
+    ]),
+  );
+
+  const recentUsers = recentUsersQuery.data?.items ?? [];
   const activeBranches = branchQueries.reduce(
     (total, query) => total + (query.data?.filter((branch) => branch.status.toUpperCase() === 'ACTIVE').length ?? 0),
     0,
   );
-  const activeUsers = users.filter((user) => user.status.toUpperCase() === 'ACTIVE').length;
-  const memberships = users.reduce((total, user) => total + user.memberships.length, 0);
-  const isPending = organizationsQuery.isPending || usersQuery.isPending || branchQueries.some((query) => query.isPending);
-  const hasError = organizationsQuery.isError || usersQuery.isError || branchQueries.some((query) => query.isError);
+  const activeUsers = activeUsersQuery.data?.total ?? 0;
+  const userQueries = [activeUsersQuery, recentUsersQuery, ...userTotalQueries];
+  const isPending =
+    organizationsQuery.isPending ||
+    userQueries.some((query) => query.isPending) ||
+    branchQueries.some((query) => query.isPending);
+  const hasError =
+    organizationsQuery.isError ||
+    userQueries.some((query) => query.isError) ||
+    branchQueries.some((query) => query.isError);
 
   function retryQueries() {
     void organizationsQuery.refetch();
-    void usersQuery.refetch();
+    userQueries.forEach((query) => void query.refetch());
     branchQueries.forEach((query) => void query.refetch());
   }
 
@@ -82,13 +87,10 @@ export default function Dashboard() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-3 gap-3">
         <StatCard label="Usuarios" value={activeUsers} icon={Icons.users} />
         <StatCard label="Clientes" value={activeOrganizations.length} icon={Icons.building} />
         <StatCard label="Sucursales" value={activeBranches} icon={Icons.branch} />
-        <div className="hidden md:block">
-          <StatCard label="Membresías" value={memberships} icon={Icons.clock} />
-        </div>
       </div>
 
       {isPending && <p role="status" className="text-sm text-muted">Actualizando resumen…</p>}
@@ -189,8 +191,7 @@ export default function Dashboard() {
               No hay organizaciones activas.
             </p>
           )}
-          {activeOrganizations
-            .slice(0, 4)
+          {visibleOrganizations
             .map((org) => (
               <button
                 key={org.id}

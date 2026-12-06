@@ -96,6 +96,13 @@ const proxyRules: readonly ProxyRule[] = [
     backendPath: () => '/users',
   },
   {
+    // Un usuario con la forma de la lista (HAG-141). Sin parámetros de consulta.
+    methods: ['GET'],
+    pattern: new RegExp(`^users/(${UUID_SEGMENT})$`),
+    backendPath: (match) => `/users/${match[1]}`,
+    forwardQuery: false,
+  },
+  {
     methods: ['POST'],
     pattern: /^users\/create$/,
     backendPath: () => '/users/create',

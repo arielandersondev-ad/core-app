@@ -5,12 +5,13 @@ import { useParams, useRouter } from 'next/navigation';
 import {
   Avatar,
   Badge,
+  Button,
   Card,
   Separator,
   Icons,
   SectionHeader,
 } from '@/shared/components/ui';
-import { useUsers } from '@/features/user/hooks/use-users';
+import { useUser } from '@/features/user/hooks/use-users';
 import { useOrganizations } from '@/features/organization/hooks/use-organizations';
 import { UserAccessSummary } from '@/features/user/components/user-access-summary';
 import { MembershipStatusPanel } from '@/features/user/components/membership-status-panel';
@@ -62,10 +63,8 @@ export default function UserDetail({ canResetPassword, canManageMemberships, cur
   const router = useRouter();
   const userId = params.id;
 
-  const { data: rawUsers = [], isLoading: loadingUsers } = useUsers();
+  const { data: rawUser, isLoading: loadingUsers, isError, refetch } = useUser(userId);
   const { data: rawOrgs = [] } = useOrganizations();
-
-  const rawUser = useMemo(() => rawUsers.find((u) => u.id === userId), [rawUsers, userId]);
 
   const user = useMemo(() => {
     if (!rawUser) return null;
@@ -94,6 +93,15 @@ export default function UserDetail({ canResetPassword, canManageMemberships, cur
     return (
       <div className="flex items-center justify-center h-full p-8">
         <p className="text-sm font-mono text-muted-foreground">Cargando usuario...</p>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full p-8 gap-3">
+        <p className="text-muted-foreground">No se pudo cargar el usuario.</p>
+        <Button variant="outline" onClick={() => refetch()}>Reintentar</Button>
       </div>
     );
   }

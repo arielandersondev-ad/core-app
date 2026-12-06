@@ -14,6 +14,8 @@ import type { ListUsersQueryDto } from '../../presentation/dto/list-users.query.
 
 export abstract class UserRepository {
   abstract listUsers(query?: ListUsersQueryDto): Promise<PaginatedResult<UserListItem>>;
+  /** Un usuario no eliminado con la forma de la lista; null si no existe o está eliminado. */
+  abstract findUserListItem(userId: string): Promise<UserListItem | null>;
   abstract listUsersByOrganizationScope(
     scope: OrganizationUserListScope,
   ): Promise<UserListItem[]>;

@@ -4,7 +4,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { isAxiosError } from 'axios';
 import { Button, Card, Icons, Input } from '@/shared/components/ui';
-import { useResetUserPassword, useUsers } from '@/features/user/hooks/use-users';
+import { useResetUserPassword, useUser } from '@/features/user/hooks/use-users';
 import {
   CLIENT_PASSWORD_RULES,
   PASSWORD_RULE_LABELS,
@@ -66,8 +66,7 @@ export default function ResetPassword({ currentUserId, canResetPassword }: Reset
   const router = useRouter();
   const userId = params.id;
 
-  const { data: users = [], isLoading } = useUsers();
-  const rawUser = useMemo(() => users.find((u) => u.id === userId), [users, userId]);
+  const { data: rawUser, isLoading, isError, refetch } = useUser(userId);
   const mutation = useResetUserPassword();
 
   const [newPassword, setNewPassword] = useState('');
@@ -93,6 +92,15 @@ export default function ResetPassword({ currentUserId, canResetPassword }: Reset
     return (
       <div className="flex items-center justify-center h-full p-8">
         <p className="text-sm font-mono text-muted-foreground">Cargando usuario...</p>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full p-8 gap-3">
+        <p className="text-muted-foreground">No se pudo cargar el usuario.</p>
+        <Button variant="outline" onClick={() => refetch()}>Reintentar</Button>
       </div>
     );
   }

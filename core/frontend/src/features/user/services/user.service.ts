@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { api } from '@/infrastructure/http/api';
 import { USER_ENDPOINTS } from '@/features/user/api/endpoints';
 import type { UserListItem, PaginatedUsersResponse, ListUsersParams } from '@/features/user/types/user-list';
@@ -13,21 +14,23 @@ import type {
   ReplaceMembershipRolesVariables,
 } from '@/features/user/types/membership-roles';
 
+/** Tamaño máximo de página que acepta GET /users. */
+const MAX_PAGE_SIZE = 100;
+
 export const userService = {
-  async list(): Promise<UserListItem[]> {
-    const res = await api.get<UserListItem[] | { items?: UserListItem[] }>(USER_ENDPOINTS.list);
-    const data = res.data;
-    if (Array.isArray(data)) {
-      return data;
+  /** Un usuario (HAG-141). null si no existe o está eliminado (404). */
+  async getById(userId: string): Promise<UserListItem | null> {
+    try {
+      const res = await api.get<UserListItem>(USER_ENDPOINTS.detail(userId));
+      return res.data;
+    } catch (error) {
+      if (isAxiosError(error) && error.response?.status === 404) return null;
+      throw error;
     }
-    if (data && Array.isArray(data.items)) {
-      return data.items;
-    }
-    return [];
   },
 
   async listPaginated(params: ListUsersParams = {}): Promise<PaginatedUsersResponse> {
-    const { page = 1, limit = 15, search, status, organizationId } = params;
+    const { page = 1, limit = 15, search, status, organizationId, branchId, sort } = params;
     const res = await api.get<UserListItem[] | Partial<PaginatedUsersResponse>>(USER_ENDPOINTS.list, {
       params: {
         page,
@@ -35,6 +38,8 @@ export const userService = {
         search: search?.trim() || undefined,
         status: status && status !== 'all' ? status : undefined,
         organizationId: organizationId && organizationId !== 'all' ? organizationId : undefined,
+        branchId: branchId || undefined,
+        sort: sort || undefined,
       },
     });
     const resData = res.data;
@@ -78,6 +83,19 @@ export const userService = {
       limit,
       hasMore: end < filtered.length,
     };
+  },
+
+  /**
+   * Todas las páginas de un filtro acotado, como los usuarios de una sucursal (HAG-141).
+   * El backend limita cada página a MAX_PAGE_SIZE (100).
+   */
+  async listAll(params: Omit<ListUsersParams, 'page' | 'limit'> = {}): Promise<UserListItem[]> {
+    const items: UserListItem[] = [];
+    for (let page = 1; ; page += 1) {
+      const res = await userService.listPaginated({ ...params, page, limit: MAX_PAGE_SIZE });
+      items.push(...res.items);
+      if (!res.hasMore || res.items.length === 0) return items;
+    }
   },
 
   async create(data: CreateUserItem): Promise<void> {

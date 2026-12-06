@@ -9,7 +9,7 @@ import {
   Icons,
 } from '@/shared/components/ui';
 import { useOrganizations, useBranches } from '../hooks/use-organizations';
-import { useUsers } from '@/features/user/hooks/use-users';
+import { useAllUsers } from '@/features/user/hooks/use-users';
 import { CreateUserDialog } from '@/features/user/components/create-user-dialog';
 import { formatDate, roleLabels } from '@/shared/utils/format';
 
@@ -33,7 +33,8 @@ export default function BranchDetail() {
 
   const { data: orgs = [], isLoading: loadingOrgs } = useOrganizations();
   const { data: rawBranches = [], isLoading: loadingBranches } = useBranches(orgId);
-  const { data: rawUsers = [] } = useUsers();
+  // Todas las páginas de los asignados a la sucursal: la lista se muestra completa (HAG-141).
+  const { data: rawUsers = [] } = useAllUsers({ organizationId: orgId, branchId });
   const [isCreateUserOpen, setIsCreateUserOpen] = useState(false);
 
   const org = useMemo(() => orgs.find((o) => o.id === orgId), [orgs, orgId]);
@@ -56,13 +57,6 @@ export default function BranchDetail() {
 
   const users = useMemo(() => {
     return rawUsers
-      .filter((u) =>
-        u.memberships?.some(
-          (m) =>
-            m.organizationId === orgId &&
-            (branch?.name ? m.branchNames?.includes(branch.name) : true)
-        )
-      )
       .map((u) => ({
         id: u.id,
         name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
@@ -71,7 +65,7 @@ export default function BranchDetail() {
         status: u.status.toLowerCase() === 'active' ? 'active' : 'inactive',
         lastLogin: u.createdAt,
       }));
-  }, [rawUsers, orgId, branch]);
+  }, [rawUsers]);
 
   if (loadingOrgs || loadingBranches) {
     return (

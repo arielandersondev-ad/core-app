@@ -7,7 +7,7 @@ import { Badge, Button, Card, Toggle } from '@/shared/components/ui';
 import {
   useMembershipRoles,
   useReplaceMembershipRoles,
-  useUsers,
+  useUser,
 } from '@/features/user/hooks/use-users';
 import type {
   MembershipRetiredRole,
@@ -203,8 +203,7 @@ export default function Permissions() {
   const params = useParams<{ id: string }>();
   const userId = params.id;
 
-  const { data: users = [], isLoading, isError, refetch } = useUsers();
-  const rawUser = useMemo(() => users.find((u) => u.id === userId), [users, userId]);
+  const { data: rawUser, isLoading, isError, refetch } = useUser(userId);
 
   if (isLoading) {
     return (

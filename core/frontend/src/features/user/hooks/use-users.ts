@@ -1,13 +1,45 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { userQueryKeys } from '@/features/user/api/endpoints';
 import { userService } from '@/features/user/services/user.service';
+import type { ListUsersParams } from '@/features/user/types/user-list';
 
-export function useUsers() {
+/** Un usuario por id (HAG-141). `data` es null si no existe. */
+export function useUser(userId: string) {
   return useQuery({
-    queryKey: userQueryKeys.list(),
-    queryFn: userService.list,
+    queryKey: userQueryKeys.detail(userId),
+    queryFn: () => userService.getById(userId),
+    enabled: Boolean(userId),
+  });
+}
+
+/** Una página filtrada de usuarios; `total` es el total real del filtro (HAG-141). */
+export function useUserPage(params: ListUsersParams) {
+  return useQuery({
+    queryKey: userQueryKeys.list(params),
+    queryFn: () => userService.listPaginated(params),
+  });
+}
+
+/** Todas las páginas de un filtro acotado, p. ej. los usuarios de una sucursal (HAG-141). */
+export function useAllUsers(params: Omit<ListUsersParams, 'page' | 'limit'>) {
+  return useQuery({
+    queryKey: userQueryKeys.allPages(params),
+    queryFn: () => userService.listAll(params),
+  });
+}
+
+/** Total de usuarios de cada organización sin cargar sus listas (HAG-141). */
+export function useUserTotalsByOrganization(organizationIds: readonly string[]) {
+  return useQueries({
+    queries: organizationIds.map((organizationId) => {
+      const params: ListUsersParams = { organizationId, limit: 1 };
+      return {
+        queryKey: userQueryKeys.list(params),
+        queryFn: () => userService.listPaginated(params),
+      };
+    }),
   });
 }
 
@@ -42,8 +74,11 @@ export function useReplaceMembershipRoles() {
         userQueryKeys.membershipRoles(variables.organizationId, variables.userId),
         result,
       );
-      // La lista de usuarios muestra los nombres de los roles de cada membresía.
-      await queryClient.invalidateQueries({ queryKey: userQueryKeys.list() });
+      // Las listas y el detalle muestran los nombres de los roles de cada membresía.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: userQueryKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: userQueryKeys.detail(variables.userId) }),
+      ]);
     },
   });
 }
@@ -62,8 +97,8 @@ export function useChangeMembershipStatus() {
   return useMutation({
     mutationFn: userService.changeMembershipStatus,
     onSuccess: async () => {
-      // El estado y las membresías se leen de la lista de usuarios; las organizaciones
-      // muestran a sus miembros a partir de ella.
+      // El estado y las membresías se leen del detalle y de las listas de usuarios, también
+      // las de miembros de organizaciones y sucursales.
       await queryClient.invalidateQueries({ queryKey: userQueryKeys.all });
     },
   });

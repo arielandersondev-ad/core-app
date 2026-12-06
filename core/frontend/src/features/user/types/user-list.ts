@@ -30,4 +30,8 @@ export type ListUsersParams = {
   search?: string;
   status?: string;
   organizationId?: string;
+  /** Solo usuarios asignados a esta sucursal (HAG-141). */
+  branchId?: string;
+  /** `name` (por defecto) o `recent`: los últimos registrados primero (HAG-141). */
+  sort?: 'name' | 'recent';
 };

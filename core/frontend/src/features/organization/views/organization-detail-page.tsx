@@ -4,9 +4,11 @@ import { useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Badge, Avatar, Separator, Icons } from '@/shared/components/ui';
 import { useOrganizations, useBranches } from '../hooks/use-organizations';
-import { useUsers } from '@/features/user/hooks/use-users';
+import { useUserPage } from '@/features/user/hooks/use-users';
 import { CreateUserDialog } from '@/features/user/components/create-user-dialog';
 import { formatDate, planLabels } from '@/shared/utils/format';
+
+const VISIBLE_USERS = 5;
 
 function InfoRow({ label, value }: { label: string; value?: string | null }) {
   return (
@@ -24,7 +26,9 @@ export default function OrganizationDetail() {
 
   const { data: orgs = [], isLoading: loadingOrgs } = useOrganizations();
   const { data: rawBranches = [], isLoading: loadingBranches } = useBranches(orgId);
-  const { data: rawUsers = [] } = useUsers();
+  // Solo se muestran 5 miembros; el total es el del filtro en el backend (HAG-141).
+  const { data: usersPage } = useUserPage({ organizationId: orgId, limit: VISIBLE_USERS });
+  const orgUsersTotal = usersPage?.total ?? 0;
   const [isCreateUserOpen, setIsCreateUserOpen] = useState(false);
 
   const org = useMemo(() => orgs.find((o) => o.id === orgId), [orgs, orgId]);
@@ -42,15 +46,14 @@ export default function OrganizationDetail() {
   }, [rawBranches]);
 
   const orgUsers = useMemo(() => {
-    return rawUsers
-      .filter((u) => u.memberships?.some((m) => m.organizationId === orgId))
+    return (usersPage?.items ?? [])
       .map((u) => ({
         id: u.id,
         name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
         email: u.email,
         status: u.status.toLowerCase() === 'active' ? 'active' : 'inactive',
       }));
-  }, [rawUsers, orgId]);
+  }, [usersPage]);
 
   const activeBranches = useMemo(
     () => branches.filter((b) => b.status === 'active'),
@@ -115,7 +118,7 @@ export default function OrganizationDetail() {
       <div className="grid grid-cols-3 gap-3 md:gap-4">
         {[
           { label: 'Sucursales', value: branches.length },
-          { label: 'Usuarios', value: orgUsers.length },
+          { label: 'Usuarios', value: orgUsersTotal },
           { label: 'Sucursales activas', value: activeBranches.length },
         ].map((stat) => (
           <div
@@ -235,7 +238,7 @@ export default function OrganizationDetail() {
           <div>
             <div className="flex items-center justify-between mb-2">
               <p className="text-[10px] font-mono uppercase tracking-widest text-muted">
-                Usuarios ({orgUsers.length})
+                Usuarios ({orgUsersTotal})
               </p>
               <button
                 onClick={() => setIsCreateUserOpen(true)}
@@ -245,7 +248,7 @@ export default function OrganizationDetail() {
               </button>
             </div>
             <div className="bg-surface border border-border rounded-md overflow-hidden">
-              {orgUsers.slice(0, 5).map((user, i) => (
+              {orgUsers.map((user, i) => (
                 <div key={user.id}>
                   <button
                     onClick={() => router.push(`/users/${user.id}`)}
@@ -262,15 +265,15 @@ export default function OrganizationDetail() {
                       {user.status === 'active' ? 'Activo' : 'Inac.'}
                     </Badge>
                   </button>
-                  {i < Math.min(orgUsers.length, 5) - 1 && <Separator />}
+                  {i < orgUsers.length - 1 && <Separator />}
                 </div>
               ))}
-              {orgUsers.length > 5 && (
+              {orgUsersTotal > orgUsers.length && (
                 <>
                   <Separator />
                   <div className="px-4 py-3 text-center">
                     <p className="text-xs text-muted-foreground font-mono">
-                      +{orgUsers.length - 5} más
+                      +{orgUsersTotal - orgUsers.length} más
                     </p>
                   </div>
                 </>
