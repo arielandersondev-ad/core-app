@@ -7,10 +7,12 @@ import {
   assertKeepsRoleManager,
   isRoleValidForOrganization,
   resolveFinalRoleIds,
+  retiredRoleReason,
   roleManagerPermissionFor,
   type RoleRow,
 } from '../application/membership-role-rules.js';
 import type {
+  MembershipRetiredRole,
   MembershipRoleItem,
   MembershipRoles,
   ReplaceMembershipRolesInput,
@@ -73,6 +75,8 @@ export class PrismaMembershipRoleRepository extends MembershipRoleRepository {
       });
 
       const removed = currentRoleIds.filter((roleId) => !finalRoleIds.includes(roleId));
+      const retired = retiredRoles(currentRoleIds, currentRoles, organizationId)
+        .map((role) => ({ roleId: role.id, reason: role.reason }));
       const added = finalRoleIds.filter((roleId) => !currentRoleIds.includes(roleId));
 
       if (removed.length === 0 && added.length === 0) {
@@ -113,6 +117,8 @@ export class PrismaMembershipRoleRepository extends MembershipRoleRepository {
           after: finalRoleIds,
           added,
           removed,
+          // Subconjunto de `removed`: vínculos a roles que ya no eran válidos (HAG-117).
+          retired,
         },
       });
 
@@ -219,7 +225,28 @@ async function describe(
     .map((role) => toItem(toRoleRow(role), scope))
     .sort(byName);
 
-  return { organizationId, userId, membershipId, roles, assignableRoles };
+  return {
+    organizationId,
+    userId,
+    membershipId,
+    roles,
+    assignableRoles,
+    retiredRoles: retiredRoles(roleIds, assigned, organizationId),
+  };
+}
+
+function retiredRoles(
+  roleIds: readonly string[],
+  roles: ReadonlyMap<string, FullRoleRow | null>,
+  organizationId: string,
+): MembershipRetiredRole[] {
+  const retired: MembershipRetiredRole[] = [];
+  for (const id of roleIds) {
+    const role = roles.get(id) ?? null;
+    const reason = retiredRoleReason(role, organizationId);
+    if (reason) retired.push({ id, code: role?.code ?? null, name: role?.name ?? null, reason });
+  }
+  return retired.sort((a, b) => a.id.localeCompare(b.id));
 }
 
 /**

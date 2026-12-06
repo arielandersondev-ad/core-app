@@ -9,7 +9,10 @@ import {
   useReplaceMembershipRoles,
   useUsers,
 } from '@/features/user/hooks/use-users';
-import type { MembershipRoleItem } from '@/features/user/types/membership-roles';
+import type {
+  MembershipRetiredRole,
+  MembershipRoleItem,
+} from '@/features/user/types/membership-roles';
 
 const ERROR_MESSAGES: Record<string, string> = {
   LAST_ORGANIZATION_OWNER: 'La organización debe conservar al menos un propietario activo.',
@@ -29,6 +32,12 @@ function errorMessage(error: unknown, fallback: string): string {
   }
   return fallback;
 }
+
+const RETIRED_REASONS: Record<MembershipRetiredRole['reason'], string> = {
+  DELETED: 'rol eliminado',
+  NOT_FOUND: 'el rol ya no existe',
+  OTHER_ORGANIZATION: 'rol de otra organización',
+};
 
 const sameIds = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && [...a].sort().every((id, i) => id === [...b].sort()[i]);
@@ -83,7 +92,10 @@ function MembershipRolesCard({
     );
   }
 
-  const dirty = !sameIds(selected, savedIds);
+  const retired = data.retiredRoles ?? [];
+  // Los vínculos retirados se limpian al guardar, aunque no cambie ningún rol visible.
+  const edited = !sameIds(selected, savedIds);
+  const dirty = edited || retired.length > 0;
 
   const toggle = (roleId: string, on: boolean) => {
     const next = on ? [...new Set([...selected, roleId])] : selected.filter((id) => id !== roleId);
@@ -141,6 +153,21 @@ function MembershipRolesCard({
         </ul>
       )}
 
+      {retired.length > 0 && (
+        <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 flex flex-col gap-1.5">
+          <p className="text-sm text-foreground">
+            Vínculos con roles que ya no son válidos. No dan permisos y se retirarán al guardar:
+          </p>
+          <ul className="flex flex-col gap-0.5">
+            {retired.map((role) => (
+              <li key={role.id} className="text-[11px] font-mono text-muted-foreground">
+                {role.name ?? role.code ?? role.id} · {RETIRED_REASONS[role.reason]}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {mutation.isError && (
         <p role="alert" className="text-sm text-danger">
           {errorMessage(mutation.error, 'No se pudieron guardar los roles. Inténtalo de nuevo.')}
@@ -155,7 +182,7 @@ function MembershipRolesCard({
       )}
 
       <div className="flex justify-end gap-3">
-        {dirty && (
+        {edited && (
           <Button
             variant="outline"
             disabled={mutation.isPending}

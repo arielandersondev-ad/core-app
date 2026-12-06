@@ -24,12 +24,28 @@ export type MembershipRoleItem = {
   assignable: boolean;
 };
 
+/** Motivo por el que un vínculo de la membresía ya no es un rol válido (HAG-117). */
+export type RetiredRoleReason = 'DELETED' | 'NOT_FOUND' | 'OTHER_ORGANIZATION';
+
+/**
+ * Vínculo con un rol que ya no es válido. No concede permisos; se retira al guardar.
+ * `code` y `name` son null si el rol ya no existe.
+ */
+export type MembershipRetiredRole = {
+  id: string;
+  code: string | null;
+  name: string | null;
+  reason: RetiredRoleReason;
+};
+
 export type MembershipRoles = {
   organizationId: string;
   userId: string;
   membershipId: string;
   roles: MembershipRoleItem[];
   assignableRoles: MembershipRoleItem[];
+  /** Vínculos que se retirarán al guardar. Vacío después de guardar. */
+  retiredRoles: MembershipRetiredRole[];
 };
 
 export type ReplaceMembershipRolesInput = {

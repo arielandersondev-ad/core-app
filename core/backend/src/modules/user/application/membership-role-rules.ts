@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException, BadRequestException } from '@nestjs/common';
-import type { RoleAssignmentScope } from '../domain/entities/membership-roles.js';
+import type { RetiredRoleReason, RoleAssignmentScope } from '../domain/entities/membership-roles.js';
 
 /** Permiso del propietario: gestionar los roles de las membresías de su organización. */
 export const ORGANIZATION_ROLE_MANAGER_PERMISSION = 'users:roles:assign:organization';
@@ -36,8 +36,20 @@ export function isRoleValidForOrganization(role: RoleRow | null, organizationId:
 }
 
 /**
+ * Por qué un vínculo existente ya no cuenta como rol de la membresía, o null si sigue siendo
+ * válido. Esos vínculos no dan permisos, se muestran aparte y se retiran al guardar (HAG-117).
+ */
+export function retiredRoleReason(role: RoleRow | null, organizationId: string): RetiredRoleReason | null {
+  if (!role) return 'NOT_FOUND';
+  if (role.deletedAt) return 'DELETED';
+  if (role.organizationId !== null && role.organizationId !== organizationId) return 'OTHER_ORGANIZATION';
+  return null;
+}
+
+/**
  * Calcula el conjunto final de roles. Un propietario no concede ni retira roles globales:
- * los que la membresía ya tenía se conservan aunque no vengan en la petición.
+ * los que la membresía ya tenía se conservan aunque no vengan en la petición. Los vínculos
+ * retirados (rol eliminado, inexistente o de otra organización) nunca se conservan.
  */
 export function resolveFinalRoleIds(input: {
   organizationId: string;
@@ -73,7 +85,10 @@ export function resolveFinalRoleIds(input: {
 
   if (input.scope === 'organization') {
     for (const roleId of input.currentRoleIds) {
-      if (input.currentRoles.get(roleId)?.organizationId === null) final.add(roleId);
+      const role = input.currentRoles.get(roleId) ?? null;
+      if (role?.organizationId === null && isRoleValidForOrganization(role, input.organizationId)) {
+        final.add(roleId);
+      }
     }
   }
 

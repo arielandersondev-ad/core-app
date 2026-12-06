@@ -237,3 +237,63 @@ test('guard: sin permiso no entra, y el permiso de propietario no abre la organi
     (error) => error.getStatus() === 403,
   );
 });
+
+// HAG-117: los vínculos con roles que ya no son válidos se muestran aparte y se retiran al guardar.
+const DELETED_ROLE = '00000000-0000-4000-8000-0000000000e6';
+const DELETED_GLOBAL = '00000000-0000-4000-8000-0000000000e7';
+const MISSING_ROLE = '00000000-0000-4000-8000-0000000000e8';
+
+function harnessWithRetiredLinks() {
+  const env = harness();
+  const { orm } = env;
+  orm.core.Role.rows.push(
+    { ...role(DELETED_ROLE, CLINIC, 'OLD'), deletedAt: new Date('2026-01-01') },
+    { ...role(DELETED_GLOBAL, null, 'OLD_SUPPORT'), deletedAt: new Date('2026-01-01') },
+  );
+  for (const [id, roleId] of [['link-deleted', DELETED_ROLE], ['link-deleted-global', DELETED_GLOBAL], ['link-missing', MISSING_ROLE], ['link-foreign', FOREIGN_ROLE]]) {
+    orm.core.OrganizationMembershipRole.rows.push({ id, membershipId: DENTIST_MEMBERSHIP, roleId, deletedAt: null });
+  }
+  return env;
+}
+
+test('la consulta lista aparte los vínculos retirados, con su motivo', async () => {
+  const { repository } = harnessWithRetiredLinks();
+  const result = await repository.findMembershipRoles(CLINIC, DENTIST_USER, 'organization');
+  assert.deepEqual(result.roles.map((r) => r.id), [DENTIST_ROLE]);
+  assert.deepEqual(
+    result.retiredRoles.map(({ id, reason }) => [id, reason]),
+    [
+      [FOREIGN_ROLE, 'OTHER_ORGANIZATION'],
+      [DELETED_ROLE, 'DELETED'],
+      [DELETED_GLOBAL, 'DELETED'],
+      [MISSING_ROLE, 'NOT_FOUND'],
+    ].sort((a, b) => a[0].localeCompare(b[0])),
+  );
+  assert.equal(result.retiredRoles.find((r) => r.id === MISSING_ROLE).name, null);
+  assert.equal(result.retiredRoles.find((r) => r.id === DELETED_ROLE).name, 'OLD');
+});
+
+test('guardar retira los vínculos inválidos, también los globales borrados con el propietario, y los audita', async () => {
+  for (const actor of [owner, core]) {
+    const { orm, useCase, activeRoles } = harnessWithRetiredLinks();
+    // Mismo rol visible que ya tenía: el único cambio es la limpieza.
+    const result = await useCase.execute({ organizationId: CLINIC, userId: DENTIST_USER, roleIds: [DENTIST_ROLE], actor });
+    assert.equal(result.changed, true, actor.scope);
+    assert.deepEqual(activeRoles(DENTIST_MEMBERSHIP), [DENTIST_ROLE]);
+    assert.deepEqual(result.retiredRoles, []);
+    const [audit] = orm.core.AuditLog.rows;
+    assert.deepEqual(audit.metadata.removed, [DELETED_ROLE, DELETED_GLOBAL, MISSING_ROLE, FOREIGN_ROLE].sort());
+    assert.deepEqual(
+      audit.metadata.retired.map((r) => r.roleId),
+      [DELETED_ROLE, DELETED_GLOBAL, MISSING_ROLE, FOREIGN_ROLE].sort(),
+    );
+  }
+});
+
+test('un rol eliminado no se puede volver a pedir', async () => {
+  const { useCase } = harnessWithRetiredLinks();
+  await assert.rejects(
+    useCase.execute({ organizationId: CLINIC, userId: DENTIST_USER, roleIds: [DENTIST_ROLE, DELETED_ROLE], actor: core }),
+    (error) => error.getStatus() === 400 && error.getResponse().code === 'INVALID_ROLE',
+  );
+});
