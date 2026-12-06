@@ -15,7 +15,10 @@ export function ChangePasswordForm() {
   const [isPending, startTransition] = useTransition();
 
   const update = (field: keyof typeof values) => (event: FormEvent<HTMLInputElement>) => {
-    setValues((previous) => ({ ...previous, [field]: event.currentTarget.value }));
+    // Leer el valor antes: React anula currentTarget al terminar el evento y el updater
+    // de setValues corre después.
+    const { value } = event.currentTarget;
+    setValues((previous) => ({ ...previous, [field]: value }));
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {

@@ -215,3 +215,8 @@ test("Mi perfil está en la navegación para cualquier usuario, sin plan ni perm
   const { moduleForPath } = createSourceLoader()("src/shared/plan/plan-access.ts");
   assert.equal(moduleForPath("/my-profile"), null);
 });
+
+test("el formulario lee el valor del input antes del updater de estado (currentTarget se anula)", () => {
+  const source = fs.readFileSync(path.resolve(root, "src/features/my-profile/components/change-password-form.tsx"), "utf8");
+  assert.doesNotMatch(source, /setValues\(\(previous\)[^;]*currentTarget/);
+});
