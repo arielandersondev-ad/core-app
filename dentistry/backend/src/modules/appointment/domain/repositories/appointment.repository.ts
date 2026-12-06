@@ -33,6 +33,11 @@ export interface AppointmentReferences {
 }
 
 export abstract class AppointmentRepository {
+  /**
+   * Inserta la cita. Si tiene profesional, comprueba en la misma transacción
+   * y con su agenda bloqueada que no se solape con otra cita no cancelada;
+   * si se solapa lanza el 409 `APPOINTMENT_PRACTITIONER_OVERLAP`.
+   */
   abstract create(appointment: Appointment): Promise<Appointment>;
   abstract findById(
     id: string,
@@ -41,6 +46,7 @@ export abstract class AppointmentRepository {
   abstract findByFilters(
     filters: FindAppointmentsFilters,
   ): Promise<Appointment[]>;
+  /** Consulta de solapamiento sin bloqueo (informativa). */
   abstract hasOverlap(params: CheckOverlapParams): Promise<boolean>;
   abstract referencesBelongToOrganization(
     params: AppointmentReferences,

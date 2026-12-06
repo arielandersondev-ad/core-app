@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SignJWT } from 'jose';
+import { collection, withTransactions } from './support/in-memory-orm.mjs';
 
 // HAG-93: directorio de profesionales en memoria (membershipId -> sucursales).
 function practitionerDirectory(entries) {
@@ -91,6 +92,7 @@ function createInMemoryDatabase() {
     orm: {
       dentistry: {
         Patient: {
+          where: (filter) => collection(db.patients).where(filter),
           first: async (filter) => {
             for (const p of db.patients.values()) {
               if (filter.id && p.id !== filter.id) continue;
@@ -124,27 +126,7 @@ function createInMemoryDatabase() {
             }
             return null;
           },
-          where: (filter) => ({
-            all: async () => {
-              const res = [];
-              for (const p of db.persons.values()) {
-                if (filter.organizationId && p.organizationId !== filter.organizationId) continue;
-                if (p.deletedAt !== null) continue;
-                res.push(p);
-              }
-              return res;
-            },
-            update: async (data) => {
-              for (const [id, p] of db.persons.entries()) {
-                if (filter.id && p.id !== filter.id) continue;
-                if (filter.organizationId && p.organizationId !== filter.organizationId) continue;
-                const updated = { ...p, ...data, updatedAt: new Date() };
-                db.persons.set(id, updated);
-                return updated;
-              }
-              return null;
-            },
-          }),
+          where: (filter) => collection(db.persons).where(filter),
           create: async (data) => {
             const row = {
               id: randomUUID(),
@@ -170,57 +152,15 @@ function createInMemoryDatabase() {
             return null;
           },
         },
-        Appointment: {
-          first: async (filter) => {
-            for (const a of db.appointments.values()) {
-              if (filter.id && a.id !== filter.id) continue;
-              if (filter.organizationId && a.organizationId !== filter.organizationId) continue;
-              return a;
-            }
-            return null;
-          },
-          where: (filter) => ({
-            all: async () => {
-              const res = [];
-              for (const a of db.appointments.values()) {
-                if (filter.organizationId && a.organizationId !== filter.organizationId) continue;
-                if (filter.practitionerMembershipId && a.practitionerMembershipId !== filter.practitionerMembershipId) continue;
-                if (filter.personId && a.personId !== filter.personId) continue;
-                res.push(a);
-              }
-              return res;
-            },
-            update: async (data) => {
-              let updatedCount = 0;
-              for (const [id, a] of db.appointments.entries()) {
-                if (filter.id && a.id !== filter.id) continue;
-                if (filter.organizationId && a.organizationId !== filter.organizationId) continue;
-                if (filter.personId && a.personId !== filter.personId) continue;
-                if (filter.rowVersion && a.rowVersion !== filter.rowVersion) continue;
-                const updated = { ...a, ...data, updatedAt: new Date() };
-                db.appointments.set(id, updated);
-                updatedCount++;
-                if (filter.id) return updated;
-              }
-              return updatedCount > 0 ? {} : null;
-            },
-          }),
-          create: async (data) => {
-            const row = {
-              id: randomUUID(),
-              ...data,
-              rowVersion: 1,
-              canceledAt: null,
-              canceledByMembershipId: null,
-              cancellationReason: null,
-              updatedByMembershipId: null,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            };
-            db.appointments.set(row.id, row);
-            return row;
-          },
-        },
+        // Citas: consultas con filtros, orden y tope como el ORM (doble en memoria).
+        Appointment: collection(db.appointments, () => ({
+          rowVersion: 1,
+          personId: null,
+          canceledAt: null,
+          canceledByMembershipId: null,
+          cancellationReason: null,
+          updatedByMembershipId: null,
+        })),
         // HAG-95: las citas ya no leen ni escriben servicios.
         AppointmentService: {
           where: () => { throw new Error('no debe consultar AppointmentService'); },
@@ -228,8 +168,9 @@ function createInMemoryDatabase() {
         },
       },
     },
-    transaction: async (fn) => fn(prismaMock),
   };
+  // Transacciones con bloqueos consultivos simulados (pg_advisory_xact_lock).
+  withTransactions(prismaMock);
 
   return { db, prisma: prismaMock };
 }

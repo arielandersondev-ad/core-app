@@ -1,7 +1,6 @@
 import {
   Injectable,
   BadRequestException,
-  ConflictException,
   ForbiddenException,
 } from '@nestjs/common';
 import { Appointment } from '../../domain/entities/appointment.entity.js';
@@ -83,23 +82,6 @@ export class CreateAppointmentUseCase {
       }
     }
 
-    // Comprobar que no exista solapamiento de horario para el profesional si se especificó uno
-    if (command.practitionerMembershipId) {
-      const hasOverlap = await this.appointmentRepository.hasOverlap({
-        organizationId: command.organizationId,
-        branchId: command.branchId,
-        practitionerMembershipId: command.practitionerMembershipId,
-        scheduledStartAt: command.scheduledStartAt,
-        scheduledEndAt: command.scheduledEndAt,
-      });
-
-      if (hasOverlap) {
-        throw new ConflictException(
-          'El profesional ya cuenta con una cita programada en ese rango de horario.',
-        );
-      }
-    }
-
     const appointment = new Appointment({
       organizationId: command.organizationId,
       branchId: command.branchId,
@@ -115,6 +97,8 @@ export class CreateAppointmentUseCase {
       status: 'SCHEDULED',
     });
 
+    // El repositorio comprueba el solapamiento del profesional e inserta en la
+    // misma transacción, con su agenda bloqueada (409 si ya está ocupada).
     return this.appointmentRepository.create(appointment);
   }
 }

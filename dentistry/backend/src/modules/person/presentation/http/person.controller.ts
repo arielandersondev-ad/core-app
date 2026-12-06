@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  ParseIntPipe,
   ParseUUIDPipe,
   Post,
   Query,
@@ -58,17 +59,23 @@ export class PersonController {
     return PersonResponseDto.fromDomain(person);
   }
 
+  /**
+   * Búsqueda de personas: array de como mucho `limit` filas (50 por defecto,
+   * 100 como máximo; ver `clampPersonLimit`), las más recientes primero.
+   */
   @Get()
   @RequirePermission('dentistry:appointments:read')
   async list(
     @CurrentPrincipal() principal: DentistryPrincipal,
     @Query('search') search?: string,
     @Query('onlyUnconverted') onlyUnconverted?: string,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
   ): Promise<PersonResponseDto[]> {
     const persons = await this.listPersonsUseCase.execute({
       organizationId: principal.organizationId,
-      search,
+      search: typeof search === 'string' ? search : undefined,
       onlyUnconverted: onlyUnconverted === 'true',
+      limit,
     });
     return persons.map(PersonResponseDto.fromDomain);
   }

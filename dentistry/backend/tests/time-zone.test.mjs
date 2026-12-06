@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { collection } from './support/in-memory-orm.mjs';
 import {
   civilDateIn,
   endOfDayIn,
@@ -63,7 +64,9 @@ function fakePrisma({ organizationZone = LA_PAZ, branches = {}, appointments = [
         },
       },
       dentistry: {
-        Appointment: { where: () => ({ all: async () => appointments }) },
+        Appointment: collection(appointments),
+        Patient: collection([]),
+        Person: collection([]),
       },
     },
   };

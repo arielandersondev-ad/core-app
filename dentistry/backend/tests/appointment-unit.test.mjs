@@ -5,6 +5,8 @@ import { Appointment } from '../dist/modules/appointment/domain/entities/appoint
 import { CreateAppointmentUseCase } from '../dist/modules/appointment/application/use-case/create-appointment.use-case.js';
 import { CreateAppointmentDto } from '../dist/modules/appointment/presentation/dto/create-appointment.dto.js';
 import { PrismaAppointmentRepository } from '../dist/modules/appointment/infrastructure/prisma-appointment.repository.js';
+import { AppointmentErrors } from '../dist/modules/appointment/application/appointment.errors.js';
+import { collection } from './support/in-memory-orm.mjs';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
@@ -360,10 +362,11 @@ test('CreateAppointmentUseCase: rechaza referencias ajenas o inactivas (paciente
 });
 
 test('CreateAppointmentUseCase: rechaza por solapamiento de horario (409 Conflict)', async () => {
+  // El solapamiento se comprueba de forma atómica al insertar: el repositorio lo rechaza.
   const mockRepo = {
     referencesBelongToOrganization: async () => true,
-    hasOverlap: async () => true, // Solapamiento detectado
-    create: async (a) => a,
+    hasOverlap: async () => { throw new Error('la comprobación previa no atómica ya no se usa'); },
+    create: async () => { throw AppointmentErrors.practitionerOverlap(); },
   };
   const useCase = new CreateAppointmentUseCase(mockRepo, practitionerDirectory({ [actor]: [branchId] }));
 
@@ -378,9 +381,11 @@ test('CreateAppointmentUseCase: rechaza por solapamiento de horario (409 Conflic
       scheduledEndAt: new Date('2026-11-01T09:30:00Z'),
       createdByMembershipId: actor,
     }),
-    {
-      status: 409,
-      message: 'El profesional ya cuenta con una cita programada en ese rango de horario.',
+    (error) => {
+      assert.equal(error.status, 409);
+      assert.equal(error.code, 'APPOINTMENT_PRACTITIONER_OVERLAP');
+      assert.equal(error.message, 'El profesional ya cuenta con una cita programada en ese rango de horario.');
+      return true;
     },
   );
 });
@@ -699,62 +704,24 @@ test('PrismaAppointmentRepository: findByFilters y findById enriquecen citas con
     },
   ];
 
+  const fail = (name) => () => { throw new Error(`no debe consultar ${name}`); };
+  // Pacientes y personas de la organización: el repositorio solo debe pedir los presentes.
+  const patients = [
+    { id: patientId, organizationId, firstName: 'Ana', lastName: 'Gomez', phone: '+591 71122334' },
+    { id: randomUUID(), organizationId, firstName: 'Sin', lastName: 'Cita', phone: null },
+  ];
+  const persons = [
+    { id: personId, organizationId, firstName: 'Beto', lastName: 'Perez', phone: '+591 75566778' },
+  ];
   const fakePrisma = {
     orm: {
       dentistry: {
-        Appointment: {
-          where: () => ({ all: async () => fakeRows }),
-          first: async ({ id }) => fakeRows.find((r) => r.id === id) || null,
-        },
+        Appointment: collection(fakeRows),
         // HAG-95: el repositorio ya no lee servicios; si lo intentara, el test falla.
-        AppointmentService: { where: () => { throw new Error('no debe consultar AppointmentService'); } },
-        Patient: {
-          where: () => ({
-            all: async () => [
-              {
-                id: patientId,
-                organizationId,
-                firstName: 'Ana',
-                lastName: 'Gomez',
-                phone: '+591 71122334',
-              },
-            ],
-          }),
-          first: async ({ id }) =>
-            id === patientId
-              ? {
-                  id: patientId,
-                  organizationId,
-                  firstName: 'Ana',
-                  lastName: 'Gomez',
-                  phone: '+591 71122334',
-                }
-              : null,
-        },
-        Person: {
-          where: () => ({
-            all: async () => [
-              {
-                id: personId,
-                organizationId,
-                firstName: 'Beto',
-                lastName: 'Perez',
-                phone: '+591 75566778',
-              },
-            ],
-          }),
-          first: async ({ id }) =>
-            id === personId
-              ? {
-                  id: personId,
-                  organizationId,
-                  firstName: 'Beto',
-                  lastName: 'Perez',
-                  phone: '+591 75566778',
-                }
-              : null,
-        },
-        DentalService: { where: () => { throw new Error('no debe consultar DentalService'); } },
+        AppointmentService: { where: fail('AppointmentService') },
+        Patient: collection(patients),
+        Person: collection(persons),
+        DentalService: { where: fail('DentalService') },
       },
     },
   };
@@ -797,4 +764,21 @@ test('PrismaAppointmentRepository: findByFilters y findById enriquecen citas con
   assert.equal(single2.personName, 'Beto Perez');
   assert.equal(single2.personPhone, '+591 75566778');
   assert.equal(single2.serviceName, undefined);
+});
+
+test('ListAppointmentsUseCase: un rango explícito no puede superar 92 días', async () => {
+  const { ListAppointmentsUseCase } = await import(
+    '../dist/modules/appointment/application/use-case/list-appointments.use-case.js'
+  );
+  let calls = 0;
+  const useCase = new ListAppointmentsUseCase({ findByFilters: async () => { calls++; return []; } });
+  const base = { organizationId, authorizedBranchIds: [branchId] };
+  // Semana y mes de la agenda: permitidos.
+  await useCase.execute({ ...base, startDate: new Date('2026-11-01T04:00:00Z'), endDate: new Date('2026-11-08T03:59:59.999Z') });
+  await useCase.execute({ ...base, startDate: new Date('2026-11-01T00:00:00Z'), endDate: new Date('2027-02-01T00:00:00Z') });
+  await assert.rejects(
+    useCase.execute({ ...base, startDate: new Date('2026-01-01T00:00:00Z'), endDate: new Date('2026-12-31T00:00:00Z') }),
+    (error) => error.getStatus() === 400 && error.getResponse().code === 'APPOINTMENT_RANGE_TOO_LARGE',
+  );
+  assert.equal(calls, 2);
 });

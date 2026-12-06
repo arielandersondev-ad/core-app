@@ -1,8 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { or } from '@prisma/orm-postgres/orm-client';
 import { PrismaService } from '../../../common/infrastructure/prisma.service.js';
 import { Person } from '../domain/entities/person.entity.js';
 import {
+  clampPersonLimit,
   ListPersonsFilter,
+  MAX_PERSON_SEARCH_LENGTH,
   PersonRepository,
 } from '../domain/repositories/person.repository.js';
 import { toPersonEntity } from './person.mapper.js';
@@ -68,29 +71,40 @@ export class PrismaPersonRepository extends PersonRepository {
     return toPersonEntity(row);
   }
 
+  /** Filtros, búsqueda y tope en SQL; las más recientes primero. */
   async list(filter: ListPersonsFilter): Promise<Person[]> {
     try {
-      const rows = await this.prisma.orm.dentistry.Person.where({
+      let query = this.prisma.orm.dentistry.Person.where({
         organizationId: filter.organizationId,
         deletedAt: null,
-      }).all();
-
-      return rows
-        .filter((row: any) => {
-          if (filter.onlyUnconverted && row.convertedToPatientId !== null) {
-            return false;
-          }
-          if (filter.search?.trim()) {
-            const s = filter.search.trim().toLowerCase();
-            const fullName = `${row.firstName} ${row.lastName ?? ''}`.trim().toLowerCase();
-            const phone = row.phone || '';
-            if (!fullName.includes(s) && !phone.includes(s)) {
-              return false;
-            }
-          }
-          return true;
-        })
-        .map(toPersonEntity);
+      });
+      if (filter.onlyUnconverted) {
+        query = query.where({ convertedToPatientId: null });
+      }
+      const terms = (filter.search ?? '')
+        .trim()
+        .slice(0, MAX_PERSON_SEARCH_LENGTH)
+        .split(/\s+/)
+        .filter(Boolean);
+      for (const term of terms) {
+        // Escapa comodines SQL para que cada palabra sea una subcadena literal.
+        const pattern = '%' + term.replace(/[\\%_]/g, '\\$&') + '%';
+        query = query.where((person) =>
+          or(
+            person.firstName.ilike(pattern),
+            person.lastName.ilike(pattern),
+            person.phone.ilike(pattern),
+          ),
+        );
+      }
+      const rows = await query
+        .orderBy([
+          (person) => person.createdAt.desc(),
+          (person) => person.id.desc(),
+        ])
+        .take(clampPersonLimit(filter.limit))
+        .all();
+      return rows.map(toPersonEntity);
     } catch (e: any) {
       if (
         e?.cause?.code === '42P01' ||
