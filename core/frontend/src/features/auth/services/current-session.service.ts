@@ -24,10 +24,19 @@ export const getCurrentSession = cache(async (): Promise<CurrentSession | null> 
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!response.ok) return null;
-    const data = (await response.json()) as { user?: { id?: unknown }; permissions?: unknown };
+    const data = (await response.json()) as {
+      user?: { id?: unknown; email?: unknown; firstName?: unknown; lastName?: unknown };
+      context?: { organizationId?: unknown };
+      permissions?: unknown;
+    };
     if (typeof data?.user?.id !== 'string' || !Array.isArray(data.permissions)) return null;
+    const text = (value: unknown) => (typeof value === 'string' ? value : '');
     return {
       userId: data.user.id,
+      email: text(data.user.email),
+      firstName: text(data.user.firstName),
+      lastName: text(data.user.lastName),
+      organizationId: typeof data.context?.organizationId === 'string' ? data.context.organizationId : null,
       permissions: data.permissions.filter((code): code is string => typeof code === 'string'),
     };
   } catch {
