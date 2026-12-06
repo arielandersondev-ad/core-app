@@ -1,6 +1,7 @@
-import { Body, Controller, Headers, HttpCode, HttpStatus, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, Post, UseGuards } from '@nestjs/common';
 import { CreateBranchUseCase } from '../../application/use-case/create-branch.use-case.js';
 import { ChangeBranchStatusUseCase } from '../../application/use-case/change-branch-status.use-case.js';
+import { GetBranchSummaryUseCase } from '../../application/use-case/get-branch-summary.use-case.js';
 import { CreateBranchRequestDto } from '../dto/create-branch-request.dto.js';
 import { BranchIdParamsDto, BranchStatusChangeDto } from '../dto/branch-status.dto.js';
 import type { BranchStatusAction } from '../../domain/entities/branch-status.js';
@@ -18,7 +19,18 @@ export class BranchController {
   constructor(
     private readonly createBranchUseCase: CreateBranchUseCase,
     private readonly changeBranchStatusUseCase: ChangeBranchStatusUseCase,
+    private readonly getBranchSummaryUseCase: GetBranchSummaryUseCase,
   ) {}
+
+  /**
+   * Totales de sucursales (`total`, `active`) de organizaciones no eliminadas para el panel
+   * (HAG-143). Mismo permiso que el listado de sucursales de una organización.
+   */
+  @Get('summary')
+  @RequireCoreAccess('organizations:read')
+  getSummary() {
+    return this.getBranchSummaryUseCase.execute();
+  }
 
   /**
    * Crea una sucursal en una organización existente (HAG-128). Errores con `code`:

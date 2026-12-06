@@ -60,6 +60,20 @@ const proxyRules: readonly ProxyRule[] = [
     backendPath: () => '/organizations',
   },
   {
+    // Una organización (HAG-143). Sin parámetros de consulta.
+    methods: ['GET'],
+    pattern: new RegExp(`^organizations/(${UUID_SEGMENT})$`),
+    backendPath: (match) => `/organizations/${match[1]}`,
+    forwardQuery: false,
+  },
+  {
+    // Totales de sucursales para el panel (HAG-143). Sin parámetros de consulta.
+    methods: ['GET'],
+    pattern: /^branches\/summary$/,
+    backendPath: () => '/branches/summary',
+    forwardQuery: false,
+  },
+  {
     methods: ['GET'],
     pattern: new RegExp(`^organizations/(${UUID_SEGMENT})/branches$`),
     backendPath: (match) => `/organizations/${match[1]}/branches`,

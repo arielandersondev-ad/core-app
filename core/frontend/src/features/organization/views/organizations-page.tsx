@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { isAxiosError } from 'axios';
 import {
   EmptyState,
@@ -14,14 +15,19 @@ import {
   PullToRefresh,
   ResponsiveModal,
   ModalFooter,
-  Input,
   Select,
   Button,
 } from "@/shared/components/ui";
 import { OrganizationMobileCard } from "../components/organization-mobile-card";
 import { OrganizationTable } from "../components/organization-table";
 import { CreateOrganizationButton } from "../components/create-organization-button";
-import { useOrganizations } from '../hooks/use-organizations';
+import { useOrganizationPage, useOrganizations } from '../hooks/use-organizations';
+import { COUNTRY_OPTIONS } from '../data/location-options';
+import type { ListOrganizationsParams } from '../types/organization-list';
+
+const PAGE_SIZE = 20;
+
+type StatusFilter = "all" | "active" | "inactive";
 
 function SearchIcon() {
   return (
@@ -41,43 +47,64 @@ function SearchIcon() {
 }
 
 export function OrganizationsPage() {
-  const query = useOrganizations();
-  const organizations = useMemo(() => query.data ?? [], [query.data]);
+  const router = useRouter();
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const [country, setCountry] = useState("all");
+  const [page, setPage] = useState(1);
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const [isCreateOrgOpen, setIsCreateOrgOpen] = useState(false);
+  const [isCreateBranchOpen, setIsCreateBranchOpen] = useState(false);
+  const [branchOrganizationId, setBranchOrganizationId] = useState("");
+  const [branchError, setBranchError] = useState("");
+
+  // Búsqueda, estado y país se filtran en el backend y el listado se pagina (HAG-143).
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const baseFilters: ListOrganizationsParams = {
+    search: debouncedSearch.trim() || undefined,
+    country: country === "all" ? undefined : country,
+  };
+  const query = useOrganizationPage({
+    ...baseFilters,
+    status: status === "all" ? undefined : status.toUpperCase(),
+    page,
+    limit: PAGE_SIZE,
+  });
+  // Contadores de las pestañas con los mismos filtros de búsqueda y país.
+  const allCountQuery = useOrganizationPage({ ...baseFilters, limit: 1 });
+  const activeCountQuery = useOrganizationPage({ ...baseFilters, status: "ACTIVE", limit: 1 });
+  const inactiveCountQuery = useOrganizationPage({ ...baseFilters, status: "INACTIVE", limit: 1 });
+  // Selector del alta de sucursal: necesita todas las organizaciones.
+  const allOrganizations = useOrganizations();
+
+  const organizations = useMemo(() => query.data?.items ?? [], [query.data]);
+  const filteredTotal = query.data?.total ?? 0;
+  const totalCount = allCountQuery.data?.total ?? 0;
+  const activeCount = activeCountQuery.data?.total ?? 0;
+  const inactiveCount = inactiveCountQuery.data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(filteredTotal / PAGE_SIZE));
   const error = query.isError
     ? (isAxiosError(query.error) && typeof query.error.response?.data?.message === 'string'
       ? query.error.response.data.message
       : 'No se pudo cargar el listado de organizaciones.')
     : null;
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<"all" | "active" | "inactive">("all");
-  const [country, setCountry] = useState("all");
-  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
-  const [isCreateOrgOpen, setIsCreateOrgOpen] = useState(false);
-  const [isCreateBranchOpen, setIsCreateBranchOpen] = useState(false);
-  const [branchForm, setBranchForm] = useState({
-    organizationId: "",
-    name: "",
-    code: "",
-    city: "",
-    address: "",
-    phone: "",
-    email: "",
-  });
-  const [branchErrors, setBranchErrors] = useState<Record<string, string>>({});
 
-  const activeCount = useMemo(
-    () => organizations.filter((organization) => organization.status.toUpperCase() === "ACTIVE").length,
-    [organizations]
-  );
-  const inactiveCount = organizations.length - activeCount;
-
-  const countries = useMemo(() => {
-    const set = new Set<string>();
-    organizations.forEach((org) => {
-      if (org.country) set.add(org.country);
-    });
-    return Array.from(set).sort();
-  }, [organizations]);
+  const changeStatus = (value: StatusFilter) => {
+    setStatus(value);
+    setPage(1);
+  };
+  const changeCountry = (value: string) => {
+    setCountry(value);
+    setPage(1);
+  };
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
@@ -87,23 +114,9 @@ export function OrganizationsPage() {
   }, [status, country]);
 
   const handleClearFilters = () => {
-    setStatus("all");
-    setCountry("all");
+    changeStatus("all");
+    changeCountry("all");
   };
-
-  const normalizedSearch = search.trim().toLocaleLowerCase("es");
-  const filteredOrganizations = organizations.filter((organization) => {
-    const matchesStatus = status === "all" || organization.status.toLowerCase() === status;
-    const matchesCountry = country === "all" || organization.country.toLowerCase() === country.toLowerCase();
-    const matchesSearch =
-      normalizedSearch.length === 0 ||
-      organization.name.toLocaleLowerCase("es").includes(normalizedSearch) ||
-      (organization.legalName ?? '').toLocaleLowerCase("es").includes(normalizedSearch) ||
-      organization.country.toLocaleLowerCase("es").includes(normalizedSearch) ||
-      (organization.taxId ?? '').toLocaleLowerCase("es").includes(normalizedSearch);
-
-    return matchesStatus && matchesCountry && matchesSearch;
-  });
 
   // Compact metrics for mobile strip (< 1024px)
   const compactMetrics: CompactStatItem[] = useMemo(
@@ -111,7 +124,7 @@ export function OrganizationsPage() {
       {
         id: "total",
         label: "Total",
-        value: organizations.length,
+        value: totalCount,
         icon: Icons.building,
       },
       {
@@ -129,7 +142,7 @@ export function OrganizationsPage() {
         icon: Icons.shield,
       },
     ],
-    [organizations.length, activeCount, inactiveCount]
+    [totalCount, activeCount, inactiveCount]
   );
 
   return (
@@ -170,14 +183,14 @@ export function OrganizationsPage() {
       <div className="mt-6 hidden lg:grid grid-cols-3 gap-3.5">
         <StatCard
           label="Total Organizaciones"
-          value={organizations.length}
+          value={totalCount}
           sublabel="En plataforma central"
           icon={Icons.building}
         />
         <StatCard
           label="Organizaciones Activas"
           value={activeCount}
-          sublabel="Operativas con suscripción"
+          sublabel="Con estado activo"
           variant="success"
           icon={Icons.check}
         />
@@ -268,7 +281,7 @@ export function OrganizationsPage() {
         <button
           type="button"
           aria-pressed={status === "all"}
-          onClick={() => setStatus("all")}
+          onClick={() => changeStatus("all")}
           className={[
             "relative flex min-h-12 flex-1 items-center justify-center gap-2",
             "px-2 text-sm font-medium lg:flex-none lg:px-4",
@@ -279,14 +292,14 @@ export function OrganizationsPage() {
         >
           Todas
           <span className="rounded-full bg-primary-subtle px-2 py-0.5 text-xs">
-            {organizations.length}
+            {totalCount}
           </span>
         </button>
 
         <button
           type="button"
           aria-pressed={status === "active"}
-          onClick={() => setStatus("active")}
+          onClick={() => changeStatus("active")}
           className={[
             "relative flex min-h-12 flex-1 items-center justify-center gap-2 px-2 text-sm lg:flex-none lg:px-4",
             status === "active"
@@ -301,7 +314,7 @@ export function OrganizationsPage() {
         <button
           type="button"
           aria-pressed={status === "inactive"}
-          onClick={() => setStatus("inactive")}
+          onClick={() => changeStatus("inactive")}
           className={[
             "relative flex min-h-12 flex-1 items-center justify-center gap-2 px-2 text-sm lg:flex-none lg:px-4",
             status === "inactive"
@@ -327,27 +340,25 @@ export function OrganizationsPage() {
           <Select
             label="Estado de organización"
             value={status}
-            onChange={(e) => setStatus(e.target.value as "all" | "active" | "inactive")}
+            onChange={(e) => changeStatus(e.target.value as StatusFilter)}
           >
-            <option value="all">Todas ({organizations.length})</option>
+            <option value="all">Todas ({totalCount})</option>
             <option value="active">Activas ({activeCount})</option>
             <option value="inactive">Inactivas ({inactiveCount})</option>
           </Select>
 
-          {countries.length > 0 && (
-            <Select
-              label="País"
-              value={country}
-              onChange={(e) => setCountry(e.target.value)}
-            >
-              <option value="all">Todos los países</option>
-              {countries.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </Select>
-          )}
+          <Select
+            label="País"
+            value={country}
+            onChange={(e) => changeCountry(e.target.value)}
+          >
+            <option value="all">Todos los países</option>
+            {COUNTRY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
         </div>
       </MobileFilterSheet>
 
@@ -357,7 +368,7 @@ export function OrganizationsPage() {
           await query.refetch();
         }}
       >
-        {!query.isPending && !error && filteredOrganizations.length === 0 ? (
+        {!query.isPending && !error && organizations.length === 0 ? (
           <div className="flex-1 min-h-64 flex rounded-xl border border-dashed border-border bg-surface my-6">
             <EmptyState
               message="No se encontraron organizaciones"
@@ -372,7 +383,7 @@ export function OrganizationsPage() {
           <>
             {/* VISTA MÓVIL (< 768px / md:hidden): Tarjetas verticales */}
             <div className="mt-4 grid gap-3 md:hidden">
-              {filteredOrganizations.map((organization) => (
+              {organizations.map((organization) => (
                 <OrganizationMobileCard
                   key={organization.id}
                   organization={organization}
@@ -382,9 +393,36 @@ export function OrganizationsPage() {
 
             {/* VISTA DESKTOP (>= 768px / hidden md:block): Tabla tradicional */}
             <OrganizationTable
-              organizations={filteredOrganizations}
-              total={organizations.length}
+              organizations={organizations}
+              total={filteredTotal}
             />
+
+            {totalPages > 1 && (
+              <nav
+                aria-label="Paginación de organizaciones"
+                className="mt-4 flex items-center justify-between gap-3 text-sm"
+              >
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={page <= 1 || query.isFetching}
+                  onClick={() => setPage((current) => Math.max(1, current - 1))}
+                >
+                  Anterior
+                </Button>
+                <span className="font-mono text-xs text-muted">
+                  Página {page} de {totalPages}
+                </span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={page >= totalPages || query.isFetching}
+                  onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                >
+                  Siguiente
+                </Button>
+              </nav>
+            )}
           </>
         )}
       </PullToRefresh>
@@ -406,22 +444,22 @@ export function OrganizationsPage() {
             icon: Icons.branch,
             variant: "default",
             onClick: () => {
-              setBranchForm((prev) => ({
-                ...prev,
-                organizationId: prev.organizationId || organizations[0]?.id || "",
-              }));
-              setBranchErrors({});
+              setBranchError("");
               setIsCreateBranchOpen(true);
             },
           },
         ]}
       />
 
+      {/*
+        Antes este formulario validaba y se cerraba sin crear nada. El alta real (HAG-128)
+        vive en la página de la organización: aquí solo se elige a cuál pertenece.
+      */}
       <ResponsiveModal
         open={isCreateBranchOpen}
         onClose={() => setIsCreateBranchOpen(false)}
         title="Nueva Sucursal"
-        description="Registra una nueva sucursal asociada a una organización."
+        description="Elige la organización; el alta continúa en su formulario."
         footer={
           <ModalFooter>
             <Button
@@ -435,25 +473,15 @@ export function OrganizationsPage() {
               type="button"
               variant="primary"
               onClick={() => {
-                const errs: Record<string, string> = {};
-                if (!branchForm.organizationId) {
-                  errs.organizationId = "Selecciona una organización";
-                }
-                if (!branchForm.name.trim()) {
-                  errs.name = "El nombre de la sucursal es requerido";
-                }
-                if (!branchForm.city.trim()) {
-                  errs.city = "La ciudad es requerida";
-                }
-                if (Object.keys(errs).length > 0) {
-                  setBranchErrors(errs);
+                if (!branchOrganizationId) {
+                  setBranchError("Selecciona una organización");
                   return;
                 }
                 setIsCreateBranchOpen(false);
-                void query.refetch();
+                router.push(`/organizations/${branchOrganizationId}/branches/create`);
               }}
             >
-              Crear sucursal
+              Continuar
             </Button>
           </ModalFooter>
         }
@@ -461,84 +489,29 @@ export function OrganizationsPage() {
         <div className="flex flex-col gap-4 py-2">
           <Select
             label="Organización *"
-            value={branchForm.organizationId}
+            value={branchOrganizationId}
+            disabled={allOrganizations.isPending || allOrganizations.isError}
             onChange={(e) => {
-              setBranchForm((prev) => ({ ...prev, organizationId: e.target.value }));
-              setBranchErrors((prev) => ({ ...prev, organizationId: "" }));
+              setBranchOrganizationId(e.target.value);
+              setBranchError("");
             }}
-            error={branchErrors.organizationId}
+            error={branchError}
           >
-            <option value="">Selecciona una organización</option>
-            {organizations.map((org) => (
-              <option key={org.id} value={org.id}>
-                {org.name}
-              </option>
-            ))}
+            <option value="">
+              {allOrganizations.isPending
+                ? "Cargando organizaciones…"
+                : allOrganizations.isError
+                  ? "No se pudieron cargar"
+                  : "Selecciona una organización"}
+            </option>
+            {(allOrganizations.data ?? [])
+              .filter((org) => org.status.toUpperCase() === "ACTIVE")
+              .map((org) => (
+                <option key={org.id} value={org.id}>
+                  {org.name}
+                </option>
+              ))}
           </Select>
-
-          <Input
-            label="Nombre de la sucursal *"
-            placeholder="Ej. Sucursal Central"
-            value={branchForm.name}
-            onChange={(e) => {
-              setBranchForm((prev) => ({ ...prev, name: e.target.value }));
-              setBranchErrors((prev) => ({ ...prev, name: "" }));
-            }}
-            error={branchErrors.name}
-          />
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              label="Código"
-              placeholder="Ej. SUC-01"
-              value={branchForm.code}
-              onChange={(e) =>
-                setBranchForm((prev) => ({ ...prev, code: e.target.value }))
-              }
-            />
-
-            <Input
-              label="Ciudad *"
-              placeholder="Ej. La Paz"
-              value={branchForm.city}
-              onChange={(e) => {
-                setBranchForm((prev) => ({ ...prev, city: e.target.value }));
-                setBranchErrors((prev) => ({ ...prev, city: "" }));
-              }}
-              error={branchErrors.city}
-            />
-          </div>
-
-          <Input
-            label="Dirección"
-            placeholder="Av. Principal #123"
-            value={branchForm.address}
-            onChange={(e) =>
-              setBranchForm((prev) => ({ ...prev, address: e.target.value }))
-            }
-          />
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              label="Teléfono"
-              type="tel"
-              placeholder="+591 70000000"
-              value={branchForm.phone}
-              onChange={(e) =>
-                setBranchForm((prev) => ({ ...prev, phone: e.target.value }))
-              }
-            />
-
-            <Input
-              label="Correo electrónico"
-              type="email"
-              placeholder="sucursal@organizacion.com"
-              value={branchForm.email}
-              onChange={(e) =>
-                setBranchForm((prev) => ({ ...prev, email: e.target.value }))
-              }
-            />
-          </div>
         </div>
       </ResponsiveModal>
     </section>

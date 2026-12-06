@@ -12,13 +12,10 @@ import {
   SectionHeader,
 } from '@/shared/components/ui';
 import { useUser } from '@/features/user/hooks/use-users';
-import { useOrganizations } from '@/features/organization/hooks/use-organizations';
 import { UserAccessSummary } from '@/features/user/components/user-access-summary';
 import { MembershipStatusPanel } from '@/features/user/components/membership-status-panel';
 import {
-  roleLabels,
   formatDate,
-  timeAgo,
 } from '@/shared/utils/format';
 
 type Tab = 'info' | 'permisos';
@@ -64,7 +61,6 @@ export default function UserDetail({ canResetPassword, canManageMemberships, cur
   const userId = params.id;
 
   const { data: rawUser, isLoading: loadingUsers, isError, refetch } = useUser(userId);
-  const { data: rawOrgs = [] } = useOrganizations();
 
   const user = useMemo(() => {
     if (!rawUser) return null;
@@ -73,19 +69,15 @@ export default function UserDetail({ canResetPassword, canManageMemberships, cur
       id: rawUser.id,
       name: `${rawUser.firstName || ''} ${rawUser.lastName || ''}`.trim() || rawUser.email,
       email: rawUser.email,
-      role: (primaryMembership?.roleNames?.[0] || 'operator').toLowerCase(),
-      orgId: primaryMembership?.organizationId,
-      branchName: primaryMembership?.branchNames?.[0] || 'Sin asignar',
+      // Roles, organización y sucursales salen de su primera membresía vigente; el resto se
+      // ve en «Membresías».
+      roles: primaryMembership?.roleNames.join(', ') || 'Sin roles',
+      organizationName: primaryMembership?.organizationName ?? 'Sin organización',
+      branchNames: primaryMembership?.branchNames.join(', ') || 'Sin sucursales',
       status: rawUser.status.toLowerCase() === 'active' ? 'active' : 'inactive',
-      lastLogin: rawUser.createdAt,
       createdAt: rawUser.createdAt,
     };
   }, [rawUser]);
-
-  const org = useMemo(() => {
-    if (!user?.orgId) return null;
-    return rawOrgs.find((o) => o.id === user.orgId);
-  }, [rawOrgs, user]);
 
   const [tab, setTab] = useState<Tab>('info');
 
@@ -129,12 +121,11 @@ export default function UserDetail({ canResetPassword, canManageMemberships, cur
               {user.name}
             </h2>
             <Badge variant={statusVariant}>{statusLabel}</Badge>
-            <Badge variant="role">{roleLabels[user.role] || user.role}</Badge>
+            <Badge variant="role">{user.roles}</Badge>
           </div>
           <p className="text-sm font-mono text-muted">{user.email}</p>
           <p className="text-[11px] font-mono text-muted mt-1">
-            {org?.name || 'Organización'}
-            {user.branchName ? ` · ${user.branchName}` : ''} · Registrado {formatDate(user.createdAt)}
+            {user.organizationName} · {user.branchNames} · Registrado {formatDate(user.createdAt)}
           </p>
         </div>
       </div>
@@ -169,11 +160,12 @@ export default function UserDetail({ canResetPassword, canManageMemberships, cur
             <Card className="p-0 overflow-hidden">
               <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border">
                 {[
-                  { label: 'Organización', value: org?.name ?? '—' },
-                  { label: 'Sucursal', value: user.branchName },
-                  { label: 'Rol', value: roleLabels[user.role] || user.role },
-                  { label: 'Estado', value: user.status },
-                  { label: 'Último acceso', value: timeAgo(user.lastLogin) },
+                  { label: 'Organización', value: user.organizationName },
+                  { label: 'Sucursales', value: user.branchNames },
+                  { label: 'Roles', value: user.roles },
+                  { label: 'Estado', value: user.status === 'active' ? 'Activa' : 'Inactiva' },
+                  // No hay registro del último acceso: se muestra el correo en su lugar.
+                  { label: 'Correo', value: user.email },
                   { label: 'Fecha de registro', value: formatDate(user.createdAt) },
                 ].map((item, i) => (
                   <div

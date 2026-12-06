@@ -9,6 +9,8 @@ import { ReqCreateOrganizationSetupDto } from '../dto/organization-setup.dto.js'
 import { JwtAuthGuard } from '../../../auth/presentation/http/guards/jwt-auth.guard.js';
 import { CoreAccessGuard } from '../../../auth/presentation/http/guards/core-access.guard.js';
 import { RequireCoreAccess } from '../../../auth/presentation/http/decorators/require-core-access.decorator.js';
+import { GetOrganizationUseCase } from '../../application/use-case/get-organization.use-case.js';
+import { OrganizationIdParamsDto } from '../dto/organization-params.dto.js';
 
 @Controller('organizations')
 @UseGuards(JwtAuthGuard, CoreAccessGuard)
@@ -18,6 +20,7 @@ export class OrganizationController {
     private readonly createOrganizationSetupUseCase: CreateOrganizationSetupUseCase,
     private readonly listOrganizationsUseCase: ListOrganizationsUseCase,
     private readonly listBranchesByOrganizationUseCase: ListBranchesByOrganizationUseCase,
+    private readonly getOrganizationUseCase: GetOrganizationUseCase,
   ) {}
 
   @Post('setup')
@@ -40,6 +43,13 @@ export class OrganizationController {
 		@Query() query: ListOrganizationsQueryDto
 	) {
 		return await this.listOrganizationsUseCase.execute(query);
+	}
+
+	/** Una organización (HAG-143). 404 `ORGANIZATION_NOT_FOUND`. */
+	@Get(':organizationId')
+	@RequireCoreAccess('organizations:read')
+	getOrganization(@Param() params: OrganizationIdParamsDto) {
+		return this.getOrganizationUseCase.execute(params.organizationId);
 	}
 
 	@Get(':organizationId/branches')

@@ -30,6 +30,19 @@ export function useAllUsers(params: Omit<ListUsersParams, 'page' | 'limit'>) {
   });
 }
 
+/** Total de usuarios asignados a cada sucursal de una organización (HAG-143). */
+export function useUserTotalsByBranch(organizationId: string, branchIds: readonly string[]) {
+  return useQueries({
+    queries: branchIds.map((branchId) => {
+      const params: ListUsersParams = { organizationId, branchId, limit: 1 };
+      return {
+        queryKey: userQueryKeys.list(params),
+        queryFn: () => userService.listPaginated(params),
+      };
+    }),
+  });
+}
+
 /** Total de usuarios de cada organización sin cargar sus listas (HAG-141). */
 export function useUserTotalsByOrganization(organizationIds: readonly string[]) {
   return useQueries({

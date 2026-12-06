@@ -7,7 +7,14 @@ export type BranchCreationActor = {
   membershipId: string;
 };
 
+/** Sucursales no eliminadas de organizaciones no eliminadas. */
+export type BranchSummary = {
+  total: number;
+  active: number;
+};
+
 export abstract class BranchRepository {
+  abstract summarize(): Promise<BranchSummary>;
   abstract listByOrganization(organizationId: string): Promise<Branch[]>;
   /**
    * Crea la sucursal en una organización existente y activa, respetando el cupo del plan

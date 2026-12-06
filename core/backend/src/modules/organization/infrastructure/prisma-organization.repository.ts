@@ -75,6 +75,10 @@ export class PrismaOrganizationRepository extends OrganizationRepository {
       q = q.where({ status: query.status.toUpperCase() });
     }
 
+    if (query?.country) {
+      q = q.where({ country: query.country.toUpperCase() });
+    }
+
     const search = query?.search?.trim();
     if (search) {
       const pattern = '%' + search.replace(/[\\%_]/g, '\\$&') + '%';

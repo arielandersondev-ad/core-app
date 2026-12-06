@@ -21,6 +21,7 @@ import { userService } from '@/features/user/services/user.service';
 import type { UserListItem } from '@/features/user/types/user-list';
 import { useOrganizations } from '@/features/organization/hooks/use-organizations';
 import { CreateUserDialog } from '@/features/user/components/create-user-dialog';
+import { useUserPage } from '@/features/user/hooks/use-users';
 import { UserMobileCard } from '@/features/user/components/user-mobile-card';
 
 const PAGE_SIZE = 15;
@@ -90,9 +91,13 @@ export default function UserList() {
     setRole('all');
   }, []);
 
-  // Overall catalog KPI counts
-  const [activeCount, setActiveCount] = useState(0);
-  const [suspendedCount, setSuspendedCount] = useState(0);
+  // Totales de todo el catálogo, no de la página cargada (HAG-143). Toda cuenta que no está
+  // activa cuenta como bloqueada o inactiva.
+  const allUsersQuery = useUserPage({ limit: 1 });
+  const activeUsersQuery = useUserPage({ status: 'ACTIVE', limit: 1 });
+  const catalogTotal = allUsersQuery.data?.total ?? 0;
+  const activeCount = activeUsersQuery.data?.total ?? 0;
+  const suspendedCount = Math.max(0, catalogTotal - activeCount);
 
   // Debounce search input (250ms)
   useEffect(() => {
@@ -130,15 +135,6 @@ export default function UserList() {
         setTotal(res.total);
         setHasMore(res.hasMore);
         setPage(res.page);
-
-        // Update overall stats baseline on first/reset load
-        if (reset) {
-          // If allItems were fetched or we compute from items
-          const actives = res.items.filter((u) => u.status === 'ACTIVE').length;
-          const suspended = res.items.filter((u) => u.status === 'SUSPENDED' || u.status === 'INACTIVE').length;
-          setActiveCount(actives);
-          setSuspendedCount(suspended);
-        }
       } catch (err: unknown) {
         const errorObj = err as { response?: { data?: { message?: string } } };
         console.error('Error loading users:', err);
@@ -176,7 +172,7 @@ export default function UserList() {
       {
         id: 'total',
         label: 'Total',
-        value: total,
+        value: catalogTotal,
         icon: Icons.users,
       },
       {
@@ -194,7 +190,7 @@ export default function UserList() {
         icon: Icons.shield,
       },
     ],
-    [total, activeCount, suspendedCount]
+    [catalogTotal, activeCount, suspendedCount]
   );
 
   return (
@@ -203,7 +199,7 @@ export default function UserList() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold text-foreground">Usuarios</h1>
-          <p className="text-sm text-muted">{total} usuarios registrados</p>
+          <p className="text-sm text-muted">{catalogTotal} usuarios registrados</p>
         </div>
 
         <button
@@ -229,7 +225,7 @@ export default function UserList() {
       <div className="hidden lg:grid grid-cols-3 gap-3.5">
         <StatCard
           label="Total Usuarios"
-          value={total}
+          value={catalogTotal}
           sublabel="En plataforma central"
           icon={Icons.users}
         />

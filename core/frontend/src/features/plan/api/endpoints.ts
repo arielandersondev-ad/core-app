@@ -13,4 +13,6 @@ export const planQueryKeys = {
   all: ['plans'] as const,
   list: () => [...planQueryKeys.all, 'list'] as const,
   assignments: () => [...planQueryKeys.all, 'assignments'] as const,
+  organizationAssignments: (organizationId: string) =>
+    [...planQueryKeys.assignments(), organizationId] as const,
 };

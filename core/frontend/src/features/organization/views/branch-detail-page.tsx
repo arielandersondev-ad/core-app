@@ -12,7 +12,7 @@ import {
   type BadgeVariant,
 } from '@/shared/components/ui';
 import { Modal } from '@/shared/components/ui/Modal';
-import { useOrganizations, useBranches, useChangeBranchStatus } from '../hooks/use-organizations';
+import { useOrganization, useBranches, useChangeBranchStatus } from '../hooks/use-organizations';
 import { useAllUsers } from '@/features/user/hooks/use-users';
 import { CreateUserDialog } from '@/features/user/components/create-user-dialog';
 import { formatDate } from '@/shared/utils/format';
@@ -107,7 +107,7 @@ export default function BranchDetail({ canChangeStatus }: BranchDetailProps) {
   const orgId = params.id;
   const branchId = params.branchId;
 
-  const { data: orgs = [], isLoading: loadingOrgs } = useOrganizations();
+  const { data: org, isLoading: loadingOrgs } = useOrganization(orgId);
   const { data: rawBranches = [], isLoading: loadingBranches } = useBranches(orgId);
   // Todas las páginas de los asignados a la sucursal: la lista se muestra completa (HAG-141).
   const { data: rawUsers = [] } = useAllUsers({ organizationId: orgId, branchId });
@@ -117,7 +117,6 @@ export default function BranchDetail({ canChangeStatus }: BranchDetailProps) {
   const [reason, setReason] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
 
-  const org = useMemo(() => orgs.find((o) => o.id === orgId), [orgs, orgId]);
   const branch = useMemo(() => rawBranches.find((b) => b.id === branchId) ?? null, [rawBranches, branchId]);
 
   const users = useMemo(() => {

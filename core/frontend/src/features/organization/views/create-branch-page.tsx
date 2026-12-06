@@ -1,11 +1,10 @@
 'use client';
 
-import { useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Input, Select, Button, Card, SectionHeader } from '@/shared/components/ui';
-import { useCreateBranch, useOrganizations } from '../hooks/use-organizations';
+import { useCreateBranch, useOrganization } from '../hooks/use-organizations';
 import {
   createBranchSchema,
   toCreateBranchPayload,
@@ -38,8 +37,7 @@ const EMPTY_VALUES: CreateBranchFormValues = {
 export default function CreateBranch() {
   const params = useParams<{ id: string }>();
   const orgId = params.id;
-  const { data: orgs = [], isLoading: loadingOrgs } = useOrganizations();
-  const org = useMemo(() => orgs.find((o) => o.id === orgId), [orgs, orgId]);
+  const { data: org, isLoading: loadingOrgs } = useOrganization(orgId);
 
   if (loadingOrgs) {
     return (

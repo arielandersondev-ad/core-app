@@ -3,7 +3,11 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CreateOrganizationDialog } from '@/features/organization/components/create-organization-dialog';
-import { useBranchesByOrganizations, useOrganizations } from '@/features/organization/hooks/use-organizations';
+import {
+  useBranchesByOrganizations,
+  useBranchSummary,
+  useOrganizationPage,
+} from '@/features/organization/hooks/use-organizations';
 import { CreateUserDialog } from '@/features/user/components/create-user-dialog';
 import { useUserPage, useUserTotalsByOrganization } from '@/features/user/hooks/use-users';
 import { StatCard, Card, Avatar, Badge, Icons, Separator } from '@/shared/components/ui';
@@ -22,53 +26,46 @@ export default function Dashboard() {
   const router = useRouter();
   const [isCreateUserOpen, setIsCreateUserOpen] = useState(false);
   const [isCreateOrganizationOpen, setIsCreateOrganizationOpen] = useState(false);
-  const organizationsQuery = useOrganizations();
-  // Totales y recientes salen de consultas filtradas, no de la primera página (HAG-141).
+  // Totales y listas cortas salen de consultas filtradas, no de la primera página
+  // (HAG-141 usuarios, HAG-143 organizaciones y sucursales).
+  const activeOrganizationsQuery = useOrganizationPage({ status: 'ACTIVE', limit: 4 });
+  const branchSummaryQuery = useBranchSummary();
   const activeUsersQuery = useUserPage({ status: 'ACTIVE', limit: 1 });
   const recentUsersQuery = useUserPage({ sort: 'recent', limit: 4 });
-  const organizations = organizationsQuery.data ?? [];
-  const organizationIds = organizations.map((organization) => organization.id);
-  const branchQueries = useBranchesByOrganizations(organizationIds);
+  const visibleOrganizations = activeOrganizationsQuery.data?.items ?? [];
+  const visibleOrganizationIds = visibleOrganizations.map((organization) => organization.id);
+  const branchQueries = useBranchesByOrganizations(visibleOrganizationIds);
+  const userTotalQueries = useUserTotalsByOrganization(visibleOrganizationIds);
   const branchCountByOrganization = new Map(
-    organizationIds.map((organizationId, index) => [
+    visibleOrganizationIds.map((organizationId, index) => [
       organizationId,
       branchQueries[index]?.data?.length ?? 0,
     ]),
   );
-  const activeOrganizations = organizations.filter(
-    (organization) => organization.status.toUpperCase() === 'ACTIVE',
-  );
-  const visibleOrganizations = activeOrganizations.slice(0, 4);
-  const userTotalQueries = useUserTotalsByOrganization(
-    visibleOrganizations.map((organization) => organization.id),
-  );
   const userCountByOrganization = new Map(
-    visibleOrganizations.map((organization, index) => [
-      organization.id,
+    visibleOrganizationIds.map((organizationId, index) => [
+      organizationId,
       userTotalQueries[index]?.data?.total ?? 0,
     ]),
   );
 
   const recentUsers = recentUsersQuery.data?.items ?? [];
-  const activeBranches = branchQueries.reduce(
-    (total, query) => total + (query.data?.filter((branch) => branch.status.toUpperCase() === 'ACTIVE').length ?? 0),
-    0,
-  );
+  const activeOrganizationsTotal = activeOrganizationsQuery.data?.total ?? 0;
+  const activeBranches = branchSummaryQuery.data?.active ?? 0;
   const activeUsers = activeUsersQuery.data?.total ?? 0;
-  const userQueries = [activeUsersQuery, recentUsersQuery, ...userTotalQueries];
-  const isPending =
-    organizationsQuery.isPending ||
-    userQueries.some((query) => query.isPending) ||
-    branchQueries.some((query) => query.isPending);
-  const hasError =
-    organizationsQuery.isError ||
-    userQueries.some((query) => query.isError) ||
-    branchQueries.some((query) => query.isError);
+  const queries = [
+    activeOrganizationsQuery,
+    branchSummaryQuery,
+    activeUsersQuery,
+    recentUsersQuery,
+    ...userTotalQueries,
+    ...branchQueries,
+  ];
+  const isPending = queries.some((query) => query.isPending);
+  const hasError = queries.some((query) => query.isError);
 
   function retryQueries() {
-    void organizationsQuery.refetch();
-    userQueries.forEach((query) => void query.refetch());
-    branchQueries.forEach((query) => void query.refetch());
+    queries.forEach((query) => void query.refetch());
   }
 
   return (
@@ -89,7 +86,7 @@ export default function Dashboard() {
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3">
         <StatCard label="Usuarios" value={activeUsers} icon={Icons.users} />
-        <StatCard label="Clientes" value={activeOrganizations.length} icon={Icons.building} />
+        <StatCard label="Clientes" value={activeOrganizationsTotal} icon={Icons.building} />
         <StatCard label="Sucursales" value={activeBranches} icon={Icons.branch} />
       </div>
 
@@ -154,7 +151,7 @@ export default function Dashboard() {
               <div key={user.id}>
                 <button
                   type="button"
-                  onClick={() => router.push('/users')}
+                  onClick={() => router.push(`/users/${user.id}`)}
                   className="w-full flex items-center gap-3 px-4 py-3 active:bg-muted text-left"
                 >
                   <Avatar name={name} size="sm" />
@@ -186,7 +183,7 @@ export default function Dashboard() {
           Clientes activos
         </p>
         <div className="flex flex-col gap-2">
-          {!isPending && activeOrganizations.length === 0 && (
+          {!isPending && visibleOrganizations.length === 0 && (
             <p className="rounded-md border border-border bg-surface p-6 text-center text-sm text-muted">
               No hay organizaciones activas.
             </p>
@@ -196,7 +193,7 @@ export default function Dashboard() {
               <button
                 key={org.id}
                 type="button"
-                onClick={() => router.push('/organizations')}
+                onClick={() => router.push(`/organizations/${org.id}`)}
                 className="flex items-center gap-3 p-3 bg-card border border-border rounded-(--radius) active:opacity-70 text-left"
               >
                 <div className="w-9 h-9 rounded-sm bg-secondary flex items-center justify-center font-display font-bold text-sm text-foreground">

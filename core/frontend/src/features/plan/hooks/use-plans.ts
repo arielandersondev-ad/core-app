@@ -13,6 +13,15 @@ export function usePlanAssignments() {
   return useQuery({ queryKey: planQueryKeys.assignments(), queryFn: planService.listAssignments });
 }
 
+/** Asignaciones de planes de una organización (HAG-143). */
+export function useOrganizationPlanAssignments(organizationId: string) {
+  return useQuery({
+    queryKey: planQueryKeys.organizationAssignments(organizationId),
+    queryFn: () => planService.listOrganizationAssignments(organizationId),
+    enabled: Boolean(organizationId),
+  });
+}
+
 function useInvalidatePlans() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: planQueryKeys.all });

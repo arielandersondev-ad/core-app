@@ -1,8 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
 import { Avatar, Badge, Card } from '@/shared/components/ui';
-import { useOrganizations } from '@/features/organization/hooks/use-organizations';
+import { useOrganization } from '@/features/organization/hooks/use-organizations';
 import { useMembershipRoles } from '@/features/user/hooks/use-users';
 
 export type SettingsProfile = {
@@ -17,16 +16,13 @@ export type SettingsProfile = {
 
 /** Usuario real de la sesión: nombre, correo, organización y roles si se pueden leer. */
 export function ProfileCard({ profile }: { profile: SettingsProfile | null }) {
-  const organizations = useOrganizations();
+  const organization = useOrganization(profile?.organizationId ?? '');
   const roles = useMembershipRoles(
     profile?.canReadRoles && profile.organizationId ? profile.organizationId : '',
     profile?.canReadRoles ? profile.userId : '',
   );
 
-  const organizationName = useMemo(
-    () => organizations.data?.find((item) => item.id === profile?.organizationId)?.name ?? null,
-    [organizations.data, profile?.organizationId],
-  );
+  const organizationName = organization.data?.name ?? null;
 
   if (!profile) {
     return (

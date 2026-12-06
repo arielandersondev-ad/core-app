@@ -1,6 +1,12 @@
 import { api } from '@/infrastructure/http/api';
 import { ORGANIZATION_ENDPOINTS } from '../api/endpoints';
-import type { OrganizationListItem } from '../types/organization-list';
+import { isAxiosError } from 'axios';
+import type {
+  BranchSummary,
+  ListOrganizationsParams,
+  OrganizationListItem,
+  PaginatedOrganizationsResponse,
+} from '../types/organization-list';
 import type { OrganizationSetupPayload } from '../types/organization-setup';
 import type {
   Branch,
@@ -9,17 +15,53 @@ import type {
   CreateBranchPayload,
 } from '../types/branch';
 
+/** Tamaño máximo de página que acepta GET /organizations. */
+const MAX_PAGE_SIZE = 100;
+
 export const organizationService = {
-  async list(): Promise<OrganizationListItem[]> {
-    const { data } = await api.get<OrganizationListItem[] | { items?: OrganizationListItem[] }>(
-      ORGANIZATION_ENDPOINTS.collection,
-    );
+  /** Una página filtrada; `total` es el total real del filtro (HAG-143). */
+  async listPaginated(params: ListOrganizationsParams = {}): Promise<PaginatedOrganizationsResponse> {
+    const { page = 1, limit = 15, search, status, country } = params;
+    const { data } = await api.get<PaginatedOrganizationsResponse>(ORGANIZATION_ENDPOINTS.collection, {
+      params: {
+        page,
+        limit,
+        search: search?.trim() || undefined,
+        status: status || undefined,
+        country: country || undefined,
+      },
+    });
+    return data;
+  },
 
-    if (Array.isArray(data)) {
-      return data;
+  /**
+   * Todas las organizaciones, para los selectores (HAG-143). El backend limita cada página a
+   * MAX_PAGE_SIZE (100).
+   */
+  async listAll(): Promise<OrganizationListItem[]> {
+    const items: OrganizationListItem[] = [];
+    for (let page = 1; ; page += 1) {
+      const res = await organizationService.listPaginated({ page, limit: MAX_PAGE_SIZE });
+      items.push(...res.items);
+      if (!res.hasMore || res.items.length === 0) return items;
     }
+  },
 
-    return Array.isArray(data?.items) ? data.items : [];
+  /** Una organización (HAG-143). null si no existe o está eliminada (404). */
+  async getById(organizationId: string): Promise<OrganizationListItem | null> {
+    try {
+      const { data } = await api.get<OrganizationListItem>(ORGANIZATION_ENDPOINTS.detail(organizationId));
+      return data;
+    } catch (error) {
+      if (isAxiosError(error) && error.response?.status === 404) return null;
+      throw error;
+    }
+  },
+
+  /** Totales de sucursales para el panel (HAG-143). */
+  async branchSummary(): Promise<BranchSummary> {
+    const { data } = await api.get<BranchSummary>(ORGANIZATION_ENDPOINTS.branchSummary);
+    return data;
   },
 
   async createSetup(data: OrganizationSetupPayload): Promise<void> {
