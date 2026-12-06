@@ -1,5 +1,12 @@
 import UserDetail from '@/features/user/views/user-detail-page';
+import { getCurrentSession } from '@/features/auth/services/current-session.service';
+import { USER_PERMISSIONS } from '@/features/user/api/permissions';
 
-export default function UserDetailPage() {
-  return <UserDetail />;
+export default async function UserDetailPage() {
+  const session = await getCurrentSession();
+  return (
+    <UserDetail
+      canResetPassword={session?.permissions.includes(USER_PERMISSIONS.passwordReset) ?? false}
+    />
+  );
 }

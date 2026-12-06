@@ -1,7 +1,7 @@
 import { api } from '@/infrastructure/http/api';
 import { USER_ENDPOINTS } from '@/features/user/api/endpoints';
 import type { UserListItem, PaginatedUsersResponse, ListUsersParams } from '@/features/user/types/user-list';
-import type { CreateUserItem } from '../types/user';
+import type { CreateUserItem, ResetUserPasswordVariables } from '../types/user';
 import type {
   MembershipRoles,
   ReplaceMembershipRolesResult,
@@ -94,5 +94,10 @@ export const userService = {
       { roleIds },
     );
     return res.data;
+  },
+
+  /** 204 sin cuerpo. El backend revoca todas las sesiones del usuario afectado. */
+  async resetPassword({ userId, newPassword }: ResetUserPasswordVariables): Promise<void> {
+    await api.post(USER_ENDPOINTS.passwordReset(userId), { newPassword });
   },
 };

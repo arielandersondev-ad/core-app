@@ -1,6 +1,25 @@
 # Plan de implementación: cambio seguro de contraseña en Core
 
-> Fecha: 2026-12-05 · Ticket del plan: HAG-97 · Estado: **plan, sin implementar**. Corresponde a la fase F7 de [plan-starter/README.md](plan-starter/README.md).
+> Fecha: 2026-12-05 · Ticket del plan: HAG-97 · Estado: **implementado (2026-12-06) con cambios de alcance** (ver "Estado de la implementación"). Corresponde a la fase F7 de [plan-starter/README.md](plan-starter/README.md).
+
+## Estado de la implementación
+
+Lo implementado difiere del plan original en dónde vive el cambio propio. Las secciones siguientes se conservan como diseño de referencia.
+
+| Ticket | Qué quedó |
+|---|---|
+| HAG-120 | Política única en `core/backend/src/modules/user/domain/password-policy.ts` (+ `application/password-policy.ts`): mínimo 8 caracteres, máximo 72 bytes UTF-8, una mayúscula, un número, sin el correo (completo o parte local de 3+ caracteres) y, en el cambio propio, distinta de la actual. Error `400 { code: 'PASSWORD_POLICY', rules: [...] }` con reglas `MIN_LENGTH`, `MAX_BYTES`, `UPPERCASE`, `DIGIT`, `CONTAINS_EMAIL`, `SAME_AS_CURRENT`. La creación de usuarios la aplica (el `@MaxLength(72)` contaba caracteres). |
+| HAG-121 | **Cambio propio desde Dentistry ("Mi perfil")**, no desde Core: `POST /auth/dentistry/password` sin guard JWT; la sesión se identifica con su `refresh_token` en el cuerpo, como `dentistry/switch-branch`. Cuerpo `{ refresh_token, currentPassword, newPassword, preferredBranchId?, preferredBranchUserId? }`. `200` con el `AuthResult` de una sesión nueva (conserva la última sucursal usada). Errores: `400` DTO o `PASSWORD_POLICY`; `401 INVALID_SESSION` (refresh token mal formado, inexistente, revocado, rotado, vencido, inactivo o anterior a `passwordChangedAt`; no rota ni revoca); `401 INVALID_CURRENT_PASSWORD` (cuenta en el contador del login); `403 VERTICAL_ACCESS_DENIED`; `423 ACCOUNT_LOCKED` (cuenta bloqueada, o este fallo alcanzó el bloqueo: entonces revoca todas las sesiones). Éxito en una transacción: hash, `passwordChangedAt`, desbloqueo, revocación de todas las sesiones, sesión nueva con `createdAt = passwordChangedAt` y auditoría `PASSWORD_CHANGED`. |
+| HAG-122 | **Recuperación = restablecer desde Core.** `POST /users/:userId/password-reset` con `JwtAuthGuard` + `CoreAccessGuard` y `@RequireCoreAccess('users:password:reset')`, cuerpo `{ newPassword }`, `204`. Errores: `400 PASSWORD_POLICY` (sin `SAME_AS_CURRENT`), `403 PASSWORD_RESET_SELF`, `403 PASSWORD_RESET_FORBIDDEN` (afectado de la organización administradora y actor sin `roles:update`), `404 USER_NOT_FOUND`. Revoca todas las sesiones del afectado (la del actor no) y audita `PASSWORD_RESET` con el actor en `userId`/`actorMembershipId` y `metadata.targetUserId`. Frontend: `/users/[id]/change-password` es "Restablecer contraseña" (nueva + confirmación + confirmación explícita de cierre de sesiones), por el BFF (`POST ^users/<uuid>/password-reset$`, sin query). La acción solo se muestra con `users:password:reset` (leído de `GET /auth/me` en el servidor). |
+
+**Datos pendientes (desde Core, nunca por SQL):** crear el permiso `users:password:reset` y asignarlo a los roles administradores de la organización administradora.
+
+**Pendiente:**
+
+- Ventana residual de los access tokens de Dentistry (hasta 30 min, sección 4.8 / HAG-97g): siguen valiendo tras el cambio o el restablecimiento hasta que expiran.
+- Enlace de recuperación por correo ("Olvidé mi contraseña").
+- Cambio de contraseña propio en Core (Ajustes → Seguridad, `POST /auth/password`): hoy Core muestra que no se puede restablecer la propia contraseña desde `/users/[id]`.
+- Limitación de frecuencia (`@nestjs/throttler`, HAG-97f): el bloqueo por intentos cubre la fuerza bruta sobre la contraseña actual.
 
 ## 1. Problema actual
 

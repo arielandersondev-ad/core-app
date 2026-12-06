@@ -15,6 +15,8 @@ type ProxyRule = {
   methods: readonly ProxyMethod[];
   pattern: RegExp;
   backendPath: (match: RegExpExecArray) => string;
+  /** false: la query string no se reenvía al backend. */
+  forwardQuery?: false;
 };
 
 const proxyRules: readonly ProxyRule[] = [
@@ -90,6 +92,13 @@ const proxyRules: readonly ProxyRule[] = [
     pattern: /^users\/create$/,
     backendPath: () => '/users/create',
   },
+  {
+    // Restablecer la contraseña de otra persona (HAG-122). Sin parámetros de consulta.
+    methods: ['POST'],
+    pattern: new RegExp(`^users/(${UUID_SEGMENT})/password-reset$`),
+    backendPath: (match) => `/users/${match[1]}/password-reset`,
+    forwardQuery: false,
+  },
   //ROles
   {
     methods: ['GET'],
@@ -122,7 +131,7 @@ function resolveBackendPath(method: ProxyMethod, path: string) {
   for (const rule of proxyRules) {
     const match = rule.pattern.exec(path);
     if (match && rule.methods.includes(method)) {
-      return rule.backendPath(match);
+      return { path: rule.backendPath(match), forwardQuery: rule.forwardQuery !== false };
     }
   }
 
@@ -215,8 +224,8 @@ export async function proxyToBackend(request: NextRequest, pathSegments: string[
     body = requestBody;
   }
 
-  const backendUrl = new URL(backendPath, env.apiUrl);
-  backendUrl.search = request.nextUrl.search;
+  const backendUrl = new URL(backendPath.path, env.apiUrl);
+  if (backendPath.forwardQuery) backendUrl.search = request.nextUrl.search;
 
   try {
     const response = await fetch(backendUrl, {

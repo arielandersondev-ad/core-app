@@ -8,3 +8,8 @@ export type CreateUserItem = {
 	branchIds: string[];
 	roleIds: string[];  
 }
+
+export type ResetUserPasswordVariables = {
+	userId: string;
+	newPassword: string;
+};

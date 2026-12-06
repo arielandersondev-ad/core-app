@@ -416,6 +416,21 @@ export class PrismaUserRepository extends UserRepository {
     return record;
   }
 
+  async findUserWithOrganizations(
+    userId: string,
+  ): Promise<{ user: User; organizationIds: string[] } | null> {
+    const row = await this.prisma.orm.core.User.first({ id: userId });
+    if (!row || row.deletedAt) return null;
+    const memberships = await this.prisma.orm.core.OrganizationMembership.where({
+      userId: row.id,
+      deletedAt: null,
+    }).all();
+    return {
+      user: toUserEntity(row),
+      organizationIds: [...new Set(memberships.map((membership) => String(membership.organizationId)))],
+    };
+  }
+
   async createUserWithMembership(
     input: CreateUserWithAccess,
   ): Promise<UserWithMembership> {

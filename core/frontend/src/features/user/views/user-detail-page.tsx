@@ -47,7 +47,12 @@ function ActionRow({
   );
 }
 
-export default function UserDetail() {
+type UserDetailProps = {
+  /** La sesión tiene `users:password:reset`: solo decide si se muestra la acción. */
+  canResetPassword: boolean;
+};
+
+export default function UserDetail({ canResetPassword }: UserDetailProps) {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const userId = params.id;
@@ -196,13 +201,17 @@ export default function UserDetail() {
                   description={user.email}
                   onClick={() => router.push(`/users/${userId}/change-email`)}
                 />
-                <Separator />
-                <ActionRow
-                  icon={Icons.lock}
-                  label="Cambiar contraseña"
-                  description="Restablecer credenciales"
-                  onClick={() => router.push(`/users/${userId}/change-password`)}
-                />
+                {canResetPassword && (
+                  <>
+                    <Separator />
+                    <ActionRow
+                      icon={Icons.lock}
+                      label="Restablecer contraseña"
+                      description="Contraseña temporal y cierre de sesiones"
+                      onClick={() => router.push(`/users/${userId}/change-password`)}
+                    />
+                  </>
+                )}
                 <Separator />
                 <ActionRow
                   icon={Icons.shield}
@@ -262,13 +271,17 @@ export default function UserDetail() {
                 description={user.email}
                 onClick={() => router.push(`/users/${userId}/change-email`)}
               />
-              <Separator />
-              <ActionRow
-                icon={Icons.lock}
-                label="Cambiar contraseña"
-                description="Restablecer credenciales"
-                onClick={() => router.push(`/users/${userId}/change-password`)}
-              />
+              {canResetPassword && (
+                <>
+                  <Separator />
+                  <ActionRow
+                    icon={Icons.lock}
+                    label="Restablecer contraseña"
+                    description="Contraseña temporal y cierre de sesiones"
+                    onClick={() => router.push(`/users/${userId}/change-password`)}
+                  />
+                </>
+              )}
             </Card>
 
             <Card className="p-5">

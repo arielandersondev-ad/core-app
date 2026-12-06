@@ -47,3 +47,10 @@ export function useReplaceMembershipRoles() {
     },
   });
 }
+
+/** Restablece la contraseña de otra persona (HAG-122). No cambia ningún dato listado. */
+export function useResetUserPassword() {
+  return useMutation({
+    mutationFn: userService.resetPassword,
+  });
+}

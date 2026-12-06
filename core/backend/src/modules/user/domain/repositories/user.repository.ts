@@ -1,6 +1,7 @@
 import {
   CreateUserWithAccess,
   FailedLoginPolicy,
+  User,
   UserAuthRecord,
   UserWithMembership,
 } from '../entities/user.entity.js';
@@ -28,6 +29,14 @@ export abstract class UserRepository {
     membershipId: string,
     organizationId: string,
   ): Promise<UserAuthRecord | null>;
+
+  /**
+   * Usuario no borrado y las organizaciones de sus membresías no borradas (cualquier estado).
+   * null si no existe o está borrado.
+   */
+  abstract findUserWithOrganizations(
+    userId: string,
+  ): Promise<{ user: User; organizationIds: string[] } | null>;
 
   abstract createUserWithMembership(
     data: CreateUserWithAccess,

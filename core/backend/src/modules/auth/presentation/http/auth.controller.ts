@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Ip, Post, UseGuards } from '@nestjs/common';
-import { LoginUseCase, type LoginClientContext } from '../../application/use-case/login.use-case.js';
+import { LoginUseCase } from '../../application/use-case/login.use-case.js';
 import { RefreshSessionUseCase } from '../../application/use-case/refresh-session.use-case.js';
 import { LogoutUseCase } from '../../application/use-case/logout.use-case.js';
 import { ChangeOwnPasswordUseCase } from '../../application/use-case/change-own-password.use-case.js';
@@ -12,15 +12,7 @@ import { GetCurrentSessionUseCase } from '../../application/use-case/get-current
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { CurrentPrincipal } from './decorators/current-principal.decorator.js';
 import type { AuthenticatedPrincipal } from '../../application/contracts/authenticated-principal.js';
-
-const MAX_USER_AGENT_LENGTH = 512;
-
-function clientContext(ip: string | undefined, userAgent: string | undefined): LoginClientContext {
-  return {
-    ipAddress: ip?.trim() ? ip.trim().slice(0, 64) : null,
-    userAgent: userAgent?.trim() ? userAgent.trim().slice(0, MAX_USER_AGENT_LENGTH) : null,
-  };
-}
+import { clientContext } from './client-context.js';
 
 @Controller('auth')
 export class AuthController {

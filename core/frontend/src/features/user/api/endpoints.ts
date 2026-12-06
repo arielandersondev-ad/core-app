@@ -1,6 +1,7 @@
 export const USER_ENDPOINTS = {
   list: '/users',
   create: '/users/create',
+  passwordReset: (userId: string) => `/users/${userId}/password-reset`,
   membershipRoles: (organizationId: string, userId: string) =>
     `/organizations/${organizationId}/users/${userId}/roles`,
 } as const;

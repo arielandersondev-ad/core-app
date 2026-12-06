@@ -10,6 +10,7 @@ import { PersonalDataFields } from './personal-data-fields';
 import { UserAssignmentFields } from './user-assignment-fields';
 import { createUserDefaultValues, CreateUserFormValues, createUserSchema, toCreateUserItem } from '../../chemas/create-user.schema';
 import { CredentialsFields } from './credential-fields';
+import { passwordPolicyMessage } from '../../chemas/password-policy';
 
 type CreateUserFormProps = {
   onCancel: () => void;
@@ -111,6 +112,14 @@ export function CreateUserForm({
 function getSubmitError(error: unknown): string | null {
   if (!error) {
     return null;
+  }
+
+  // HAG-120: la política la aplica el backend; se muestran las reglas incumplidas.
+  if (
+    isAxiosError<{ code?: string; rules?: unknown }>(error) &&
+    error.response?.data?.code === 'PASSWORD_POLICY'
+  ) {
+    return passwordPolicyMessage(error.response.data.rules);
   }
 
   if (
