@@ -95,6 +95,7 @@ test("el cambio de sucursal traduce las respuestas de Core", async (t) => {
     Response.json(tokensFor([NORTE])),
     Response.json({ code: "BRANCH_SWITCH_FORBIDDEN" }, { status: 403 }),
     Response.json({ code: "BRANCH_NOT_ASSIGNED" }, { status: 403 }),
+    Response.json({ statusCode: 400, message: ["refresh_token must be shorter"] }, { status: 400 }),
     new Response(null, { status: 401 }),
     new Response(null, { status: 409 }),
   ];
@@ -112,11 +113,13 @@ test("el cambio de sucursal traduce las respuestas de Core", async (t) => {
   });
   assert.deepEqual(await requestBranchSwitch("refresh", NORTE), { kind: "forbidden", code: "BRANCH_SWITCH_FORBIDDEN" });
   assert.deepEqual(await requestBranchSwitch("refresh", NORTE), { kind: "forbidden", code: "BRANCH_NOT_ASSIGNED" });
+  // HAG-118: un 400 no es una sesión vencida.
+  assert.deepEqual(await requestBranchSwitch("refresh", NORTE), { kind: "bad_request" });
   assert.deepEqual(await requestBranchSwitch("refresh", NORTE), { kind: "invalid" });
   assert.deepEqual(await requestBranchSwitch("refresh", NORTE), { kind: "busy" });
   // Un id inválido ni siquiera llega a Core.
   assert.deepEqual(await requestBranchSwitch("refresh", "no-uuid"), { kind: "unavailable" });
-  assert.equal(calls.length, 5);
+  assert.equal(calls.length, 6);
 });
 
 function loadSwitchAction({ refreshToken = "refresh", outcome }) {
@@ -215,4 +218,13 @@ test("las personas de desarrollo llevan una sola sucursal y solo la propietaria 
     assert.equal(persona.branchIds.length, 1, persona.id);
     assert.equal(persona.permissions.includes("dentistry:branches:switch"), persona.id === "owner", persona.id);
   }
+});
+
+test("HAG-118: cada resultado fallido del cambio de sucursal tiene su propio mensaje", () => {
+  const { switchBranchFailureMessage } = createSourceLoader()("src/features/my-clinic/utils/switch-branch-messages.ts");
+  assert.match(switchBranchFailureMessage({ kind: "bad_request" }), /Recarga la página/);
+  assert.doesNotMatch(switchBranchFailureMessage({ kind: "bad_request" }), /venció/);
+  assert.match(switchBranchFailureMessage({ kind: "invalid" }), /Tu sesión venció/);
+  assert.match(switchBranchFailureMessage({ kind: "busy" }), /renovando/);
+  assert.match(switchBranchFailureMessage({ kind: "forbidden", code: "BRANCH_SWITCH_FORBIDDEN" }), /permiso/);
 });

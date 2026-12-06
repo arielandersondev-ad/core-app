@@ -62,6 +62,9 @@ export type BranchSwitchOutcome =
   | { kind: "switched"; tokens: SessionTokens }
   /** 403 con código estable de Core: la sucursal no está asignada o falta el permiso. */
   | { kind: "forbidden"; code: "BRANCH_NOT_ASSIGNED" | "BRANCH_SWITCH_FORBIDDEN" | null }
+  /** 400: Core rechazó la petición (datos inválidos). La sesión no se tocó y sigue sirviendo. */
+  | { kind: "bad_request" }
+  /** 401: el refresh token ya no sirve; la sesión terminó. */
   | { kind: "invalid" }
   | { kind: "busy" }
   | { kind: "unavailable" };
@@ -86,7 +89,9 @@ export async function requestBranchSwitch(refreshToken: string, branchId: string
       const code = body?.code === "BRANCH_NOT_ASSIGNED" || body?.code === "BRANCH_SWITCH_FORBIDDEN" ? body.code : null;
       return { kind: "forbidden", code };
     }
-    if (response.status === 400 || response.status === 401) return { kind: "invalid" };
+    // Un 400 no significa que la sesión venció (HAG-118): Core rechaza antes de rotar.
+    if (response.status === 400) return { kind: "bad_request" };
+    if (response.status === 401) return { kind: "invalid" };
     if (response.status === 409) return { kind: "busy" };
     if (!response.ok) return { kind: "unavailable" };
     const tokens = parseSessionTokens(await response.json());

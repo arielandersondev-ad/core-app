@@ -7,6 +7,8 @@ export function switchBranchFailureMessage(outcome: Exclude<BranchSwitchOutcome,
       return outcome.code === "BRANCH_SWITCH_FORBIDDEN"
         ? "No tienes permiso para cambiar de sucursal."
         : "Esa sucursal ya no está asignada a tu cuenta o no está activa.";
+    case "bad_request":
+      return "No se pudo cambiar de sucursal. Recarga la página e inténtalo de nuevo.";
     case "invalid":
       return "Tu sesión venció. Vuelve a iniciar sesión para cambiar de sucursal.";
     case "busy":
