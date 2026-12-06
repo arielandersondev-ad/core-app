@@ -2,7 +2,6 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../common/infrastructure/prisma.service.js';
 import { writeAuditLog } from '../../../common/infrastructure/prisma-audit.writer.js';
 import type { TransactionContext } from '../../../common/infrastructure/prisma-tx.js';
-import { db } from '../../../prisma/db.js';
 import {
   assertKeepsRoleManager,
   isRoleValidForOrganization,
@@ -20,6 +19,7 @@ import type {
   RoleAssignmentScope,
 } from '../domain/entities/membership-roles.js';
 import { MembershipRoleRepository } from '../domain/repositories/membership-role.repository.js';
+import { countRoleManagers, lockOrganizationRoles } from './organization-role-managers.js';
 
 type Orm = TransactionContext['orm'];
 
@@ -126,15 +126,6 @@ export class PrismaMembershipRoleRepository extends MembershipRoleRepository {
       return { ...result, changed: true };
     });
   }
-}
-
-async function lockOrganizationRoles(tx: TransactionContext, organizationId: string): Promise<void> {
-  const lockKey = `core:organization-roles:${organizationId}`;
-  await tx.execute(
-    db.raw.sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))::text AS locked`
-      .returnsRow({ locked: 'pg/text@1' })
-      .build(),
-  );
 }
 
 async function findMembership(orm: Orm, organizationId: string, userId: string) {
@@ -247,53 +238,4 @@ function retiredRoles(
     if (reason) retired.push({ id, code: role?.code ?? null, name: role?.name ?? null, reason });
   }
   return retired.sort((a, b) => a.id.localeCompare(b.id));
-}
-
-/**
- * Cuenta las membresías activas de la organización que conservan el permiso de administrar
- * roles. `override` sustituye los roles de una membresía por los que tendría tras el cambio.
- */
-async function countRoleManagers(
-  orm: Orm,
-  organizationId: string,
-  permissionCode: string,
-  override: { membershipId: string; roleIds: readonly string[] } | null,
-): Promise<number> {
-  const permission = await orm.core.Permission.first({ code: permissionCode });
-  if (!permission) return 0;
-
-  const grants = await orm.core.RolePermission.where({ permissionId: permission.id }).all();
-  const managerRoleIds = new Set<string>();
-  for (const grant of grants) {
-    const role = await orm.core.Role.first({ id: grant.roleId });
-    if (role && isRoleValidForOrganization(toRoleRow(role), organizationId)) {
-      managerRoleIds.add(String(role.id));
-    }
-  }
-
-  const candidates = new Set<string>();
-  for (const roleId of managerRoleIds) {
-    const links = await orm.core.OrganizationMembershipRole.where({ roleId, deletedAt: null }).all();
-    for (const link of links) candidates.add(String(link.membershipId));
-  }
-  if (override) {
-    candidates.delete(override.membershipId);
-    if (override.roleIds.some((roleId) => managerRoleIds.has(roleId))) {
-      candidates.add(override.membershipId);
-    }
-  }
-
-  let managers = 0;
-  for (const membershipId of candidates) {
-    const membership = await orm.core.OrganizationMembership.first({ id: membershipId });
-    if (
-      membership &&
-      !membership.deletedAt &&
-      membership.status === 'ACTIVE' &&
-      String(membership.organizationId) === organizationId
-    ) {
-      managers += 1;
-    }
-  }
-  return managers;
 }

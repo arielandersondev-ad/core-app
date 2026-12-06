@@ -7,6 +7,8 @@ export default async function UserDetailPage() {
   return (
     <UserDetail
       canResetPassword={session?.permissions.includes(USER_PERMISSIONS.passwordReset) ?? false}
+      canManageMemberships={session?.permissions.includes(USER_PERMISSIONS.update) ?? false}
+      currentUserId={session?.userId ?? null}
     />
   );
 }

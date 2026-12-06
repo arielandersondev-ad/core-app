@@ -14,6 +14,9 @@ import { RateLimit } from '../../../../common/http/rate-limit/rate-limit.guard.j
 import type { AuthenticatedPrincipal } from '../../../auth/application/contracts/authenticated-principal.js';
 import { ResetUserPasswordUseCase } from '../../application/use-case/reset-user-password.use-case.js';
 import { ResetUserPasswordDto, UserIdParamsDto } from '../dto/reset-user-password.dto.js';
+import { ChangeMembershipStatusUseCase } from '../../application/use-case/change-membership-status.use-case.js';
+import { MembershipStatusChangeDto, MembershipStatusParamsDto } from '../dto/membership-status.dto.js';
+import type { MembershipStatusAction } from '../../domain/entities/membership-status.js';
 
 @Controller('users')
 @UseGuards(JwtAuthGuard, CoreAccessGuard)
@@ -22,6 +25,7 @@ export class UserController {
     private readonly createUserUseCase: CreateUserUseCase,
     private readonly listUsersUseCase: ListUsersUseCase,
     private readonly resetUserPasswordUseCase: ResetUserPasswordUseCase,
+    private readonly changeMembershipStatusUseCase: ChangeMembershipStatusUseCase,
   ){}
 
   @Get()
@@ -54,6 +58,72 @@ export class UserController {
   ): Promise<void> {
     await this.resetUserPasswordUseCase.execute(
       { targetUserId: params.userId, newPassword: body.newPassword, actor: principal },
+      clientContext(ip, userAgent),
+    );
+  }
+
+  /*
+   * Suspender, reactivar y dar de baja la membresía de un usuario en una organización
+   * (HAG-130). Errores con `code`: 403 `MEMBERSHIP_CHANGE_SELF` / `MEMBERSHIP_CHANGE_FORBIDDEN`
+   * (administrador de Core sin `roles:update`), 404 `MEMBERSHIP_NOT_FOUND`,
+   * 409 `LAST_ORGANIZATION_OWNER` / `MEMBERSHIP_STATUS_CONFLICT` / `USER_HAS_ACTIVE_MEMBERSHIP`.
+   */
+
+  @Post(':userId/memberships/:organizationId/suspend')
+  @RequireCoreAccess('users:update')
+  @HttpCode(HttpStatus.OK)
+  suspendMembership(
+    @Param() params: MembershipStatusParamsDto,
+    @Body() body: MembershipStatusChangeDto,
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @ClientIp() ip: string | null,
+    @Headers('user-agent') userAgent?: string,
+  ) {
+    return this.changeMembershipStatus('suspend', params, body, principal, ip, userAgent);
+  }
+
+  @Post(':userId/memberships/:organizationId/reactivate')
+  @RequireCoreAccess('users:update')
+  @HttpCode(HttpStatus.OK)
+  reactivateMembership(
+    @Param() params: MembershipStatusParamsDto,
+    @Body() body: MembershipStatusChangeDto,
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @ClientIp() ip: string | null,
+    @Headers('user-agent') userAgent?: string,
+  ) {
+    return this.changeMembershipStatus('reactivate', params, body, principal, ip, userAgent);
+  }
+
+  @Post(':userId/memberships/:organizationId/remove')
+  @RequireCoreAccess('users:update')
+  @HttpCode(HttpStatus.OK)
+  removeMembership(
+    @Param() params: MembershipStatusParamsDto,
+    @Body() body: MembershipStatusChangeDto,
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @ClientIp() ip: string | null,
+    @Headers('user-agent') userAgent?: string,
+  ) {
+    return this.changeMembershipStatus('remove', params, body, principal, ip, userAgent);
+  }
+
+  private changeMembershipStatus(
+    action: MembershipStatusAction,
+    params: MembershipStatusParamsDto,
+    body: MembershipStatusChangeDto,
+    principal: AuthenticatedPrincipal,
+    ip: string | null,
+    userAgent: string | undefined,
+  ) {
+    return this.changeMembershipStatusUseCase.execute(
+      {
+        action,
+        organizationId: params.organizationId,
+        targetUserId: params.userId,
+        reason: body.reason ?? null,
+        actor: principal,
+      },
       clientContext(ip, userAgent),
     );
   }

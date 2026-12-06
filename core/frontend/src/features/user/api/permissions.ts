@@ -4,4 +4,6 @@
  */
 export const USER_PERMISSIONS = {
   passwordReset: 'users:password:reset',
+  /** Suspender, reactivar y dar de baja membresías (HAG-130). */
+  update: 'users:update',
 } as const;

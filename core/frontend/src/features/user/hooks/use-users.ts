@@ -54,3 +54,17 @@ export function useResetUserPassword() {
     mutationFn: userService.resetPassword,
   });
 }
+
+/** Suspender, reactivar o dar de baja una membresía (HAG-130). */
+export function useChangeMembershipStatus() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: userService.changeMembershipStatus,
+    onSuccess: async () => {
+      // El estado y las membresías se leen de la lista de usuarios; las organizaciones
+      // muestran a sus miembros a partir de ella.
+      await queryClient.invalidateQueries({ queryKey: userQueryKeys.all });
+    },
+  });
+}

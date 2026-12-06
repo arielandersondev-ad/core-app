@@ -6,7 +6,10 @@ export type UserListItem = {
   status: string;
   createdAt: string;
   memberships: {
+    membershipId: string;
     organizationId: string;
+    /** Estado de la membresía: ACTIVE, SUSPENDED, INVITED... Las dadas de baja no se listan. */
+    status: string;
     organizationName: string;
     branchNames: string[];
     roleNames: string[];

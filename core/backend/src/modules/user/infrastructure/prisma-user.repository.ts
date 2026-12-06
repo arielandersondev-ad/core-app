@@ -137,7 +137,9 @@ export class PrismaUserRepository extends UserRepository {
       memberships: memberships
         .filter((membership) => !membership.deletedAt && String(membership.userId) === String(user.id))
         .map((membership) => ({
+          membershipId: String(membership.id),
           organizationId: String(membership.organizationId),
+          status: membership.status,
           organizationName: organizationsById.get(String(membership.organizationId))?.name ?? "Organización no disponible",
           branchNames: membershipBranches
             .filter((link) => !link.deletedAt && String(link.membershipId) === String(membership.id))
@@ -227,7 +229,9 @@ export class PrismaUserRepository extends UserRepository {
         status: user.status,
         createdAt: user.createdAt,
         memberships: [{
+          membershipId: String(membership.id),
           organizationId: scope.organizationId,
+          status: membership.status,
           organizationName: organization.name,
           branchNames: visibleBranches.map((branch) => branch.name),
           roleNames,

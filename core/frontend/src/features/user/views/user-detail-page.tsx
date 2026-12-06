@@ -13,6 +13,7 @@ import {
 import { useUsers } from '@/features/user/hooks/use-users';
 import { useOrganizations } from '@/features/organization/hooks/use-organizations';
 import { UserAccessSummary } from '@/features/user/components/user-access-summary';
+import { MembershipStatusPanel } from '@/features/user/components/membership-status-panel';
 import {
   roleLabels,
   formatDate,
@@ -50,9 +51,13 @@ function ActionRow({
 type UserDetailProps = {
   /** La sesión tiene `users:password:reset`: solo decide si se muestra la acción. */
   canResetPassword: boolean;
+  /** La sesión tiene `users:update`: suspender, reactivar y dar de baja (HAG-130). */
+  canManageMemberships: boolean;
+  /** Usuario de la sesión; null si no se pudo leer. */
+  currentUserId: string | null;
 };
 
-export default function UserDetail({ canResetPassword }: UserDetailProps) {
+export default function UserDetail({ canResetPassword, canManageMemberships, currentUserId }: UserDetailProps) {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const userId = params.id;
@@ -102,8 +107,8 @@ export default function UserDetail({ canResetPassword }: UserDetailProps) {
   }
 
   const statusVariant = user.status === 'active' ? 'active' : 'inactive';
-  const statusLabel = user.status === 'active' ? 'Activo' : 'Inactivo';
-
+  // Estado global de la cuenta; el de cada organización está en «Membresías».
+  const statusLabel = user.status === 'active' ? 'Cuenta activa' : 'Cuenta inactiva';
 
   return (
     <div className="flex flex-col h-full overflow-y-auto p-4 md:p-8 gap-6">
@@ -123,17 +128,6 @@ export default function UserDetail({ canResetPassword }: UserDetailProps) {
             {org?.name || 'Organización'}
             {user.branchName ? ` · ${user.branchName}` : ''} · Registrado {formatDate(user.createdAt)}
           </p>
-        </div>
-        <div className="flex gap-2 self-start md:self-center">
-          {user.status === 'active' ? (
-            <button className="h-9 px-4 border border-danger text-danger rounded-sm text-sm font-display font-semibold hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors">
-              Suspender
-            </button>
-          ) : (
-            <button className="h-9 px-4 border border-emerald-600 text-emerald-700 dark:text-emerald-400 rounded-sm text-sm font-display font-semibold hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors">
-              Reactivar
-            </button>
-          )}
         </div>
       </div>
 
@@ -191,6 +185,14 @@ export default function UserDetail({ canResetPassword }: UserDetailProps) {
               </div>
             </Card>
 
+            <MembershipStatusPanel
+              userId={user.id}
+              userName={user.name}
+              memberships={rawUser?.memberships ?? []}
+              canManage={canManageMemberships}
+              isSelf={currentUserId !== null && currentUserId.toLowerCase() === user.id.toLowerCase()}
+            />
+
             {/* Acciones de cuenta (mobile) */}
             <div className="md:hidden">
               <SectionHeader>Gestión de cuenta</SectionHeader>
@@ -221,42 +223,6 @@ export default function UserDetail({ canResetPassword }: UserDetailProps) {
                 />
               </Card>
             </div>
-
-            {/* Zona de riesgo (mobile) */}
-            <div className="md:hidden">
-              <SectionHeader>Zona de riesgo</SectionHeader>
-              <Card className="overflow-hidden">
-                {user.status === 'active' ? (
-                  <button className="w-full flex items-center gap-3 px-4 py-4 active:opacity-70 text-left">
-                    <span className="text-danger">{Icons.alertTriangle}</span>
-                    <div>
-                      <p className="text-sm font-display font-semibold text-danger">Suspender cuenta</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        El usuario pierde acceso inmediatamente
-                      </p>
-                    </div>
-                  </button>
-                ) : (
-                  <button className="w-full flex items-center gap-3 px-4 py-4 active:opacity-70 text-left">
-                    <span className="text-emerald-600">{Icons.check}</span>
-                    <div>
-                      <p className="text-sm font-display font-semibold text-emerald-700 dark:text-emerald-400">
-                        Reactivar cuenta
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">Restaurar acceso al sistema</p>
-                    </div>
-                  </button>
-                )}
-                <Separator />
-                <button className="w-full flex items-center gap-3 px-4 py-4 active:opacity-70 text-left">
-                  <span className="text-danger">{Icons.alertTriangle}</span>
-                  <div>
-                    <p className="text-sm font-display font-semibold text-danger">Eliminar usuario</p>
-                    <p className="text-[11px] text-muted-foreground">Esta acción no se puede deshacer</p>
-                  </div>
-                </button>
-              </Card>
-            </div>
           </div>
 
           {/* Columna derecha (1/3 en desktop): Acciones de cuenta */}
@@ -282,26 +248,6 @@ export default function UserDetail({ canResetPassword }: UserDetailProps) {
                   />
                 </>
               )}
-            </Card>
-
-            <Card className="p-5">
-              <p className="text-[10px] font-mono uppercase tracking-widest text-danger mb-3">
-                Zona de riesgo
-              </p>
-              <div className="flex flex-col gap-2">
-                {user.status === 'active' ? (
-                  <button className="w-full h-9 px-4 border border-danger text-danger rounded-sm text-sm font-semibold hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors">
-                    Suspender
-                  </button>
-                ) : (
-                  <button className="w-full h-9 px-4 border border-emerald-600 text-emerald-700 dark:text-emerald-400 rounded-sm text-sm font-semibold hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors">
-                    Reactivar
-                  </button>
-                )}
-                <button className="w-full h-9 px-4 border border-border text-muted rounded-sm text-sm font-semibold hover:border-danger hover:text-danger transition-colors">
-                  Eliminar usuario
-                </button>
-              </div>
             </Card>
           </div>
         </div>

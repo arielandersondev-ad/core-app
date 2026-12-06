@@ -17,6 +17,9 @@ import { PrismaMembershipRoleRepository } from './infrastructure/prisma-membersh
 import { GetMembershipRolesUseCase } from './application/use-case/get-membership-roles.use-case.js';
 import { ReplaceMembershipRolesUseCase } from './application/use-case/replace-membership-roles.use-case.js';
 import { ResetUserPasswordUseCase } from './application/use-case/reset-user-password.use-case.js';
+import { ChangeMembershipStatusUseCase } from './application/use-case/change-membership-status.use-case.js';
+import { MembershipStatusRepository } from './domain/repositories/membership-status.repository.js';
+import { PrismaMembershipStatusRepository } from './infrastructure/prisma-membership-status.repository.js';
 
 @Module({
   imports: [AuthSecurityModule],
@@ -45,6 +48,11 @@ import { ResetUserPasswordUseCase } from './application/use-case/reset-user-pass
     GetMembershipRolesUseCase,
     ReplaceMembershipRolesUseCase,
     ResetUserPasswordUseCase,
+    {
+      provide: MembershipStatusRepository,
+      useClass: PrismaMembershipStatusRepository,
+    },
+    ChangeMembershipStatusUseCase,
     MembershipRoleAccessGuard,
   ],
   exports: [UserRepository, PasswordHasher],

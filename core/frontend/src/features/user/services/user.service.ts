@@ -1,7 +1,12 @@
 import { api } from '@/infrastructure/http/api';
 import { USER_ENDPOINTS } from '@/features/user/api/endpoints';
 import type { UserListItem, PaginatedUsersResponse, ListUsersParams } from '@/features/user/types/user-list';
-import type { CreateUserItem, ResetUserPasswordVariables } from '../types/user';
+import type {
+  ChangeMembershipStatusResult,
+  ChangeMembershipStatusVariables,
+  CreateUserItem,
+  ResetUserPasswordVariables,
+} from '../types/user';
 import type {
   MembershipRoles,
   ReplaceMembershipRolesResult,
@@ -99,5 +104,19 @@ export const userService = {
   /** 204 sin cuerpo. El backend revoca todas las sesiones del usuario afectado. */
   async resetPassword({ userId, newPassword }: ResetUserPasswordVariables): Promise<void> {
     await api.post(USER_ENDPOINTS.passwordReset(userId), { newPassword });
+  },
+
+  /** Suspende, reactiva o da de baja la membresía (HAG-130). */
+  async changeMembershipStatus({
+    userId,
+    organizationId,
+    action,
+    reason,
+  }: ChangeMembershipStatusVariables): Promise<ChangeMembershipStatusResult> {
+    const res = await api.post<ChangeMembershipStatusResult>(
+      USER_ENDPOINTS.membershipStatus(userId, organizationId, action),
+      reason ? { reason } : {},
+    );
+    return res.data;
   },
 };

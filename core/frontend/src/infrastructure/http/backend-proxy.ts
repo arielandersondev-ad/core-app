@@ -107,6 +107,13 @@ const proxyRules: readonly ProxyRule[] = [
     backendPath: (match) => `/users/${match[1]}/password-reset`,
     forwardQuery: false,
   },
+  {
+    // Suspender, reactivar y dar de baja una membresía (HAG-130). Sin parámetros de consulta.
+    methods: ['POST'],
+    pattern: new RegExp(`^users/(${UUID_SEGMENT})/memberships/(${UUID_SEGMENT})/(suspend|reactivate|remove)$`),
+    backendPath: (match) => `/users/${match[1]}/memberships/${match[2]}/${match[3]}`,
+    forwardQuery: false,
+  },
   //ROles
   {
     methods: ['GET'],
