@@ -8,6 +8,9 @@ import { PasswordHasher } from "./domain/services/password-hasher.js";
 import { AuthSecurityModule } from '../auth/auth-security.module.js';
 import { ListUsersUseCase } from './application/use-case/list-users.use-case.js';
 import { GetUserUseCase } from './application/use-case/get-user.use-case.js';
+import { ReplaceMembershipBranchesUseCase } from './application/use-case/replace-membership-branches.use-case.js';
+import { MembershipBranchRepository } from './domain/repositories/membership-branch.repository.js';
+import { PrismaMembershipBranchRepository } from './infrastructure/prisma-membership-branch.repository.js';
 import { ListOrganizationUsersUseCase } from './application/use-case/list-organization-users.use-case.js';
 import { OrganizationUserController } from './presentation/http/organization-user.controller.js';
 import { OrganizationUserAccessGuard } from './presentation/http/guards/organization-user-access.guard.js';
@@ -55,6 +58,11 @@ import { PrismaMembershipStatusRepository } from './infrastructure/prisma-member
       useClass: PrismaMembershipStatusRepository,
     },
     ChangeMembershipStatusUseCase,
+    {
+      provide: MembershipBranchRepository,
+      useClass: PrismaMembershipBranchRepository,
+    },
+    ReplaceMembershipBranchesUseCase,
     MembershipRoleAccessGuard,
   ],
   exports: [UserRepository, PasswordHasher],

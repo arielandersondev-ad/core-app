@@ -9,6 +9,8 @@ export const USER_ENDPOINTS = {
     `/users/${userId}/memberships/${organizationId}/${action}`,
   membershipRoles: (organizationId: string, userId: string) =>
     `/organizations/${organizationId}/users/${userId}/roles`,
+  membershipBranches: (userId: string, organizationId: string) =>
+    `/users/${userId}/memberships/${organizationId}/branches`,
 } as const;
 
 export const userQueryKeys = {

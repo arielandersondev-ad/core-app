@@ -116,3 +116,16 @@ export function useChangeMembershipStatus() {
     },
   });
 }
+
+/** Reemplaza las sucursales de una membresía (HAG-144). */
+export function useReplaceMembershipBranches() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: userService.replaceMembershipBranches,
+    onSuccess: async () => {
+      // Detalle, listas y miembros de sucursal muestran las sucursales asignadas.
+      await queryClient.invalidateQueries({ queryKey: userQueryKeys.all });
+    },
+  });
+}

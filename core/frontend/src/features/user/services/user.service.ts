@@ -6,6 +6,8 @@ import type {
   ChangeMembershipStatusResult,
   ChangeMembershipStatusVariables,
   CreateUserItem,
+  ReplaceMembershipBranchesResult,
+  ReplaceMembershipBranchesVariables,
   ResetUserPasswordVariables,
 } from '../types/user';
 import type {
@@ -134,6 +136,19 @@ export const userService = {
     const res = await api.post<ChangeMembershipStatusResult>(
       USER_ENDPOINTS.membershipStatus(userId, organizationId, action),
       reason ? { reason } : {},
+    );
+    return res.data;
+  },
+
+  /** Reemplaza las sucursales asignadas a la membresía (HAG-144). */
+  async replaceMembershipBranches({
+    userId,
+    organizationId,
+    branchIds,
+  }: ReplaceMembershipBranchesVariables): Promise<ReplaceMembershipBranchesResult> {
+    const res = await api.put<ReplaceMembershipBranchesResult>(
+      USER_ENDPOINTS.membershipBranches(userId, organizationId),
+      { branchIds },
     );
     return res.data;
   },

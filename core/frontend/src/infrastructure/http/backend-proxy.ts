@@ -142,6 +142,13 @@ const proxyRules: readonly ProxyRule[] = [
     backendPath: (match) => `/users/${match[1]}/memberships/${match[2]}/${match[3]}`,
     forwardQuery: false,
   },
+  {
+    // Sucursales asignadas a la membresía de un usuario (HAG-144). Sin parámetros de consulta.
+    methods: ['PUT'],
+    pattern: new RegExp(`^users/(${UUID_SEGMENT})/memberships/(${UUID_SEGMENT})/branches$`),
+    backendPath: (match) => `/users/${match[1]}/memberships/${match[2]}/branches`,
+    forwardQuery: false,
+  },
   //ROles
   {
     methods: ['GET'],

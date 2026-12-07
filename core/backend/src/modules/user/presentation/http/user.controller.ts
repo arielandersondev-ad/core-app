@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, Post, Put, Query, UseGuards } from "@nestjs/common";
 import { CreateUserUseCase } from "../../application/use-case/create-user.use-case.js";
 import { CreateUserDto } from "../dto/create-user.dto.js";
 import { ListUsersUseCase } from '../../application/use-case/list-users.use-case.js';
@@ -18,6 +18,8 @@ import { ChangeMembershipStatusUseCase } from '../../application/use-case/change
 import { MembershipStatusChangeDto, MembershipStatusParamsDto } from '../dto/membership-status.dto.js';
 import type { MembershipStatusAction } from '../../domain/entities/membership-status.js';
 import { GetUserUseCase } from '../../application/use-case/get-user.use-case.js';
+import { ReplaceMembershipBranchesUseCase } from '../../application/use-case/replace-membership-branches.use-case.js';
+import { ReplaceMembershipBranchesDto } from '../dto/replace-membership-branches.dto.js';
 
 @Controller('users')
 @UseGuards(JwtAuthGuard, CoreAccessGuard)
@@ -28,6 +30,7 @@ export class UserController {
     private readonly resetUserPasswordUseCase: ResetUserPasswordUseCase,
     private readonly changeMembershipStatusUseCase: ChangeMembershipStatusUseCase,
     private readonly getUserUseCase: GetUserUseCase,
+    private readonly replaceMembershipBranchesUseCase: ReplaceMembershipBranchesUseCase,
   ){}
 
   @Get()
@@ -115,6 +118,31 @@ export class UserController {
     @Headers('user-agent') userAgent?: string,
   ) {
     return this.changeMembershipStatus('remove', params, body, principal, ip, userAgent);
+  }
+
+  /**
+   * Reemplaza las sucursales asignadas a la membresía (HAG-144). Errores con `code`:
+   * 400 `BRANCH_REQUIRED` / `INVALID_BRANCH` / `BRANCH_INACTIVE`, 403 `MEMBERSHIP_CHANGE_SELF` /
+   * `MEMBERSHIP_CHANGE_FORBIDDEN`, 404 `MEMBERSHIP_NOT_FOUND`.
+   */
+  @Put(':userId/memberships/:organizationId/branches')
+  @RequireCoreAccess('users:update')
+  replaceMembershipBranches(
+    @Param() params: MembershipStatusParamsDto,
+    @Body() body: ReplaceMembershipBranchesDto,
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @ClientIp() ip: string | null,
+    @Headers('user-agent') userAgent?: string,
+  ) {
+    return this.replaceMembershipBranchesUseCase.execute(
+      {
+        organizationId: params.organizationId,
+        targetUserId: params.userId,
+        branchIds: body.branchIds,
+        actor: principal,
+      },
+      clientContext(ip, userAgent),
+    );
   }
 
   private changeMembershipStatus(

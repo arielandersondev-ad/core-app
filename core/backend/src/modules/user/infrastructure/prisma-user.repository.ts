@@ -48,6 +48,14 @@ async function loadByIds<T>(ids: readonly string[], load: () => PromiseLike<T[]>
   return ids.length === 0 ? [] : await load();
 }
 
+/** Nombres e ids, en el mismo orden, de las sucursales asignadas no eliminadas (HAG-144). */
+function membershipBranchFields(branches: readonly { id: string; name: string }[]) {
+  return {
+    branchIds: branches.map((branch) => String(branch.id)),
+    branchNames: branches.map((branch) => branch.name),
+  };
+}
+
 function toUserEntity(row: UserRow): User {
   return {
     id: row.id,
@@ -226,10 +234,12 @@ export class PrismaUserRepository extends UserRepository {
           organizationId: String(membership.organizationId),
           status: membership.status,
           organizationName: organizationsById.get(String(membership.organizationId))?.name ?? "Organización no disponible",
-          branchNames: membershipBranches
-            .filter((link) => String(link.membershipId) === String(membership.id))
-            .map((link) => branchesById.get(String(link.branchId))?.name)
-            .filter((name): name is string => Boolean(name)),
+          ...membershipBranchFields(
+            membershipBranches
+              .filter((link) => String(link.membershipId) === String(membership.id))
+              .map((link) => branchesById.get(String(link.branchId)))
+              .filter((branch): branch is NonNullable<typeof branch> => Boolean(branch)),
+          ),
           roleNames: membershipRoles
             .filter((link) => String(link.membershipId) === String(membership.id))
             .map((link) => rolesById.get(String(link.roleId))?.name)
@@ -312,7 +322,7 @@ export class PrismaUserRepository extends UserRepository {
           organizationId: scope.organizationId,
           status: membership.status,
           organizationName: organization.name,
-          branchNames: visibleBranches.map((branch) => branch.name),
+          ...membershipBranchFields(visibleBranches),
           roleNames,
         }],
       } satisfies UserListItem;

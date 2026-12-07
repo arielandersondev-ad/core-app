@@ -147,6 +147,7 @@ test('devuelve un usuario con la forma de la lista y sin membresías dadas de ba
     organizationId: CLINIC,
     status: 'ACTIVE',
     organizationName: 'Clínica',
+    branchIds: [BRANCH],
     branchNames: ['Sede Centro'],
     roleNames: ['Odontólogo'],
   }]);

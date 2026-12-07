@@ -33,3 +33,21 @@ export type ResetUserPasswordVariables = {
 	userId: string;
 	newPassword: string;
 };
+
+/** PUT /users/:userId/memberships/:organizationId/branches (HAG-144). */
+export type ReplaceMembershipBranchesVariables = {
+  userId: string;
+  organizationId: string;
+  branchIds: string[];
+};
+
+export type ReplaceMembershipBranchesResult = {
+  membershipId: string;
+  organizationId: string;
+  userId: string;
+  branches: { id: string; name: string; status: string }[];
+  added: string[];
+  removed: string[];
+  /** false si ya tenía exactamente esas sucursales. */
+  changed: boolean;
+};

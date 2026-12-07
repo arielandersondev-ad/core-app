@@ -63,6 +63,7 @@ const { ListUsersUseCase } = await import('../dist/modules/user/application/use-
 const { ResetUserPasswordUseCase } = await import('../dist/modules/user/application/use-case/reset-user-password.use-case.js');
 const { ChangeMembershipStatusUseCase } = await import('../dist/modules/user/application/use-case/change-membership-status.use-case.js');
 const { GetUserUseCase } = await import('../dist/modules/user/application/use-case/get-user.use-case.js');
+const { ReplaceMembershipBranchesUseCase } = await import('../dist/modules/user/application/use-case/replace-membership-branches.use-case.js');
 
 const tokens = { access_token: 'a', token_type: 'Bearer', expires_in: 900, refresh_token: sessionToken(999), refresh_expires_in: 3600 };
 
@@ -89,6 +90,7 @@ function fakes() {
     { provide: ResetUserPasswordUseCase, useValue: { execute: async (input, client) => { calls.reset.push({ input, client }); } } },
     { provide: ChangeMembershipStatusUseCase, useValue: { execute: async () => ({}) } },
     { provide: GetUserUseCase, useValue: { execute: async () => ({}) } },
+    { provide: ReplaceMembershipBranchesUseCase, useValue: { execute: async () => ({}) } },
   ];
   return { calls, providers };
 }

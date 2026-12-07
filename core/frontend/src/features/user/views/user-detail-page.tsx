@@ -14,6 +14,7 @@ import {
 import { useUser } from '@/features/user/hooks/use-users';
 import { UserAccessSummary } from '@/features/user/components/user-access-summary';
 import { MembershipStatusPanel } from '@/features/user/components/membership-status-panel';
+import { MembershipBranchesCard } from '@/features/user/components/membership-branches-card';
 import {
   formatDate,
 } from '@/shared/utils/format';
@@ -192,6 +193,13 @@ export default function UserDetail({ canResetPassword, canManageMemberships, cur
               canManage={canManageMemberships}
               isSelf={currentUserId !== null && currentUserId.toLowerCase() === user.id.toLowerCase()}
             />
+
+            {/* Sucursales por membresía (HAG-144): con users:update y nunca sobre la cuenta propia. */}
+            {canManageMemberships &&
+              !(currentUserId !== null && currentUserId.toLowerCase() === user.id.toLowerCase()) &&
+              (rawUser?.memberships ?? []).map((membership) => (
+                <MembershipBranchesCard key={membership.membershipId} userId={user.id} membership={membership} />
+              ))}
 
             {/* Acciones de cuenta (mobile) */}
             <div className="md:hidden">
