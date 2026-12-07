@@ -23,6 +23,8 @@ export type { PatientPrefill } from "@/features/patient/types/patient-form";
 /** Datos con los que se abre "Agendar Nueva Cita"; lo que falte queda como en el alta normal. */
 export type AppointmentPrefill = {
   patientId?: string;
+  /** Nombre del paciente para mostrarlo aunque no esté en la primera página del buscador. */
+  patientLabel?: string;
   /** Fecha civil "YYYY-MM-DD" en la zona de la sucursal activa. */
   date?: string;
   /** Hora de inicio "HH:mm" en la zona de la sucursal activa. */
@@ -38,6 +40,8 @@ export type GlobalModals = {
   /** Abre el alta de paciente. false si el plan o los permisos no lo permiten. */
   openCreatePatient: (prefill?: PatientPrefill) => boolean;
   close: () => void;
+  /** Aviso "Cita agendada para …" e invalidaciones, para citas creadas fuera del modal (paleta de comandos). */
+  notifyAppointmentCreated: (appointment: AppointmentDto) => void;
 };
 
 type ActiveModal =
@@ -90,16 +94,12 @@ export function GlobalModalHost({ children }: { children: ReactNode }) {
     },
     [canCreatePatient],
   );
-  const value = useMemo(
-    () => ({ openCreateAppointment, openCreatePatient, close }),
-    [openCreateAppointment, openCreatePatient, close],
-  );
 
   // El cupo solo se consulta con el alta de paciente abierta.
   const quotaQuery = useQuery({ ...patientQuotaOptions(), enabled: active?.kind === "patient" });
   const patientLimitReached = isPatientLimitReached(quotaQuery.data);
 
-  function handleAppointmentCreated(appointment: AppointmentDto) {
+  const handleAppointmentCreated = useCallback((appointment: AppointmentDto) => {
     // useCreateAppointment ya invalida ["appointments"] (agenda, agenda de hoy y citas del
     // paciente); el registro rápido de persona crea un paciente, así que también se
     // invalidan los pacientes.
@@ -112,7 +112,11 @@ export function GlobalModalHost({ children }: { children: ReactNode }) {
       minute: "2-digit",
     });
     pushToast(when ? `Cita agendada para el ${when}.` : "Cita agendada.");
-  }
+  }, [queryClient, timeZoneOf, pushToast]);
+  const value = useMemo(
+    () => ({ openCreateAppointment, openCreatePatient, close, notifyAppointmentCreated: handleAppointmentCreated }),
+    [openCreateAppointment, openCreatePatient, close, handleAppointmentCreated],
+  );
 
   function handlePatientCreated(patient: PatientDto) {
     // useCreatePatient ya invalida ["patients"] (listas, detalle y cupo).
@@ -129,6 +133,11 @@ export function GlobalModalHost({ children }: { children: ReactNode }) {
           open
           branchId={branchId}
           initialPatientId={active.prefill.patientId}
+          initialPatient={
+            active.prefill.patientId && active.prefill.patientLabel
+              ? { id: active.prefill.patientId, label: active.prefill.patientLabel }
+              : undefined
+          }
           initialDate={active.prefill.date}
           initialTime={active.prefill.time}
           initialDurationMinutes={active.prefill.durationMinutes}

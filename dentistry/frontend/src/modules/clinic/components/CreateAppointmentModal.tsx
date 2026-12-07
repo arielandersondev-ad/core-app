@@ -38,6 +38,8 @@ const UNASSIGNED_OPTION = { value: "", label: "Sin asignar / Por definir" };
 interface CreateAppointmentModalProps {
   open: boolean;
   initialPatientId?: string;
+  /** Nombre del paciente inicial: se muestra aunque no esté entre los primeros 15 del buscador. */
+  initialPatient?: { id: string; label: string };
   initialDate?: string;
   /** Hora de inicio "HH:mm" en la zona de la sucursal; sin ella se conserva la del formulario. */
   initialTime?: string;
@@ -72,6 +74,7 @@ const toPatientOptions = (
 export function CreateAppointmentModal({
   open,
   initialPatientId,
+  initialPatient,
   initialDate,
   initialTime,
   initialDurationMinutes,
@@ -146,6 +149,13 @@ export function CreateAppointmentModal({
   // Real API State (No Mocks)
   const [patientOptions, setPatientOptions] = useState<ComboboxOption[]>([]);
   const [isLoadingPatients, setIsLoadingPatients] = useState(false);
+  // Mientras siga elegido, el paciente indicado al abrir figura entre las opciones para que se vea su nombre.
+  const patientOptionsWithInitial =
+    initialPatient &&
+    form.patientId === initialPatient.id &&
+    !patientOptions.some((option) => option.value === initialPatient.id)
+      ? [{ value: initialPatient.id, label: initialPatient.label }, ...patientOptions]
+      : patientOptions;
 
   // Search patients asynchronously from API: Only Name and Clean Phone
   const handleSearchPatients = useCallback(async (searchQuery: string) => {
@@ -435,7 +445,7 @@ export function CreateAppointmentModal({
                 Buscar Paciente Registrado *
               </label>
               <Combobox
-                options={patientOptions}
+                options={patientOptionsWithInitial}
                 value={form.patientId}
                 onChange={(v) => set("patientId", v)}
                 onSearchChange={handleSearchPatients}

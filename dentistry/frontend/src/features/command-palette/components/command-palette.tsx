@@ -1,0 +1,472 @@
+"use client";
+
+import { useId, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useInterpretCommand, useResolvePatients } from "@/features/command-palette/hooks/use-command-api";
+import {
+  handlerFor,
+  patientPrefillFromSlots,
+  type CommandContext,
+  type CommandOutcome,
+} from "@/features/command-palette/registry";
+import type {
+  CommandActionIntent,
+  CommandSlots,
+  PatientCandidate,
+} from "@/features/command-palette/types/command";
+import {
+  buildAppointmentRequest,
+  candidateDetail,
+  candidateFullName,
+  candidateToPatient,
+  civilDateLabel,
+  decideCandidates,
+  draftToPrefill,
+  patientCriteria,
+  slotText,
+  type AppointmentDraft,
+  type ResolvedPatient,
+} from "@/features/command-palette/utils/command-flow";
+import { matchPractitioner } from "@/features/command-palette/utils/command-matching";
+import {
+  COMMAND_EXAMPLES,
+  COMMAND_MESSAGES,
+  interpretErrorMessage,
+  patientNotFoundMessage,
+  resolveErrorMessage,
+} from "@/features/command-palette/utils/command-messages";
+import { useGlobalModals } from "@/features/global-modals/global-modal-host";
+import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
+import { listPractitioners, type Practitioner } from "@/modules/clinic/api/practitioners";
+import { practitionerQueryKeys, useCreateAppointment } from "@/modules/clinic/hooks";
+import { Button } from "@/shared/components/ui";
+import { isModuleEnabled } from "@/shared/plan/plan-access";
+import { useTimeZoneResolver } from "@/shared/time/use-time-zone";
+
+/** Máximo que acepta `POST /commands/interpret`. */
+const MAX_COMMAND_LENGTH = 300;
+
+type PendingCommand = { intent: CommandActionIntent; slots: CommandSlots; summary: string };
+
+type Step =
+  | { kind: "idle" }
+  | { kind: "working"; label: string; summary?: string }
+  | { kind: "message"; message: string; summary?: string; tone: "info" | "error" }
+  | { kind: "unknown"; summary: string }
+  | { kind: "choose"; command: PendingCommand; candidates: PatientCandidate[]; hasMore: boolean; highlighted: number }
+  | { kind: "not-found"; command: PendingCommand; message: string }
+  | { kind: "confirm"; summary: string; draft: AppointmentDraft; saving: boolean; error?: string };
+
+const ACTION_BUTTON = "rounded-xl";
+
+/**
+ * Paleta de comandos tipo Spotlight (HAG-150): un campo de texto real, sin caja,
+ * con el texto grande sobre un fondo opaco. Se escribe o se dicta con el teclado
+ * del dispositivo; Enter interpreta la orden con la IA del backend y la acción
+ * solo navega o abre un alta con datos. Nada se guarda sin un clic en «Confirmar».
+ */
+export function CommandPalette({ onClose }: { onClose: () => void }) {
+  const session = useAuthenticatedSession();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const modals = useGlobalModals();
+  const timeZoneOf = useTimeZoneResolver();
+  const interpret = useInterpretCommand();
+  const resolve = useResolvePatients();
+  const createAppointment = useCreateAppointment();
+
+  const inputId = useId();
+  const hintId = useId();
+  const listId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  // Cada orden nueva (o un cambio del texto) invalida las respuestas pendientes de la anterior.
+  const sequence = useRef(0);
+  const [text, setText] = useState("");
+  const [step, setStep] = useState<Step>({ kind: "idle" });
+
+  const branchId = session.context.branchIds[0] ?? "";
+  const canCreatePatient =
+    isModuleEnabled(session.plan, "patients") && session.permissions.includes("dentistry:patients:create");
+
+  async function loadPractitioners(): Promise<Practitioner[]> {
+    if (!branchId) return [];
+    try {
+      // Misma consulta (y caché) que usa el alta de cita.
+      return await queryClient.ensureQueryData({
+        queryKey: practitionerQueryKeys.list(branchId),
+        queryFn: () => listPractitioners(branchId),
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  async function runCommand(command: PendingCommand, patient: ResolvedPatient | null, current: number) {
+    const handler = handlerFor(command.intent);
+    if (!handler) return;
+    const practitioners =
+      command.intent === "appointment.create" && slotText(command.slots, "practitionerName") ? await loadPractitioners() : [];
+    if (current !== sequence.current) return;
+    const context: CommandContext = {
+      navigate: (href) => router.push(href),
+      openCreatePatient: modals.openCreatePatient,
+      openCreateAppointment: modals.openCreateAppointment,
+      findPractitioner: (spokenName) => matchPractitioner(spokenName, practitioners),
+    };
+    applyOutcome(handler.run(context, command.slots, patient), command.summary);
+  }
+
+  function applyOutcome(outcome: CommandOutcome, summary: string) {
+    if (outcome.kind === "done") onClose();
+    else if (outcome.kind === "message") setStep({ kind: "message", message: outcome.message, summary, tone: "info" });
+    else setStep({ kind: "confirm", summary, draft: outcome.draft, saving: false });
+  }
+
+  async function submit() {
+    const order = text.trim();
+    if (!order || step.kind === "working") return;
+    const current = ++sequence.current;
+    setStep({ kind: "working", label: "Interpretando…" });
+    let command: PendingCommand;
+    try {
+      const result = await interpret.mutateAsync(order.slice(0, MAX_COMMAND_LENGTH));
+      if (current !== sequence.current) return;
+      const handler = handlerFor(result.intent);
+      if (!handler) {
+        setStep({ kind: "unknown", summary: result.summary });
+        return;
+      }
+      command = { intent: result.intent as CommandActionIntent, slots: result.slots ?? {}, summary: result.summary };
+      if (handler.patient === "none") {
+        await runCommand(command, null, current);
+        return;
+      }
+    } catch (error) {
+      if (current === sequence.current) setStep({ kind: "message", message: interpretErrorMessage(error), tone: "error" });
+      return;
+    }
+
+    const criteria = patientCriteria(command.slots);
+    if (!criteria) {
+      if (handlerFor(command.intent)?.patient === "required") {
+        setStep({ kind: "message", message: COMMAND_MESSAGES.patientRequired, summary: command.summary, tone: "info" });
+      } else {
+        await runCommand(command, null, current);
+      }
+      return;
+    }
+    setStep({ kind: "working", label: "Buscando paciente…", summary: command.summary });
+    try {
+      const decision = decideCandidates(await resolve.mutateAsync(criteria));
+      if (current !== sequence.current) return;
+      if (decision.kind === "resolved") await runCommand(command, decision.patient, current);
+      else if (decision.kind === "choose") {
+        setStep({ kind: "choose", command, candidates: decision.candidates, hasMore: decision.hasMore, highlighted: 0 });
+      } else {
+        setStep({ kind: "not-found", command, message: patientNotFoundMessage(criteria.name, criteria.documentNumber) });
+      }
+    } catch (error) {
+      if (current === sequence.current) {
+        setStep({ kind: "message", message: resolveErrorMessage(error), summary: command.summary, tone: "error" });
+      }
+    }
+  }
+
+  /** Continúa la MISMA orden con el paciente elegido, sin volver a interpretar. */
+  function choose(candidate: PatientCandidate) {
+    if (step.kind !== "choose") return;
+    const current = ++sequence.current;
+    const { command } = step;
+    setStep({ kind: "working", label: "Preparando…", summary: command.summary });
+    void runCommand(command, candidateToPatient(candidate), current);
+  }
+
+  function createPatientFrom(command: PendingCommand) {
+    if (modals.openCreatePatient(patientPrefillFromSlots(command.slots))) onClose();
+    else setStep({ kind: "message", message: COMMAND_MESSAGES.createPatientForbidden, summary: command.summary, tone: "info" });
+  }
+
+  function continueWithoutPatient(command: PendingCommand) {
+    const current = ++sequence.current;
+    void runCommand(command, null, current);
+  }
+
+  async function confirmAppointment() {
+    if (step.kind !== "confirm" || step.saving) return;
+    const { draft } = step;
+    const payload = buildAppointmentRequest(draft, branchId, timeZoneOf(branchId));
+    if (!payload) {
+      setStep({ ...step, error: COMMAND_MESSAGES.invalidSchedule });
+      return;
+    }
+    const current = ++sequence.current;
+    setStep({ ...step, saving: true, error: undefined });
+    try {
+      const appointment = await createAppointment.mutateAsync(payload);
+      modals.notifyAppointmentCreated(appointment);
+      onClose();
+    } catch (error) {
+      // 409 (solapamiento) o validación: el mensaje del backend junto a la tarjeta, que se conserva.
+      if (current === sequence.current) {
+        setStep({ ...step, saving: false, error: (error instanceof Error && error.message) || COMMAND_MESSAGES.appointmentFailed });
+      }
+    }
+  }
+
+  function editAppointment(draft: AppointmentDraft) {
+    if (modals.openCreateAppointment(draftToPrefill(draft))) onClose();
+    else if (step.kind === "confirm") setStep({ ...step, error: COMMAND_MESSAGES.createAppointmentForbidden });
+  }
+
+  function handleTextChange(value: string) {
+    setText(value);
+    // Un texto nuevo es una orden nueva: se descarta el resultado anterior.
+    if (step.kind !== "idle" && !(step.kind === "confirm" && step.saving)) {
+      sequence.current += 1;
+      setStep({ kind: "idle" });
+    }
+  }
+
+  function handleInputKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.nativeEvent.isComposing) return;
+    if (step.kind === "choose" && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      event.preventDefault();
+      const delta = event.key === "ArrowDown" ? 1 : -1;
+      const count = step.candidates.length;
+      setStep({ ...step, highlighted: (step.highlighted + delta + count) % count });
+      return;
+    }
+    if (event.key !== "Enter" || event.shiftKey) return;
+    event.preventDefault();
+    if (step.kind === "choose") choose(step.candidates[step.highlighted]);
+    // En la tarjeta, guardar exige un clic en «Confirmar».
+    else if (step.kind !== "confirm") void submit();
+  }
+
+  function handleDialogKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+      return;
+    }
+    if (event.key !== "Tab" || !dialogRef.current) return;
+    // El foco no sale de la paleta mientras está abierta.
+    const focusable = Array.from(
+      dialogRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), textarea, [tabindex]:not([tabindex='-1'])"),
+    );
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  function handleBackdrop(event: MouseEvent<HTMLDivElement>) {
+    if (event.target === event.currentTarget) onClose();
+  }
+
+  const summary = "summary" in step ? step.summary : step.kind === "choose" || step.kind === "not-found" ? step.command.summary : undefined;
+  const activeOption = step.kind === "choose" ? `${listId}-${step.highlighted}` : undefined;
+
+  return (
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Paleta de comandos"
+      onKeyDown={handleDialogKeyDown}
+      onMouseDown={handleBackdrop}
+      className="fixed inset-0 z-[70] flex flex-col items-center overflow-y-auto bg-background/92 px-5 pb-10 pt-[calc(env(safe-area-inset-top,0px)+5rem)] backdrop-blur-xl backdrop-saturate-150 sm:px-8 md:pt-[16vh]"
+    >
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Cerrar paleta de comandos"
+        className="absolute right-3 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] flex size-10 items-center justify-center rounded-full text-2xl leading-none text-muted transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_8%,transparent)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+
+      <div className="w-full max-w-3xl">
+        {/* Campo real y con foco (el dictado del teclado del móvil escribe aquí); solo se ve el texto. */}
+        <textarea
+          id={inputId}
+          aria-label="Escribe o dicta una orden"
+          aria-describedby={hintId}
+          aria-controls={step.kind === "choose" ? listId : undefined}
+          aria-activedescendant={activeOption}
+          autoFocus
+          rows={2}
+          maxLength={MAX_COMMAND_LENGTH}
+          value={text}
+          onChange={(event) => handleTextChange(event.target.value)}
+          onKeyDown={handleInputKeyDown}
+          placeholder="Escribe o dicta una orden… ej. «cita para Juan mañana a las 10»"
+          enterKeyHint="send"
+          autoCapitalize="sentences"
+          autoComplete="off"
+          className="block w-full resize-none border-0 bg-transparent p-0 font-display text-3xl font-semibold leading-tight text-foreground caret-primary shadow-none outline-none [field-sizing:content] placeholder:font-medium placeholder:text-muted/60 focus:outline-none focus:ring-0 sm:text-4xl md:text-5xl"
+        />
+        <p id={hintId} className="mt-4 text-sm text-muted">
+          <span className="hidden md:inline">Enter para enviar · Esc para cerrar · </span>
+          Nada se guarda sin tu confirmación.
+        </p>
+
+        <section aria-live="polite" className="mt-8 flex flex-col gap-4">
+          {summary && <p className="text-lg font-medium text-foreground/90">{summary}</p>}
+
+          {step.kind === "working" && (
+            <p className="flex items-center gap-2 text-base text-muted">
+              <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-muted/40 border-t-primary" />
+              {step.label}
+            </p>
+          )}
+
+          {step.kind === "message" && (
+            <p role={step.tone === "error" ? "alert" : undefined} className={`text-base ${step.tone === "error" ? "text-danger" : "text-foreground"}`}>
+              {step.message}
+            </p>
+          )}
+
+          {step.kind === "unknown" && (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-muted">Por ejemplo (toca uno para usarlo):</p>
+              <ul className="flex flex-wrap gap-2">
+                {COMMAND_EXAMPLES.map((example) => (
+                  <li key={example}>
+                    <button
+                      type="button"
+                      onClick={() => handleTextChange(example)}
+                      className="rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-foreground transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                    >
+                      «{example}»
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {step.kind === "choose" && (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-muted">¿A qué paciente te refieres? Usa ↑/↓ y Enter, o tócalo.</p>
+              <ul id={listId} role="listbox" aria-label="Pacientes encontrados" className="flex flex-col gap-1.5">
+                {step.candidates.map((candidate, index) => (
+                  <li
+                    key={candidate.id}
+                    id={`${listId}-${index}`}
+                    role="option"
+                    aria-selected={index === step.highlighted}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => choose(candidate)}
+                    className={`cursor-pointer rounded-xl border px-4 py-3 transition-colors ${
+                      index === step.highlighted ? "border-primary/60 bg-primary-subtle" : "border-border bg-surface hover:border-primary/30"
+                    }`}
+                  >
+                    <span className="block text-base font-semibold text-foreground">{candidateFullName(candidate)}</span>
+                    <span className="block text-sm text-muted">{candidateDetail(candidate)}</span>
+                  </li>
+                ))}
+              </ul>
+              {step.hasMore && <p className="text-sm text-muted">{COMMAND_MESSAGES.moreCandidates}</p>}
+            </div>
+          )}
+
+          {step.kind === "not-found" && (
+            <div className="flex flex-col gap-3">
+              <p className="text-base text-foreground">{step.message}</p>
+              <div className="flex flex-wrap gap-2">
+                {canCreatePatient && (
+                  <Button type="button" variant="primary" className={ACTION_BUTTON} onClick={() => createPatientFrom(step.command)}>
+                    Crear paciente
+                  </Button>
+                )}
+                {step.command.intent === "appointment.create" && (
+                  <Button type="button" variant="outline" className={ACTION_BUTTON} onClick={() => continueWithoutPatient(step.command)}>
+                    Agendar eligiendo paciente
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {step.kind === "confirm" && (
+            <AppointmentConfirmCard
+              draft={step.draft}
+              saving={step.saving}
+              error={step.error}
+              onConfirm={() => void confirmAppointment()}
+              onEdit={() => editAppointment(step.draft)}
+              onDiscard={onClose}
+            />
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function AppointmentConfirmCard({
+  draft,
+  saving,
+  error,
+  onConfirm,
+  onEdit,
+  onDiscard,
+}: {
+  draft: AppointmentDraft;
+  saving: boolean;
+  error?: string;
+  onConfirm: () => void;
+  onEdit: () => void;
+  onDiscard: () => void;
+}) {
+  const practitioner = draft.practitionerLabel
+    ? draft.practitionerLabel
+    : draft.unmatchedPractitionerName
+      ? `Sin asignar (no identifiqué a «${draft.unmatchedPractitionerName}»)`
+      : "Sin asignar";
+  const rows: [string, string][] = [
+    ["Paciente", draft.documentNumberMasked ? `${draft.patientLabel} · CI ${draft.documentNumberMasked}` : draft.patientLabel],
+    ["Fecha", civilDateLabel(draft.date)],
+    ["Hora", `${draft.time} – ${draft.endTime}`],
+    ["Profesional", practitioner],
+    ["Motivo", draft.reason ?? "—"],
+  ];
+  return (
+    <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
+      <h2 className="font-display text-base font-semibold text-foreground">Nueva cita</h2>
+      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-muted">{label}</dt>
+            <dd className="font-medium text-foreground">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {error && (
+        <p role="alert" className="mt-4 rounded-xl border border-danger/30 bg-danger-subtle px-3 py-2 text-sm text-danger">
+          {error}
+        </p>
+      )}
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="ghost" className={ACTION_BUTTON} onClick={onDiscard} disabled={saving}>
+          Descartar
+        </Button>
+        <Button type="button" variant="outline" className={ACTION_BUTTON} onClick={onEdit} disabled={saving}>
+          Editar…
+        </Button>
+        <Button type="button" variant="primary" className={ACTION_BUTTON} onClick={onConfirm} disabled={saving}>
+          {saving ? "Agendando…" : "Confirmar"}
+        </Button>
+      </div>
+    </div>
+  );
+}

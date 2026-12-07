@@ -95,7 +95,8 @@ test("HAG-149 host global: montado una vez en el layout de la plataforma", () =>
   const layout = read("src/app/(platform)/layout.tsx");
   assert.match(layout, /import \{ GlobalModalHost \} from "@\/features\/global-modals\/global-modal-host";/);
   // Dentro de QueryProvider (para invalidar consultas) y envolviendo el shell.
-  assert.match(layout, /<QueryProvider key=\{sessionScope\}>[\s\S]*<GlobalModalHost><AppShell>\{children\}<\/AppShell><\/GlobalModalHost>[\s\S]*<\/QueryProvider>/);
+  // HAG-150: la paleta de comandos va entre el host y el shell para usar useGlobalModals().
+  assert.match(layout, /<QueryProvider key=\{sessionScope\}>[\s\S]*<GlobalModalHost>\s*<CommandPaletteProvider><AppShell>\{children\}<\/AppShell><\/CommandPaletteProvider>\s*<\/GlobalModalHost>[\s\S]*<\/QueryProvider>/);
   assert.equal(layout.match(/<GlobalModalHost>/g).length, 1);
 });
 
