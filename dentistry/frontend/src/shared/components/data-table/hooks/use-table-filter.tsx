@@ -1,15 +1,7 @@
 'use client';
 import { useMemo } from 'react';
-import { ColumnConfig } from '../types';
-
-function getNestedValue(
-  obj: any,
-  path: string
-) {
-  return path
-    .split('.')
-    .reduce((acc, part) => acc?.[part], obj);
-}
+import type { ColumnConfig } from '../types';
+import { getNestedValue } from '../utils/get-nested-value';
 
 export function useTableFilter<T>(
   data: T[],

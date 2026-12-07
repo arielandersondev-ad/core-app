@@ -16,6 +16,8 @@ export type AuditLogEntry = {
   action: string;
   resource: string;
   resourceId?: string;
+  ipAddress?: string;
+  userAgent?: string;
   metadata?: { [key: string]: JsonValue };
 };
 
@@ -31,6 +33,8 @@ export async function writeAuditLog(
     action: entry.action,
     resource: entry.resource,
     resourceId: entry.resourceId,
+    ipAddress: entry.ipAddress,
+    userAgent: entry.userAgent,
     metadata: entry.metadata,
   });
 }

@@ -26,26 +26,9 @@ data-table/
 
 ## Bugs conocidos
 
-### 1. Rules of Hooks violado (`dynamic-table.tsx:81-88`)
-
-```tsx
-// PROBLEMA: llamada condicional de hook
-const paginatedData = showPagination
-  ? useTablePagination(sortedData, currentPage, pageSize)
-  : sortedData;
-
-// FIX: llamar siempre, controlar visualmente
-const paginatedData = useTablePagination(sortedData, currentPage, pageSize);
-// Luego usar showPagination para decidir si mostrar controles, no si computar
-```
-
-### 2. `getNestedValue` duplicado 3 veces
-
-- `utils/get-nested-value.ts`
-- `hooks/use-table-sort.tsx` (líneas 5-12)
-- `hooks/use-table-filter.tsx` (líneas 5-12)
-
-**Fix:** Los hooks deben importar del util compartido.
+Resueltos: el hook condicional de `useTablePagination` (HAG-108) y el
+`getNestedValue` triplicado, que ahora vive solo en `utils/get-nested-value.ts`
+y devuelve `unknown` (HAG-110).
 
 ### 3. `ColumnConfig.key` es `keyof T | string`
 
@@ -80,8 +63,8 @@ Definido en `types.ts:99` pero nunca consumido en `dynamic-table.tsx`.
 ## Roadmap de mejoras
 
 ### Fase 1: Corregir lo roto
-- [ ] Fix Rules of Hooks en `useTablePagination`
-- [ ] Eliminar `getNestedValue` duplicado
+- [x] Fix Rules of Hooks en `useTablePagination`
+- [x] Eliminar `getNestedValue` duplicado
 - [ ] Corregir `ColumnConfig.key` a `keyof T`
 - [ ] Agregar `getRowId` prop para key estable
 

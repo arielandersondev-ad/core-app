@@ -21,6 +21,9 @@ import {
   parseRefreshToken,
   refreshHashMatches,
 } from '../services/refresh-token.js';
+import type { BranchPreference } from '../services/active-branch.js';
+import type { AuthClientContext } from '../ports/auth-audit.log.js';
+import { branchSwitchedEvent } from '../services/auth-audit-events.js';
 
 const INVALID_SESSION = 'Sesión inválida o expirada';
 const REFRESH_IN_PROGRESS = 'La sesión se está renovando; reintenta la petición';
@@ -34,7 +37,18 @@ export class RefreshSessionUseCase {
     private readonly sessionIssuer: AuthSessionIssuer,
   ) {}
 
-  async execute(refreshToken: string, audience: TokenAudience, now = new Date()): Promise<AuthResult> {
+  /**
+   * `branchPreference` solo aplica a Dentistry: la última sucursal usada (no estricta) o un
+   * cambio explícito de sucursal (estricta), que se valida antes de rotar el refresh token
+   * para que un cambio rechazado no invalide la sesión del cliente.
+   */
+  async execute(
+    refreshToken: string,
+    audience: TokenAudience,
+    now = new Date(),
+    branchPreference: BranchPreference | null = null,
+    client: AuthClientContext = { ipAddress: null, userAgent: null },
+  ): Promise<AuthResult> {
     const parsed = parseRefreshToken(refreshToken);
     if (!parsed) throw new UnauthorizedException(INVALID_SESSION);
 
@@ -77,12 +91,24 @@ export class RefreshSessionUseCase {
       throw new ForbiddenException('La organización no tiene acceso a Dentistry');
     }
 
+    // Un cambio explícito de sucursal se valida antes de rotar y se audita en la misma
+    // transacción que la rotación. Los refresh ordinarios no se auditan (volumen alto;
+    // AuthSession.lastUsedAt ya registra su actividad).
+    // La sucursal se resuelve una sola vez, antes de rotar: un cambio inválido se rechaza
+    // sin tocar la sesión, y el token y la auditoría usan el mismo valor (HAG-119).
+    const scope = this.sessionIssuer.branchScope(record, audience, branchPreference);
+    const switchAudit =
+      audience === TOKEN_AUDIENCES.dentistry && branchPreference?.strict && scope.activeBranchId
+        ? branchSwitchedEvent(record, audience, session.id, scope.activeBranchId, client)
+        : undefined;
+
     const secret = generateRefreshSecret();
     const rotated = await this.sessions.rotate(
       session.id,
       session.refreshTokenHash,
       hashRefreshSecret(secret),
       now,
+      switchAudit,
     );
     if (!rotated) throw new ConflictException(REFRESH_IN_PROGRESS);
 
@@ -91,6 +117,7 @@ export class RefreshSessionUseCase {
       audience,
       { id: session.id, secret, expiresAt: session.expiresAt },
       now,
+      scope,
     );
   }
 }

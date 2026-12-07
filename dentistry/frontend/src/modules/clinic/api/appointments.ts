@@ -8,24 +8,12 @@ export class AppointmentApiError extends Error {
   }
 }
 
-export interface AppointmentServiceDto {
-  id?: string;
-  serviceId: string;
-  serviceName?: string;
-  priceMinor?: number | null;
-  currency?: string | null;
-  durationMinutes?: number | null;
-  notes?: string | null;
-}
-
 export interface AppointmentDto {
   id: string;
   organizationId: string;
   branchId: string;
   patientId: string;
   practitionerMembershipId?: string | null;
-  serviceId?: string;
-  serviceIds?: string[];
   treatmentId?: string | null;
   scheduledStartAt: string;
   scheduledEndAt: string;
@@ -47,12 +35,10 @@ export interface AppointmentDto {
   cancellationReason?: string | null;
   createdAt: string;
   updatedAt: string;
-  services?: AppointmentServiceDto[];
   patientName?: string;
   personName?: string;
   patientPhone?: string;
   personPhone?: string;
-  serviceName?: string;
 }
 
 export interface CreateAppointmentRequest {
@@ -60,8 +46,6 @@ export interface CreateAppointmentRequest {
   branchId: string;
   patientId: string;
   practitionerMembershipId?: string;
-  serviceId?: string;
-  serviceIds?: string[];
   treatmentId?: string;
   scheduledStartAt: string;
   scheduledEndAt: string;
@@ -150,9 +134,7 @@ export async function updateAppointmentStatus(
     );
     return data;
   } catch (error) {
-    if (error instanceof ApiError) {
-      throw new Error(error.message);
-    }
+    // Se conserva el ApiError (status y code) para que la vista distinga reglas de negocio de fallos del servidor.
     throw error;
   }
 }
@@ -171,9 +153,7 @@ export async function cancelAppointment(
     );
     return data;
   } catch (error) {
-    if (error instanceof ApiError) {
-      throw new Error(error.message);
-    }
+    // Se conserva el ApiError (status y code) para que la vista distinga reglas de negocio de fallos del servidor.
     throw error;
   }
 }

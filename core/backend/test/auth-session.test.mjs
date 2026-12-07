@@ -110,7 +110,7 @@ function setup({ dentistryAllowed = true } = {}) {
   return {
     sessions,
     users,
-    login: new LoginUseCase(users, hasher, policy, sessions, issuer),
+    login: new LoginUseCase(users, hasher, policy, sessions, issuer, { record: async () => {} }),
     refresh: new RefreshSessionUseCase(sessions, users, policy, issuer),
     logout: new LogoutUseCase(sessions),
   };
@@ -265,7 +265,12 @@ test('logout-all revoca todas las sesiones del usuario', async () => {
   const { login, logout, sessions } = setup();
   await login.execute(credentials, TOKEN_AUDIENCES.core, client);
   await login.execute(credentials, TOKEN_AUDIENCES.dentistry, client);
-  await logout.executeForUser(USER_ID);
+  await logout.executeForUser({
+    userId: USER_ID,
+    organizationId: ORG_ID,
+    membershipId: '00000000-0000-0000-0000-000000000002',
+    sessionId: [...sessions.rows.keys()][0],
+  });
   for (const row of sessions.rows.values()) assert.ok(row.revokedAt);
 });
 

@@ -5,8 +5,26 @@ import { Appointment } from '../dist/modules/appointment/domain/entities/appoint
 import { CreateAppointmentUseCase } from '../dist/modules/appointment/application/use-case/create-appointment.use-case.js';
 import { CreateAppointmentDto } from '../dist/modules/appointment/presentation/dto/create-appointment.dto.js';
 import { PrismaAppointmentRepository } from '../dist/modules/appointment/infrastructure/prisma-appointment.repository.js';
+import { AppointmentErrors } from '../dist/modules/appointment/application/appointment.errors.js';
+import { collection } from './support/in-memory-orm.mjs';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+
+// HAG-93: directorio de profesionales en memoria (membershipId -> sucursales).
+function practitionerDirectory(entries) {
+  return {
+    list: async ({ branchIds }) =>
+      Object.entries(entries)
+        .filter(([, branches]) => branches.some((id) => branchIds.includes(id)))
+        .map(([membershipId, branches]) => ({
+          membershipId,
+          displayName: 'Profesional',
+          roleName: null,
+          branchIds: branches.filter((id) => branchIds.includes(id)),
+        })),
+  };
+}
+
 
 const actor = randomUUID();
 const organizationId = randomUUID();
@@ -80,17 +98,14 @@ test('Appointment Entity: exige al menos patientId o personId', () => {
   );
 });
 
-test('Appointment Entity: inicializa correctamente con paciente o persona y deduplica servicios', () => {
+test('Appointment Entity: inicializa correctamente con paciente o persona, sin servicios (HAG-95)', () => {
   const patientId = randomUUID();
-  const svc1 = randomUUID();
-  const svc2 = randomUUID();
 
   const apptWithPatient = new Appointment({
     organizationId,
     branchId,
     patientId,
     practitionerMembershipId: actor,
-    serviceIds: [svc1, svc2, svc1], // con duplicado intencional
     createdByMembershipId: actor,
     scheduledStartAt: new Date('2026-11-01T10:00:00Z'),
     scheduledEndAt: new Date('2026-11-01T10:30:00Z'),
@@ -102,8 +117,7 @@ test('Appointment Entity: inicializa correctamente con paciente o persona y dedu
   assert.equal(apptWithPatient.personId, null);
   assert.equal(apptWithPatient.status, 'SCHEDULED');
   assert.equal(apptWithPatient.rowVersion, 1);
-  assert.deepEqual(apptWithPatient.serviceIds, [svc1, svc2]);
-  assert.equal(apptWithPatient.serviceId, svc1);
+  assert.equal('serviceIds' in apptWithPatient.toJSON(), false);
   assert.equal(apptWithPatient.reason, 'Control semestral');
   assert.equal(apptWithPatient.notes, 'Paciente puntual');
 
@@ -114,7 +128,6 @@ test('Appointment Entity: inicializa correctamente con paciente o persona y dedu
     branchId,
     personId,
     practitionerMembershipId: actor,
-    serviceId: svc1,
     createdByMembershipId: actor,
     scheduledStartAt: new Date('2026-11-01T11:00:00Z'),
     scheduledEndAt: new Date('2026-11-01T11:45:00Z'),
@@ -122,8 +135,7 @@ test('Appointment Entity: inicializa correctamente con paciente o persona y dedu
 
   assert.equal(apptWithPerson.patientId, null);
   assert.equal(apptWithPerson.personId, personId);
-  assert.deepEqual(apptWithPerson.serviceIds, [svc1]);
-  assert.equal(apptWithPerson.serviceId, svc1);
+  assert.equal('serviceId' in apptWithPerson.toJSON(), false);
 });
 
 test('Appointment Entity: ciclo de vida de transiciones de estado y restricciones de negocio', () => {
@@ -192,7 +204,7 @@ test('CreateAppointmentUseCase: rechaza acceso si la sucursal no está autorizad
     referencesBelongToOrganization: async () => true,
     hasOverlap: async () => false,
     create: async (a) => a,
-  });
+  }, practitionerDirectory({ [actor]: [branchId] }));
 
   await assert.rejects(
     useCase.execute({
@@ -209,27 +221,75 @@ test('CreateAppointmentUseCase: rechaza acceso si la sucursal no está autorizad
   );
 });
 
-test('CreateAppointmentUseCase: prohíbe asignación de citas a otra membresía (autoasignación estricta)', async () => {
-  const otherPractitioner = randomUUID();
-  const useCase = new CreateAppointmentUseCase({
-    referencesBelongToOrganization: async () => true,
-    hasOverlap: async () => false,
-    create: async (a) => a,
-  });
-
-  await assert.rejects(
-    useCase.execute({
-      organizationId,
-      branchId,
-      authorizedBranchIds: [branchId],
-      patientId: randomUUID(),
-      practitionerMembershipId: otherPractitioner, // diferente a createdByMembershipId
-      scheduledStartAt: new Date('2026-11-01T09:00:00Z'),
-      scheduledEndAt: new Date('2026-11-01T09:30:00Z'),
-      createdByMembershipId: actor,
-    }),
-    { status: 403, message: 'No puede asignar citas a otra membresía.' },
+test('CreateAppointmentUseCase: asigna la cita a otro profesional del directorio de la sucursal (HAG-93)', async () => {
+  const dentist = randomUUID();
+  let directoryScope = null;
+  let saved = null;
+  const directory = practitionerDirectory({ [dentist]: [branchId] });
+  const useCase = new CreateAppointmentUseCase(
+    {
+      referencesBelongToOrganization: async () => true,
+      hasOverlap: async () => false,
+      create: async (a) => (saved = a),
+    },
+    {
+      list: async (scope) => {
+        directoryScope = scope;
+        return directory.list(scope);
+      },
+    },
   );
+
+  await useCase.execute({
+    organizationId,
+    branchId,
+    authorizedBranchIds: [branchId],
+    patientId: randomUUID(),
+    practitionerMembershipId: dentist, // distinto de quien agenda (recepción)
+    scheduledStartAt: new Date('2026-11-01T09:00:00Z'),
+    scheduledEndAt: new Date('2026-11-01T09:30:00Z'),
+    createdByMembershipId: actor,
+  });
+  assert.deepEqual(directoryScope, { organizationId, branchIds: [branchId] });
+  assert.equal(saved.practitionerMembershipId, dentist);
+  assert.equal(saved.createdByMembershipId, actor);
+});
+
+test('CreateAppointmentUseCase: rechaza profesionales fuera del directorio o de otra sucursal (PRACTITIONER_NOT_AVAILABLE)', async () => {
+  const otherBranchDentist = randomUUID();
+  let writes = 0;
+  const useCase = new CreateAppointmentUseCase(
+    {
+      referencesBelongToOrganization: async () => true,
+      hasOverlap: async () => false,
+      create: async (a) => {
+        writes++;
+        return a;
+      },
+    },
+    practitionerDirectory({ [actor]: [branchId], [otherBranchDentist]: [randomUUID()] }),
+  );
+  const command = {
+    organizationId,
+    branchId,
+    authorizedBranchIds: [branchId],
+    patientId: randomUUID(),
+    scheduledStartAt: new Date('2026-11-01T09:00:00Z'),
+    scheduledEndAt: new Date('2026-11-01T09:30:00Z'),
+    createdByMembershipId: actor,
+  };
+
+  for (const practitionerMembershipId of [randomUUID(), otherBranchDentist]) {
+    await assert.rejects(useCase.execute({ ...command, practitionerMembershipId }), (error) => {
+      assert.equal(error.status, 400);
+      assert.equal(error.getResponse().code, 'PRACTITIONER_NOT_AVAILABLE');
+      return true;
+    });
+  }
+  assert.equal(writes, 0);
+  // Sin profesional la cita sigue siendo válida (queda sin asignar).
+  await useCase.execute(command);
+  assert.equal(writes, 1);
 });
 
 test('CreateAppointmentUseCase: rechaza si faltan tanto patientId como personId', async () => {
@@ -237,7 +297,7 @@ test('CreateAppointmentUseCase: rechaza si faltan tanto patientId como personId'
     referencesBelongToOrganization: async () => true,
     hasOverlap: async () => false,
     create: async (a) => a,
-  });
+  }, practitionerDirectory({ [actor]: [branchId] }));
 
   await assert.rejects(
     useCase.execute({
@@ -258,7 +318,7 @@ test('CreateAppointmentUseCase: rechaza fechas invertidas o fecha fin igual/meno
     referencesBelongToOrganization: async () => true,
     hasOverlap: async () => false,
     create: async (a) => a,
-  });
+  }, practitionerDirectory({ [actor]: [branchId] }));
 
   await assert.rejects(
     useCase.execute({
@@ -281,7 +341,7 @@ test('CreateAppointmentUseCase: rechaza referencias ajenas o inactivas (paciente
     hasOverlap: async () => false,
     create: async (a) => a,
   };
-  const useCase = new CreateAppointmentUseCase(mockRepo);
+  const useCase = new CreateAppointmentUseCase(mockRepo, practitionerDirectory({ [actor]: [branchId] }));
 
   await assert.rejects(
     useCase.execute({
@@ -290,25 +350,25 @@ test('CreateAppointmentUseCase: rechaza referencias ajenas o inactivas (paciente
       authorizedBranchIds: [branchId],
       patientId: randomUUID(),
       practitionerMembershipId: actor,
-      serviceIds: [randomUUID()],
       scheduledStartAt: new Date('2026-11-01T09:00:00Z'),
       scheduledEndAt: new Date('2026-11-01T09:30:00Z'),
       createdByMembershipId: actor,
     }),
     {
       status: 400,
-      message: 'Paciente, persona, servicio o tratamiento inválido para la organización.',
+      message: 'Paciente, persona o tratamiento inválido para la organización.',
     },
   );
 });
 
 test('CreateAppointmentUseCase: rechaza por solapamiento de horario (409 Conflict)', async () => {
+  // El solapamiento se comprueba de forma atómica al insertar: el repositorio lo rechaza.
   const mockRepo = {
     referencesBelongToOrganization: async () => true,
-    hasOverlap: async () => true, // Solapamiento detectado
-    create: async (a) => a,
+    hasOverlap: async () => { throw new Error('la comprobación previa no atómica ya no se usa'); },
+    create: async () => { throw AppointmentErrors.practitionerOverlap(); },
   };
-  const useCase = new CreateAppointmentUseCase(mockRepo);
+  const useCase = new CreateAppointmentUseCase(mockRepo, practitionerDirectory({ [actor]: [branchId] }));
 
   await assert.rejects(
     useCase.execute({
@@ -321,24 +381,24 @@ test('CreateAppointmentUseCase: rechaza por solapamiento de horario (409 Conflic
       scheduledEndAt: new Date('2026-11-01T09:30:00Z'),
       createdByMembershipId: actor,
     }),
-    {
-      status: 409,
-      message: 'El profesional ya cuenta con una cita programada en ese rango de horario.',
+    (error) => {
+      assert.equal(error.status, 409);
+      assert.equal(error.code, 'APPOINTMENT_PRACTITIONER_OVERLAP');
+      assert.equal(error.message, 'El profesional ya cuenta con una cita programada en ese rango de horario.');
+      return true;
     },
   );
 });
 
-test('CreateAppointmentUseCase: crea exitosamente cita con paciente y múltiples servicios', async () => {
+test('CreateAppointmentUseCase: crea exitosamente cita con paciente', async () => {
   const patientId = randomUUID();
-  const svc1 = randomUUID();
-  const svc2 = randomUUID();
   let savedAppointment = null;
 
   const mockRepo = {
     referencesBelongToOrganization: async (params) => {
       assert.equal(params.organizationId, organizationId);
       assert.equal(params.patientId, patientId);
-      assert.deepEqual(params.serviceIds, [svc1, svc2]);
+      assert.equal('serviceIds' in params, false);
       return true;
     },
     hasOverlap: async () => false,
@@ -348,14 +408,13 @@ test('CreateAppointmentUseCase: crea exitosamente cita con paciente y múltiples
     },
   };
 
-  const useCase = new CreateAppointmentUseCase(mockRepo);
+  const useCase = new CreateAppointmentUseCase(mockRepo, practitionerDirectory({ [actor]: [branchId] }));
   const result = await useCase.execute({
     organizationId,
     branchId,
     authorizedBranchIds: [branchId],
     patientId,
     practitionerMembershipId: actor,
-    serviceIds: [svc1, svc2],
     scheduledStartAt: new Date('2026-11-01T14:00:00Z'),
     scheduledEndAt: new Date('2026-11-01T15:00:00Z'),
     reason: 'Profilaxis dental y sellantes',
@@ -367,7 +426,6 @@ test('CreateAppointmentUseCase: crea exitosamente cita con paciente y múltiples
   assert.equal(result.patientId, patientId);
   assert.equal(result.personId, null);
   assert.equal(result.status, 'SCHEDULED');
-  assert.deepEqual(result.serviceIds, [svc1, svc2]);
   assert.equal(result.reason, 'Profilaxis dental y sellantes');
   assert.equal(result.notes, 'Alergia a la penicilina');
   assert.equal(savedAppointment, result);
@@ -384,7 +442,6 @@ test('CreateAppointmentDto: valida UUIDs obligatorios y formato ISO8601 de fecha
     practitionerMembershipId: 'tampoco-es-uuid',
     scheduledStartAt: 'fecha-completamente-invalida', // no ISO8601
     scheduledEndAt: 'mañana a las 11', // texto libre inválido
-    serviceIds: ['no-uuid-1', 'no-uuid-2'],
   });
 
   const errors = await validate(invalidDto);
@@ -392,14 +449,12 @@ test('CreateAppointmentDto: valida UUIDs obligatorios y formato ISO8601 de fecha
   assert.ok(errors.some((e) => e.property === 'practitionerMembershipId'));
   assert.ok(errors.some((e) => e.property === 'scheduledStartAt'));
   assert.ok(errors.some((e) => e.property === 'scheduledEndAt'));
-  assert.ok(errors.some((e) => e.property === 'serviceIds'));
 
   // DTO válido con paciente
   const validDtoPatient = plainToInstance(CreateAppointmentDto, {
     branchId: randomUUID(),
     patientId: randomUUID(),
     practitionerMembershipId: randomUUID(),
-    serviceIds: [randomUUID(), randomUUID()],
     scheduledStartAt: '2026-11-01T09:00:00.000Z',
     scheduledEndAt: '2026-11-01T09:45:00.000Z',
     reason: 'Evaluación inicial',
@@ -425,11 +480,6 @@ test('CreateAppointmentDto: valida exitosamente UUIDs v7 canónicos (018f..., 01
     branchId: '01a043d0-05e1-77ce-b3fe-aeccb845bbf0',
     patientId: '018f0000-0000-7000-8000-000000000001',
     practitionerMembershipId: '018f0000-0000-7000-8000-000000000003',
-    serviceId: '01a043d0-0000-7000-8000-000000000010',
-    serviceIds: [
-      '01a043d0-0000-7000-8000-000000000020',
-      '01a043d0-0000-7000-8000-000000000030',
-    ],
     treatmentId: '018f0000-0000-7000-8000-000000000099',
     scheduledStartAt: '2026-11-05T09:00:00.000Z',
     scheduledEndAt: '2026-11-05T10:00:00.000Z',
@@ -443,10 +493,10 @@ test('CreateAppointmentDto: valida exitosamente UUIDs v7 canónicos (018f..., 01
 
 
 // ============================================================================
-// 4. OPTIONAL PRACTITIONER & SERVICES TESTS (HAG-44)
+// 4. OPTIONAL PRACTITIONER TESTS (HAG-44); los servicios se retiraron en HAG-95
 // ============================================================================
 
-test('Appointment Entity: permite practitionerMembershipId nulo u omitido y servicios opcionales', () => {
+test('Appointment Entity: permite practitionerMembershipId nulo u omitido', () => {
   const patientId = randomUUID();
   const apptWithoutDoctor = new Appointment({
     organizationId,
@@ -458,8 +508,6 @@ test('Appointment Entity: permite practitionerMembershipId nulo u omitido y serv
   });
 
   assert.equal(apptWithoutDoctor.practitionerMembershipId, null);
-  assert.deepEqual(apptWithoutDoctor.serviceIds, []);
-  assert.equal(apptWithoutDoctor.serviceId, '');
   assert.equal(apptWithoutDoctor.status, 'SCHEDULED');
 
   const personId = randomUUID();
@@ -486,7 +534,7 @@ test('CreateAppointmentUseCase: crea exitosamente cita con solo { branchId, pati
     referencesBelongToOrganization: async (params) => {
       assert.equal(params.organizationId, organizationId);
       assert.equal(params.patientId, patientId);
-      assert.deepEqual(params.serviceIds, []);
+      assert.equal('serviceIds' in params, false);
       return true;
     },
     hasOverlap: async () => {
@@ -498,7 +546,7 @@ test('CreateAppointmentUseCase: crea exitosamente cita con solo { branchId, pati
     },
   };
 
-  const useCase = new CreateAppointmentUseCase(mockRepo);
+  const useCase = new CreateAppointmentUseCase(mockRepo, practitionerDirectory({ [actor]: [branchId] }));
   const result = await useCase.execute({
     organizationId,
     branchId,
@@ -513,7 +561,6 @@ test('CreateAppointmentUseCase: crea exitosamente cita con solo { branchId, pati
   assert.equal(result.patientId, patientId);
   assert.equal(result.personId, null);
   assert.equal(result.practitionerMembershipId, null);
-  assert.deepEqual(result.serviceIds, []);
   assert.equal(savedAppt, result);
 });
 
@@ -525,7 +572,7 @@ test('CreateAppointmentUseCase: crea exitosamente cita con solo { branchId, pers
     referencesBelongToOrganization: async (params) => {
       assert.equal(params.organizationId, organizationId);
       assert.equal(params.personId, personId);
-      assert.deepEqual(params.serviceIds, []);
+      assert.equal('serviceIds' in params, false);
       return true;
     },
     hasOverlap: async () => false,
@@ -535,7 +582,7 @@ test('CreateAppointmentUseCase: crea exitosamente cita con solo { branchId, pers
     },
   };
 
-  const useCase = new CreateAppointmentUseCase(mockRepo);
+  const useCase = new CreateAppointmentUseCase(mockRepo, practitionerDirectory({ [actor]: [branchId] }));
   const result = await useCase.execute({
     organizationId,
     branchId,
@@ -551,7 +598,6 @@ test('CreateAppointmentUseCase: crea exitosamente cita con solo { branchId, pers
   assert.equal(result.personId, personId);
   assert.equal(result.patientId, null);
   assert.equal(result.practitionerMembershipId, null);
-  assert.deepEqual(result.serviceIds, []);
   assert.equal(savedAppt, result);
 });
 
@@ -577,7 +623,7 @@ test('CreateAppointmentDto: valida exitosamente payload mínimo con solo { branc
   assert.equal(errorsPerson.length, 0, JSON.stringify(errorsPerson));
 });
 
-test('Appointment Entity: soporta y serializa en toJSON() patientName, patientPhone, personName, personPhone y serviceName', () => {
+test('Appointment Entity: soporta y serializa en toJSON() patientName, patientPhone, personName y personPhone, sin serviceName', () => {
   const patientId = randomUUID();
   const appt = new Appointment({
     organizationId,
@@ -588,29 +634,26 @@ test('Appointment Entity: soporta y serializa en toJSON() patientName, patientPh
     scheduledEndAt: new Date('2026-11-05T09:30:00Z'),
     patientName: 'Carlos Gardel',
     patientPhone: '+591 70012345',
-    serviceName: 'Limpieza Dental',
   });
 
   assert.equal(appt.patientName, 'Carlos Gardel');
   assert.equal(appt.patientPhone, '+591 70012345');
-  assert.equal(appt.serviceName, 'Limpieza Dental');
+  assert.equal('serviceName' in appt, false);
   assert.equal(appt.personName, null);
   assert.equal(appt.personPhone, null);
 
   const json = JSON.parse(JSON.stringify(appt));
   assert.equal(json.patientName, 'Carlos Gardel');
   assert.equal(json.patientPhone, '+591 70012345');
-  assert.equal(json.serviceName, 'Limpieza Dental');
+  assert.equal('serviceName' in json, false);
   assert.equal(json.personName, null);
   assert.equal(json.personPhone, null);
   assert.equal(json.status, 'SCHEDULED');
 });
 
-test('PrismaAppointmentRepository: findByFilters y findById enriquecen citas con datos reales de Paciente, Persona y DentalService', async () => {
+test('PrismaAppointmentRepository: findByFilters y findById enriquecen citas con Paciente y Persona sin consultar servicios', async () => {
   const patientId = randomUUID();
   const personId = randomUUID();
-  const svc1 = randomUUID();
-  const svc2 = randomUUID();
   const appt1Id = randomUUID();
   const appt2Id = randomUUID();
 
@@ -661,102 +704,24 @@ test('PrismaAppointmentRepository: findByFilters y findById enriquecen citas con
     },
   ];
 
-  const fakeServices = [
-    {
-      id: randomUUID(),
-      organizationId,
-      appointmentId: appt1Id,
-      serviceId: svc1,
-      priceMinor: 15000,
-      currency: 'BOB',
-      durationMinutes: 30,
-      notes: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    },
-    {
-      id: randomUUID(),
-      organizationId,
-      appointmentId: appt2Id,
-      serviceId: svc2,
-      priceMinor: 20000,
-      currency: 'BOB',
-      durationMinutes: 30,
-      notes: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    },
+  const fail = (name) => () => { throw new Error(`no debe consultar ${name}`); };
+  // Pacientes y personas de la organización: el repositorio solo debe pedir los presentes.
+  const patients = [
+    { id: patientId, organizationId, firstName: 'Ana', lastName: 'Gomez', phone: '+591 71122334' },
+    { id: randomUUID(), organizationId, firstName: 'Sin', lastName: 'Cita', phone: null },
   ];
-
+  const persons = [
+    { id: personId, organizationId, firstName: 'Beto', lastName: 'Perez', phone: '+591 75566778' },
+  ];
   const fakePrisma = {
     orm: {
       dentistry: {
-        Appointment: {
-          where: () => ({ all: async () => fakeRows }),
-          first: async ({ id }) => fakeRows.find((r) => r.id === id) || null,
-        },
-        AppointmentService: {
-          where: ({ appointmentId }) => ({
-            all: async () =>
-              appointmentId
-                ? fakeServices.filter((s) => s.appointmentId === appointmentId)
-                : fakeServices,
-          }),
-        },
-        Patient: {
-          where: () => ({
-            all: async () => [
-              {
-                id: patientId,
-                organizationId,
-                firstName: 'Ana',
-                lastName: 'Gomez',
-                phone: '+591 71122334',
-              },
-            ],
-          }),
-          first: async ({ id }) =>
-            id === patientId
-              ? {
-                  id: patientId,
-                  organizationId,
-                  firstName: 'Ana',
-                  lastName: 'Gomez',
-                  phone: '+591 71122334',
-                }
-              : null,
-        },
-        Person: {
-          where: () => ({
-            all: async () => [
-              {
-                id: personId,
-                organizationId,
-                firstName: 'Beto',
-                lastName: 'Perez',
-                phone: '+591 75566778',
-              },
-            ],
-          }),
-          first: async ({ id }) =>
-            id === personId
-              ? {
-                  id: personId,
-                  organizationId,
-                  firstName: 'Beto',
-                  lastName: 'Perez',
-                  phone: '+591 75566778',
-                }
-              : null,
-        },
-        DentalService: {
-          where: () => ({
-            all: async () => [
-              { id: svc1, name: 'Ortodoncia Preventiva' },
-              { id: svc2, name: 'Extracción Simple' },
-            ],
-          }),
-        },
+        Appointment: collection(fakeRows),
+        // HAG-95: el repositorio ya no lee servicios; si lo intentara, el test falla.
+        AppointmentService: { where: fail('AppointmentService') },
+        Patient: collection(patients),
+        Person: collection(persons),
+        DentalService: { where: fail('DentalService') },
       },
     },
   };
@@ -777,7 +742,7 @@ test('PrismaAppointmentRepository: findByFilters y findById enriquecen citas con
   assert.equal(apt1.patientName, 'Ana Gomez');
   assert.equal(apt1.patientPhone, '+591 71122334');
   assert.equal(apt1.personName, null);
-  assert.equal(apt1.serviceName, 'Ortodoncia Preventiva');
+  assert.equal(apt1.serviceName, undefined);
 
   // Cita 2: Persona
   const apt2 = list.find((a) => a.id === appt2Id);
@@ -785,18 +750,35 @@ test('PrismaAppointmentRepository: findByFilters y findById enriquecen citas con
   assert.equal(apt2.personName, 'Beto Perez');
   assert.equal(apt2.personPhone, '+591 75566778');
   assert.equal(apt2.patientName, null);
-  assert.equal(apt2.serviceName, 'Extracción Simple');
+  assert.equal(apt2.serviceName, undefined);
 
   // 2. findById
   const single1 = await repository.findById(appt1Id, organizationId);
   assert.ok(single1);
   assert.equal(single1.patientName, 'Ana Gomez');
   assert.equal(single1.patientPhone, '+591 71122334');
-  assert.equal(single1.serviceName, 'Ortodoncia Preventiva');
+  assert.equal(single1.serviceName, undefined);
 
   const single2 = await repository.findById(appt2Id, organizationId);
   assert.ok(single2);
   assert.equal(single2.personName, 'Beto Perez');
   assert.equal(single2.personPhone, '+591 75566778');
-  assert.equal(single2.serviceName, 'Extracción Simple');
+  assert.equal(single2.serviceName, undefined);
+});
+
+test('ListAppointmentsUseCase: un rango explícito no puede superar 92 días', async () => {
+  const { ListAppointmentsUseCase } = await import(
+    '../dist/modules/appointment/application/use-case/list-appointments.use-case.js'
+  );
+  let calls = 0;
+  const useCase = new ListAppointmentsUseCase({ findByFilters: async () => { calls++; return []; } });
+  const base = { organizationId, authorizedBranchIds: [branchId] };
+  // Semana y mes de la agenda: permitidos.
+  await useCase.execute({ ...base, startDate: new Date('2026-11-01T04:00:00Z'), endDate: new Date('2026-11-08T03:59:59.999Z') });
+  await useCase.execute({ ...base, startDate: new Date('2026-11-01T00:00:00Z'), endDate: new Date('2027-02-01T00:00:00Z') });
+  await assert.rejects(
+    useCase.execute({ ...base, startDate: new Date('2026-01-01T00:00:00Z'), endDate: new Date('2026-12-31T00:00:00Z') }),
+    (error) => error.getStatus() === 400 && error.getResponse().code === 'APPOINTMENT_RANGE_TOO_LARGE',
+  );
+  assert.equal(calls, 2);
 });

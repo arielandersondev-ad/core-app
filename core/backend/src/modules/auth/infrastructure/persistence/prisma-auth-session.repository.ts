@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../common/infrastructure/prisma.service.js';
+import { writeAuditLog } from '../../../../common/infrastructure/prisma-audit.writer.js';
+import type { AuthAuditEvent } from '../../application/ports/auth-audit.log.js';
 import {
   AuthSessionRepository,
   type AuthSessionRecord,
   type NewAuthSession,
 } from '../../application/ports/auth-session.repository.js';
+import { toAuditLogEntry } from './auth-audit.mapper.js';
 
 type AuthSessionRow = {
   id: string;
@@ -52,20 +55,55 @@ export class PrismaAuthSessionRepository extends AuthSessionRepository {
     return row ? toRecord(row) : null;
   }
 
-  async rotate(id: string, expectedHash: string, nextHash: string, usedAt: Date): Promise<boolean> {
-    const updated = await this.prisma.orm.core.AuthSession.where({
-      id,
-      refreshTokenHash: expectedHash,
-      revokedAt: null,
-    }).updateAndCount({ refreshTokenHash: nextHash, lastUsedAt: usedAt });
-    return updated === 1;
+  async rotate(
+    id: string,
+    expectedHash: string,
+    nextHash: string,
+    usedAt: Date,
+    audit?: AuthAuditEvent,
+  ): Promise<boolean> {
+    if (!audit) {
+      const updated = await this.prisma.orm.core.AuthSession.where({
+        id,
+        refreshTokenHash: expectedHash,
+        revokedAt: null,
+      }).updateAndCount({ refreshTokenHash: nextHash, lastUsedAt: usedAt });
+      return updated === 1;
+    }
+    return await this.prisma.transaction(async (tx) => {
+      const updated = await tx.orm.core.AuthSession.where({
+        id,
+        refreshTokenHash: expectedHash,
+        revokedAt: null,
+      }).updateAndCount({ refreshTokenHash: nextHash, lastUsedAt: usedAt });
+      if (updated !== 1) return false;
+      await writeAuditLog(tx, toAuditLogEntry(audit));
+      return true;
+    });
   }
 
-  async revoke(id: string, revokedAt: Date): Promise<void> {
-    await this.prisma.orm.core.AuthSession.where({ id, revokedAt: null }).updateAndCount({ revokedAt });
+  async revoke(id: string, revokedAt: Date, audit?: AuthAuditEvent): Promise<void> {
+    if (!audit) {
+      await this.prisma.orm.core.AuthSession.where({ id, revokedAt: null }).updateAndCount({ revokedAt });
+      return;
+    }
+    await this.prisma.transaction(async (tx) => {
+      const updated = await tx.orm.core.AuthSession.where({ id, revokedAt: null }).updateAndCount({ revokedAt });
+      // Un logout repetido o concurrente no deja un segundo evento.
+      if (updated === 1) await writeAuditLog(tx, toAuditLogEntry(audit));
+    });
   }
 
-  async revokeAllForUser(userId: string, revokedAt: Date): Promise<number> {
-    return await this.prisma.orm.core.AuthSession.where({ userId, revokedAt: null }).updateAndCount({ revokedAt });
+  async revokeAllForUser(userId: string, revokedAt: Date, audit?: AuthAuditEvent): Promise<number> {
+    if (!audit) {
+      return await this.prisma.orm.core.AuthSession.where({ userId, revokedAt: null }).updateAndCount({ revokedAt });
+    }
+    return await this.prisma.transaction(async (tx) => {
+      const revokedSessions = await tx.orm.core.AuthSession.where({ userId, revokedAt: null }).updateAndCount({
+        revokedAt,
+      });
+      await writeAuditLog(tx, toAuditLogEntry(audit, { revokedSessions }));
+      return revokedSessions;
+    });
   }
 }

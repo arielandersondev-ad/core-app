@@ -15,6 +15,7 @@ import { ClinicalFileErrors } from '../clinical-file.errors.js';
 
 export type CompleteClinicalFileUploadCommand = ClinicalFileScope & {
   fileId: string;
+  authorizedBranchIds: readonly string[];
   actorMembershipId: string;
 };
 
@@ -38,7 +39,11 @@ export class CompleteClinicalFileUploadUseCase {
       organizationId: command.organizationId,
       patientId: command.patientId,
     };
-    const file = await this.access.loadFile(scope, command.fileId);
+    const file = await this.access.loadFileInBranches(
+      scope,
+      command.fileId,
+      command.authorizedBranchIds,
+    );
     if (file.uploadStatus === 'READY') return file;
     if (file.uploadStatus !== 'PENDING') throw ClinicalFileErrors.notPending();
     if (file.uploadExpiresAt && file.uploadExpiresAt <= now) {

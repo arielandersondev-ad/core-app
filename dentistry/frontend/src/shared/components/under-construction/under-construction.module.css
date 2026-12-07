@@ -1,0 +1,246 @@
+/*
+ * Escena "en construcción": una hormiga trae bloques desde la izquierda y un
+ * cuervo sube otros a la torre. Los colores salen de los tokens del tema, así
+ * que la escena se adapta a todos los temas claros y oscuros.
+ */
+
+.scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+}
+
+.sky {
+  fill: color-mix(in oklab, var(--primary-subtle) 55%, var(--surface));
+}
+
+.ground {
+  fill: color-mix(in oklab, var(--border) 70%, var(--surface));
+}
+
+.groundLine {
+  stroke: var(--border-strong);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.block {
+  fill: var(--primary);
+  stroke: color-mix(in oklab, var(--primary) 65%, var(--foreground));
+  stroke-width: 1.5;
+}
+
+.blockAlt {
+  fill: var(--primary-accent);
+  stroke: color-mix(in oklab, var(--primary-accent) 60%, var(--foreground));
+  stroke-width: 1.5;
+}
+
+.cargo {
+  fill: var(--warning);
+  stroke: color-mix(in oklab, var(--warning) 60%, var(--foreground));
+  stroke-width: 1.5;
+}
+
+.slot {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.crane {
+  stroke: var(--border-strong);
+  stroke-width: 2;
+  stroke-linecap: round;
+  fill: none;
+}
+
+/*
+ * Hormiga y cuervo son oscuros en todos los temas: se parte del color de texto
+ * y se mezcla con negro. En temas oscuros un contorno claro los despega del fondo.
+ */
+.creature {
+  fill: color-mix(in oklab, var(--foreground) 22%, black);
+  stroke: color-mix(in oklab, var(--foreground) 45%, transparent);
+  stroke-width: 1;
+}
+
+.creatureLine {
+  stroke: color-mix(in oklab, var(--foreground) 50%, black);
+  stroke-width: 2;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.eye {
+  fill: var(--surface);
+}
+
+.beak {
+  fill: var(--warning);
+}
+
+/* ── Hormiga: camina de la izquierda hasta la pila al pie de la torre ── */
+
+.antWalk {
+  animation: ant-walk 8s linear infinite;
+}
+
+.legsA,
+.legsB {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+
+.legsA {
+  animation: leg-swing 0.36s ease-in-out infinite alternate;
+}
+
+.legsB {
+  animation: leg-swing 0.36s ease-in-out infinite alternate-reverse;
+}
+
+.antBob {
+  animation: ant-bob 0.36s ease-in-out infinite alternate;
+}
+
+@keyframes ant-walk {
+  0% {
+    transform: translateX(-250px);
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  80% {
+    transform: translateX(110px);
+    opacity: 1;
+  }
+  88%,
+  100% {
+    transform: translateX(110px);
+    opacity: 0;
+  }
+}
+
+@keyframes leg-swing {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+
+@keyframes ant-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-1.5px);
+  }
+}
+
+/* ── Cuervo: sube un bloque desde la pila hasta el hueco de la torre ── */
+
+.crowFlight {
+  animation: crow-flight 8s ease-in-out infinite;
+}
+
+.crowCargo {
+  animation: crow-cargo 8s ease-in-out infinite;
+}
+
+.placedBlock {
+  animation: placed-block 8s ease-in-out infinite;
+}
+
+.wing {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flap 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes crow-flight {
+  0%,
+  8% {
+    transform: translate(0, 0);
+  }
+  45%,
+  55% {
+    transform: translate(138px, -74px);
+  }
+  92%,
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes crow-cargo {
+  0%,
+  52% {
+    opacity: 1;
+  }
+  54%,
+  94% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes placed-block {
+  0%,
+  52% {
+    opacity: 0;
+  }
+  54%,
+  88% {
+    opacity: 1;
+  }
+  96%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes flap {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(-0.55);
+  }
+}
+
+/*
+ * Sin animaciones: la escena queda quieta con la hormiga a medio camino, el
+ * cuervo en la cima y el bloque ya colocado.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .antWalk,
+  .legsA,
+  .legsB,
+  .antBob,
+  .crowFlight,
+  .crowCargo,
+  .placedBlock,
+  .wing {
+    animation: none;
+  }
+
+  .crowFlight {
+    transform: translate(138px, -74px);
+  }
+
+  .crowCargo {
+    opacity: 0;
+  }
+
+  .placedBlock {
+    opacity: 1;
+  }
+}

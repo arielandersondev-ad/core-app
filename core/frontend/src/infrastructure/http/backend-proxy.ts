@@ -3,6 +3,7 @@ import 'server-only';
 import type { NextRequest } from 'next/server';
 import { env } from '@/infrastructure/config/env';
 import { getSessionToken } from '@/infrastructure/auth/server-session';
+import { bffHeaders, clientIpFromHeaders } from '@/infrastructure/http/client-ip';
 
 const MAX_BODY_BYTES = 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -15,6 +16,8 @@ type ProxyRule = {
   methods: readonly ProxyMethod[];
   pattern: RegExp;
   backendPath: (match: RegExpExecArray) => string;
+  /** false: la query string no se reenvía al backend. */
+  forwardQuery?: false;
 };
 
 const proxyRules: readonly ProxyRule[] = [
@@ -57,6 +60,20 @@ const proxyRules: readonly ProxyRule[] = [
     backendPath: () => '/organizations',
   },
   {
+    // Una organización (HAG-143). Sin parámetros de consulta.
+    methods: ['GET'],
+    pattern: new RegExp(`^organizations/(${UUID_SEGMENT})$`),
+    backendPath: (match) => `/organizations/${match[1]}`,
+    forwardQuery: false,
+  },
+  {
+    // Totales de sucursales para el panel (HAG-143). Sin parámetros de consulta.
+    methods: ['GET'],
+    pattern: /^branches\/summary$/,
+    backendPath: () => '/branches/summary',
+    forwardQuery: false,
+  },
+  {
     methods: ['GET'],
     pattern: new RegExp(`^organizations/(${UUID_SEGMENT})/branches$`),
     backendPath: (match) => `/organizations/${match[1]}/branches`,
@@ -67,9 +84,30 @@ const proxyRules: readonly ProxyRule[] = [
     backendPath: (match) => `/organizations/${match[1]}/users`,
   },
   {
+    // Roles de la membresía de un usuario (HAG-106). Core puede editar cualquier organización;
+    // el propietario solo la suya: lo decide el backend.
+    methods: ['GET', 'PUT'],
+    pattern: new RegExp(`^organizations/(${UUID_SEGMENT})/users/(${UUID_SEGMENT})/roles$`),
+    backendPath: (match) => `/organizations/${match[1]}/users/${match[2]}/roles`,
+  },
+  {
     methods: ['POST'],
     pattern: /^organizations\/setup$/,
     backendPath: () => '/organizations/setup',
+  },
+  {
+    // Alta de una sucursal en una organización existente (HAG-128). Sin parámetros de consulta.
+    methods: ['POST'],
+    pattern: /^branches\/create$/,
+    backendPath: () => '/branches/create',
+    forwardQuery: false,
+  },
+  {
+    // Desactivar y reactivar una sucursal (HAG-142). Sin parámetros de consulta.
+    methods: ['POST'],
+    pattern: new RegExp(`^branches/(${UUID_SEGMENT})/(deactivate|reactivate)$`),
+    backendPath: (match) => `/branches/${match[1]}/${match[2]}`,
+    forwardQuery: false,
   },
 
   //USers
@@ -79,9 +117,37 @@ const proxyRules: readonly ProxyRule[] = [
     backendPath: () => '/users',
   },
   {
+    // Un usuario con la forma de la lista (HAG-141). Sin parámetros de consulta.
+    methods: ['GET'],
+    pattern: new RegExp(`^users/(${UUID_SEGMENT})$`),
+    backendPath: (match) => `/users/${match[1]}`,
+    forwardQuery: false,
+  },
+  {
     methods: ['POST'],
     pattern: /^users\/create$/,
     backendPath: () => '/users/create',
+  },
+  {
+    // Restablecer la contraseña de otra persona (HAG-122). Sin parámetros de consulta.
+    methods: ['POST'],
+    pattern: new RegExp(`^users/(${UUID_SEGMENT})/password-reset$`),
+    backendPath: (match) => `/users/${match[1]}/password-reset`,
+    forwardQuery: false,
+  },
+  {
+    // Suspender, reactivar y dar de baja una membresía (HAG-130). Sin parámetros de consulta.
+    methods: ['POST'],
+    pattern: new RegExp(`^users/(${UUID_SEGMENT})/memberships/(${UUID_SEGMENT})/(suspend|reactivate|remove)$`),
+    backendPath: (match) => `/users/${match[1]}/memberships/${match[2]}/${match[3]}`,
+    forwardQuery: false,
+  },
+  {
+    // Sucursales asignadas a la membresía de un usuario (HAG-144). Sin parámetros de consulta.
+    methods: ['PUT'],
+    pattern: new RegExp(`^users/(${UUID_SEGMENT})/memberships/(${UUID_SEGMENT})/branches$`),
+    backendPath: (match) => `/users/${match[1]}/memberships/${match[2]}/branches`,
+    forwardQuery: false,
   },
   //ROles
   {
@@ -115,7 +181,7 @@ function resolveBackendPath(method: ProxyMethod, path: string) {
   for (const rule of proxyRules) {
     const match = rule.pattern.exec(path);
     if (match && rule.methods.includes(method)) {
-      return rule.backendPath(match);
+      return { path: rule.backendPath(match), forwardQuery: rule.forwardQuery !== false };
     }
   }
 
@@ -134,6 +200,8 @@ function hasValidOrigin(request: NextRequest) {
 function createBackendHeaders(request: NextRequest, token: string) {
   const headers = new Headers({
     Authorization: `Bearer ${token}`,
+    // IP del navegador para los límites y auditorías de Core (HAG-124).
+    ...bffHeaders(clientIpFromHeaders(request.headers)),
   });
 
   for (const name of ['accept', 'content-type', 'if-match']) {
@@ -149,7 +217,7 @@ function createBackendHeaders(request: NextRequest, token: string) {
 function createBrowserHeaders(response: Response) {
   const headers = new Headers(NO_STORE_HEADERS);
 
-  for (const name of ['content-type', 'content-disposition', 'etag']) {
+  for (const name of ['content-type', 'content-disposition', 'etag', 'retry-after']) {
     const value = response.headers.get(name);
     if (value) {
       headers.set(name, value);
@@ -208,8 +276,8 @@ export async function proxyToBackend(request: NextRequest, pathSegments: string[
     body = requestBody;
   }
 
-  const backendUrl = new URL(backendPath, env.apiUrl);
-  backendUrl.search = request.nextUrl.search;
+  const backendUrl = new URL(backendPath.path, env.apiUrl);
+  if (backendPath.forwardQuery) backendUrl.search = request.nextUrl.search;
 
   try {
     const response = await fetch(backendUrl, {

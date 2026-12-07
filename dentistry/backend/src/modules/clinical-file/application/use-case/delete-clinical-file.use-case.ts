@@ -29,14 +29,11 @@ export class DeleteClinicalFileUseCase {
     command: DeleteClinicalFileCommand,
     now: Date = new Date(),
   ): Promise<ClinicalFile> {
-    const file = await this.access.loadFile(command, command.fileId);
-    if (file.clinicalEncounterId) {
-      await this.access.assertEncounterBranch(
-        command,
-        file.clinicalEncounterId,
-        command.authorizedBranchIds,
-      );
-    }
+    await this.access.loadFileInBranches(
+      command,
+      command.fileId,
+      command.authorizedBranchIds,
+    );
     const deleted = await this.fileRepository.softDelete(
       command,
       command.fileId,

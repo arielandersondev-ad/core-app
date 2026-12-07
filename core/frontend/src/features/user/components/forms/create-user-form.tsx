@@ -10,17 +10,32 @@ import { PersonalDataFields } from './personal-data-fields';
 import { UserAssignmentFields } from './user-assignment-fields';
 import { createUserDefaultValues, CreateUserFormValues, createUserSchema, toCreateUserItem } from '../../chemas/create-user.schema';
 import { CredentialsFields } from './credential-fields';
+import { passwordPolicyMessage } from '../../chemas/password-policy';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
+
+/** Accesos con los que se abre el formulario; el usuario puede cambiarlos. */
+export type CreateUserAssignment = {
+  organizationId: string;
+  branchIds?: string[];
+};
 
 type CreateUserFormProps = {
   onCancel: () => void;
   onCreated: () => void;
+  initialAssignment?: CreateUserAssignment;
 };
 
 export function CreateUserForm({
   onCancel,
   onCreated,
+  initialAssignment,
 }: CreateUserFormProps) {
   const createUser = useCreateUser();
+  const defaultValues: CreateUserFormValues = {
+    ...createUserDefaultValues,
+    organizationId: initialAssignment?.organizationId ?? '',
+    branchIds: initialAssignment?.branchIds ?? [],
+  };
 
   const {
     control,
@@ -34,7 +49,7 @@ export function CreateUserForm({
     },
   } = useForm<CreateUserFormValues>({
     resolver: zodResolver(createUserSchema),
-    defaultValues: createUserDefaultValues,
+    defaultValues,
   });
 
   const submitting = isSubmitting || createUser.isPending;
@@ -43,7 +58,7 @@ export function CreateUserForm({
   async function onSubmit(values: CreateUserFormValues) {
     try {
       await createUser.mutateAsync(toCreateUserItem(values));
-      reset(createUserDefaultValues);
+      reset(defaultValues);
       onCreated();
     } catch {
       // La mutación conserva el error para mostrarlo en el formulario.
@@ -113,16 +128,13 @@ function getSubmitError(error: unknown): string | null {
     return null;
   }
 
+  // HAG-120: la política la aplica el backend; se muestran las reglas incumplidas.
   if (
-    isAxiosError<{ message?: string }>(error) &&
-    typeof error.response?.data?.message === 'string'
+    isAxiosError<{ code?: string; rules?: unknown }>(error) &&
+    error.response?.data?.code === 'PASSWORD_POLICY'
   ) {
-    return error.response.data.message;
+    return passwordPolicyMessage(error.response.data.rules);
   }
 
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-
-  return 'No se pudo crear el usuario. Inténtalo nuevamente.';
+  return apiErrorMessage(error, 'No se pudo crear el usuario. Inténtalo nuevamente.');
 }

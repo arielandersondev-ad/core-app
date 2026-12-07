@@ -2,11 +2,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   accessTokenSecondsLeft,
   DENTISTRY_ACCESS_COOKIE,
+  DENTISTRY_BRANCH_COOKIE,
   DENTISTRY_REFRESH_COOKIE,
+  parseLastUsedBranch,
   REFRESH_LEEWAY_SECONDS,
   sessionCookies,
 } from "@/infrastructure/auth/session";
 import { requestSessionRefresh } from "@/infrastructure/auth/session-refresh";
+import { clientIpFromHeaders } from "@/infrastructure/http/client-ip";
 
 function isApiRequest(request: NextRequest) {
   return request.nextUrl.pathname.startsWith("/api/");
@@ -39,7 +42,12 @@ export async function proxy(request: NextRequest) {
     return secondsLeft > 0 ? NextResponse.next() : rejectSession(request, true);
   }
 
-  const outcome = await requestSessionRefresh(refreshToken);
+  // La última sucursal usada viaja como preferencia para que la renovación no cambie de sucursal.
+  const outcome = await requestSessionRefresh(
+    refreshToken,
+    parseLastUsedBranch(request.cookies.get(DENTISTRY_BRANCH_COOKIE)?.value),
+    clientIpFromHeaders(request.headers),
+  );
   if (outcome.kind === "renewed") {
     const cookies = sessionCookies(outcome.tokens);
     // La petición actual debe usar ya el token nuevo (layouts y route handlers).
@@ -49,7 +57,8 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  // Rotación concurrente o servicio caído: se conserva la sesión mientras el access siga vigente.
+  // Rotación concurrente, servicio caído o límite de peticiones (429): se conserva la sesión
+  // mientras el access siga vigente.
   if (outcome.kind !== "invalid" && (secondsLeft > 0 || isApiRequest(request))) {
     return NextResponse.next();
   }
@@ -59,8 +68,9 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/dashboard/:path*", "/agenda/:path*", "/patients/:path*",
-    "/treatments/:path*", "/inventory/:path*", "/payments/:path*",
-    "/register-payment/:path*",
+    "/treatments/:path*", "/payments/:path*",
+    "/register-payment/:path*", "/services/:path*", "/inventory/:path*",
+    "/my-clinic/:path*", "/my-profile/:path*",
     "/api/:path*",
   ],
 };

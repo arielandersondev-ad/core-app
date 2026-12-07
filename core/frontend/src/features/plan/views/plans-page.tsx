@@ -1,20 +1,20 @@
 'use client';
 
 import { useState } from 'react';
-import { isAxiosError } from 'axios';
 import { Badge, Button, MobileCardItem, ResponsiveModal } from '@/shared/components/ui';
 
 import { PlanFormDialog } from '../components/plan-form-dialog';
 import { AssignPlanDialog } from '../components/assign-plan-dialog';
 import { useDeletePlan, usePlanAssignments, usePlans, useUpdateAssignmentStatus } from '../hooks/use-plans';
 import type { AssignmentStatus, Plan, OrganizationPlanAssignment } from '../types/plan';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 const dateFormat = new Intl.DateTimeFormat('es-BO', { dateStyle: 'medium' });
 const moneyFormat = (currency: string) => new Intl.NumberFormat('es-BO', { style: 'currency', currency });
 const statusLabel: Record<AssignmentStatus, string> = { ACTIVE: 'Activo', TRIALING: 'Prueba', SUSPENDED: 'Suspendido', CANCELED: 'Cancelado' };
 
 function errorMessage(error: unknown, fallback: string) {
-  return isAxiosError(error) && typeof error.response?.data?.message === 'string' ? error.response.data.message : fallback;
+  return apiErrorMessage(error, fallback);
 }
 
 export default function PlansPage() {

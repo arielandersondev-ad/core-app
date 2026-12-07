@@ -16,6 +16,22 @@ import { CreateAppointmentDto } from '../dist/modules/appointment/presentation/d
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
+// HAG-93: directorio de profesionales en memoria (membershipId -> sucursales).
+function practitionerDirectory(entries) {
+  return {
+    list: async ({ branchIds }) =>
+      Object.entries(entries)
+        .filter(([, branches]) => branches.some((id) => branchIds.includes(id)))
+        .map(([membershipId, branches]) => ({
+          membershipId,
+          displayName: 'Profesional',
+          roleName: null,
+          branchIds: branches.filter((id) => branchIds.includes(id)),
+        })),
+  };
+}
+
+
 const actor = randomUUID(),
   organizationId = randomUUID();
 function patient() {
@@ -337,45 +353,40 @@ test('la lectura y actualización rechazan pacientes eliminados usando deletedAt
   );
 });
 
-test('el DTO admite UUIDv7 en todos los servicios y rechaza un valor que no es lista', async () => {
+test('el DTO admite UUIDv7 y ya no declara servicios (HAG-95)', async () => {
   const payload = {
     branchId: randomUUID(),
-    patientId: randomUUID(),
+    patientId: '019a0b38-1000-7000-8000-000000000001',
     practitionerMembershipId: actor,
     scheduledStartAt: '2026-10-22T14:00:00Z',
     scheduledEndAt: '2026-10-22T15:00:00Z',
-    serviceIds: ['019a0b38-1000-7000-8000-000000000001'],
   };
   assert.deepEqual(
     await validate(plainToInstance(CreateAppointmentDto, payload)),
     [],
   );
-  assert.ok(
-    (
-      await validate(
-        plainToInstance(CreateAppointmentDto, {
-          ...payload,
-          serviceIds: payload.serviceIds[0],
-        }),
-      )
-    ).some((error) => error.property === 'serviceIds'),
-  );
+  // Con la ValidationPipe (whitelist) un serviceIds antiguo se descarta: no es propiedad del DTO.
+  for (const property of ['serviceId', 'serviceIds']) {
+    const errors = await validate(
+      plainToInstance(CreateAppointmentDto, { ...payload, [property]: [randomUUID()] }),
+      { whitelist: true, forbidNonWhitelisted: true },
+    );
+    assert.ok(errors.some((error) => error.property === property), property);
+  }
 });
 
-test('valida todos los servicios de una cita y no escribe si alguno pertenece a otra organización', async () => {
-  const branchId = randomUUID(),
-    first = randomUUID(),
-    second = randomUUID();
+test('valida las referencias de una cita y no escribe si alguna pertenece a otra organización', async () => {
+  const branchId = randomUUID();
   let writes = 0;
   const useCase = new CreateAppointmentUseCase({
     referencesBelongToOrganization: async (input) => {
-      assert.deepEqual(input.serviceIds, [first, second]);
+      assert.equal('serviceIds' in input, false);
       return false;
     },
     create: async () => {
       writes++;
     },
-  });
+  }, practitionerDirectory({ [actor]: [branchId] }));
   await assert.rejects(
     useCase.execute({
       organizationId,
@@ -384,7 +395,6 @@ test('valida todos los servicios de una cita y no escribe si alguno pertenece a 
       patientId: randomUUID(),
       practitionerMembershipId: actor,
       createdByMembershipId: actor,
-      serviceIds: [first, second, second],
       scheduledStartAt: new Date('2026-10-22T14:00:00Z'),
       scheduledEndAt: new Date('2026-10-22T15:00:00Z'),
     }),

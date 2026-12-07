@@ -1,6 +1,5 @@
 'use client';
 
-import { isAxiosError } from 'axios';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Button, Input, Label } from '@/shared/components/ui';
@@ -11,6 +10,7 @@ import {
   type CreatePermissionFormInput,
   type CreatePermissionFormOutput,
 } from '../../schemas/create-permission.schema';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 type CreatePermissionFormProps = {
   onCancel: () => void;
@@ -24,10 +24,7 @@ export function CreatePermissionForm({ onCancel, onCreated }: CreatePermissionFo
   });
   const createPermission = useCreatePermission();
   const error = createPermission.isError
-    ? isAxiosError(createPermission.error)
-      && typeof createPermission.error.response?.data?.message === 'string'
-      ? createPermission.error.response.data.message
-      : 'No se pudo crear el permiso.'
+    ? apiErrorMessage(createPermission.error, 'No se pudo crear el permiso.')
     : null;
 
   function handleCancel() {

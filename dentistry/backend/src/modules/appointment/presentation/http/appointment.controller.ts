@@ -24,6 +24,8 @@ import { CurrentPrincipal } from '../../../auth/presentation/http/decorators/cur
 import { RequirePermission } from '../../../auth/presentation/http/decorators/require-permission.decorator.js';
 import { DentistryJwtGuard } from '../../../auth/presentation/http/guards/dentistry-jwt.guard.js';
 import { DentistryPermissionGuard } from '../../../auth/presentation/http/guards/dentistry-permission.guard.js';
+import { RequireModule } from '../../../auth/presentation/http/decorators/require-module.decorator.js';
+import { DentistryModuleGuard } from '../../../auth/presentation/http/guards/dentistry-module.guard.js';
 import { TimeZoneResolver } from '../../../../common/infrastructure/time-zone.resolver.js';
 import { endOfDayIn, startOfDayIn } from '../../../../common/time/zoned-time.js';
 import { needsTimeZone, parseZonedInstant } from '../../../../common/validation/zoned-instant.js';
@@ -31,7 +33,8 @@ import { needsTimeZone, parseZonedInstant } from '../../../../common/validation/
 const CIVIL_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 @Controller('appointments')
-@UseGuards(DentistryJwtGuard, DentistryPermissionGuard)
+@UseGuards(DentistryJwtGuard, DentistryPermissionGuard, DentistryModuleGuard)
+@RequireModule('appointments')
 export class AppointmentController {
   constructor(
     private readonly createAppointmentUseCase: CreateAppointmentUseCase,
@@ -59,8 +62,6 @@ export class AppointmentController {
       patientId: dto.patientId,
       personId: dto.personId,
       practitionerMembershipId: dto.practitionerMembershipId,
-      serviceId: dto.serviceId,
-      serviceIds: dto.serviceIds,
       treatmentId: dto.treatmentId,
       scheduledStartAt: parseZonedInstant(dto.scheduledStartAt, timeZone, 'scheduledStartAt'),
       scheduledEndAt: parseZonedInstant(dto.scheduledEndAt, timeZone, 'scheduledEndAt'),

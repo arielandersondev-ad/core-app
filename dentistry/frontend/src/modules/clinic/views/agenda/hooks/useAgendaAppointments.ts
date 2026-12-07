@@ -1,42 +1,30 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import {
-  Appointment,
-  AppointmentStatus,
-  getProfessionalById,
-} from "@/modules/clinic/__mocks__/data";
+import type { Appointment, AppointmentStatus } from "../model";
 import {
   type AppointmentDto,
 } from "@/modules/clinic/api/appointments";
 import {
   useAppointments,
+  usePractitioners,
   useUpdateAppointmentStatus,
   useCancelAppointment,
 } from "@/modules/clinic/hooks";
-import { DEV_PERSONAS } from "@/features/dev-auth/types/personas";
+import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
+import { resolveHourRange } from "../agenda-layout";
+import { hourRangeStorageKey, parseHourRange, practitionerStorageKey, useStoredValue, validPractitionerChoice } from "../agenda-preferences";
 import type { AppointmentProcedureTarget } from "@/features/clinical-encounter/components/appointment-procedure-flow";
 import { useTimeZone, useTimeZoneResolver } from "@/shared/time/use-time-zone";
 import { civilDateIn, minutesOfDayIn, timeIn, todayIn } from "@/shared/time/zoned-time";
 import { addDaysIso, countActiveByDate, weekStartOf } from "../week";
 
+const NO_APPOINTMENT_DTOS: AppointmentDto[] = [];
+
 export const formatLocalPhone = (phone?: string | null): string => {
   if (!phone || phone === "-") return "";
   return phone.replace(/^\+?(?:591)?[\s-]*/, "").trim();
 };
-
-export function getDoctorDisplay(professionalId?: string) {
-  if (!professionalId) return null;
-  const pro = getProfessionalById(professionalId);
-  if (pro) return { name: pro.name, color: pro.color || "#3d7a46" };
-  if (professionalId === DEV_PERSONAS.practitioner.membershipId) {
-    return { name: DEV_PERSONAS.practitioner.name, color: "#3d7a46" };
-  }
-  if (professionalId === DEV_PERSONAS.owner.membershipId) {
-    return { name: DEV_PERSONAS.owner.name, color: "#6366f1" };
-  }
-  return { name: "Odontólogo asignado", color: "#3d7a46" };
-}
 
 export function isPersonaAppointment(apt: Appointment): boolean {
   if (apt.patientType === "person") return true;
@@ -56,11 +44,6 @@ export function addDays(dateStr: string, n: number) {
   d.setDate(d.getDate() + n);
   return d.toISOString().slice(0, 10);
 }
-
-export const HOURS = Array.from(
-  { length: 12 },
-  (_, i) => `${String(i + 8).padStart(2, "0")}:00`,
-);
 
 export function timeToMinutes(t: string) {
   const [h, m] = t.split(":").map(Number);
@@ -162,20 +145,6 @@ export function mapDtoToAppointment(dto: AppointmentDto, timeZone: string): Appo
   const startTime = timeIn(dto.scheduledStartAt, timeZone);
   const endTime = timeIn(dto.scheduledEndAt, timeZone);
 
-  const serviceIds =
-    dto.services && dto.services.length > 0
-      ? dto.services.map((s) => s.serviceId)
-      : dto.serviceIds && dto.serviceIds.length > 0
-        ? dto.serviceIds
-        : dto.serviceId
-          ? [dto.serviceId]
-          : [];
-
-  const serviceName =
-    dto.serviceName ||
-    (dto.services && dto.services[0]?.serviceName) ||
-    undefined;
-
   return {
     id: dto.id,
     branchId: dto.branchId,
@@ -185,10 +154,9 @@ export function mapDtoToAppointment(dto: AppointmentDto, timeZone: string): Appo
     personName: dto.personName,
     patientPhone: dto.patientPhone || dto.personPhone,
     personPhone: dto.personPhone,
-    serviceName,
+    // Las citas ya no llevan servicios (HAG-95): la etiqueta es el motivo.
+    reasonLabel: dto.reason?.trim() || undefined,
     professionalId: dto.practitionerMembershipId || "",
-    serviceId: dto.serviceId || serviceIds[0] || "",
-    serviceIds,
     date: civilDateIn(dto.scheduledStartAt, timeZone),
     startTime,
     endTime,
@@ -214,9 +182,22 @@ export function useAgendaAppointments(options: UseAgendaAppointmentsOptions = {}
   }, []);
   const today = todayIn(timeZone, now);
   const [date, setDate] = useState(() => options.initialDate || todayIn(timeZone));
-  const [proFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [viewMode, setViewMode] = useState<"feed" | "grid">("feed");
+
+  // Preferencias por usuario (localStorage): profesional filtrado y rango horario de la grilla.
+  const session = useAuthenticatedSession();
+  const userId = session.user.id;
+  const branchId = session.context.activeBranch?.id ?? session.context.branchIds[0];
+  const practitionersQuery = usePractitioners(branchId);
+  const practitioners = practitionersQuery.data;
+  const [storedPractitioner, storePractitioner] = useStoredValue(practitionerStorageKey(userId));
+  const [storedRange, storeRange] = useStoredValue(hourRangeStorageKey(userId));
+  // "Todos" (undefined) salvo que el recordado siga en la lista; mientras carga se conserva el recordado.
+  const practitionerMembershipId = practitionersQuery.isError
+    ? undefined
+    : (practitioners ? validPractitionerChoice(storedPractitioner, practitioners.map((p) => p.membershipId)) : storedPractitioner) ?? undefined;
+  const preferredRange = useMemo(() => parseHourRange(storedRange), [storedRange]);
 
   // TanStack Query: Consulta reactiva declarativa de citas por fecha
   const {
@@ -225,7 +206,7 @@ export function useAgendaAppointments(options: UseAgendaAppointmentsOptions = {}
     isError,
     error,
     refetch,
-  } = useAppointments({ date });
+  } = useAppointments({ date, practitionerMembershipId });
 
   // Mutaciones reactivas de TanStack Query
   const updateStatusMutation = useUpdateAppointmentStatus();
@@ -240,13 +221,19 @@ export function useAgendaAppointments(options: UseAgendaAppointmentsOptions = {}
   // Citas de la semana visible, solo para marcar en la tira qué días tienen agenda.
   // La consulta depende de la semana (no del día): moverse dentro de ella no vuelve a pedirla.
   const weekStart = weekStartOf(date);
-  const { data: weekData } = useAppointments({ startDate: weekStart, endDate: addDaysIso(weekStart, 6) });
+  const { data: weekData } = useAppointments({ startDate: weekStart, endDate: addDaysIso(weekStart, 6), practitionerMembershipId });
   const weekCounts = useMemo(
     () =>
       countActiveByDate(
         (weekData ?? []).map((dto) => mapDtoToAppointment(dto, timeZoneOf(dto.branchId))),
       ),
     [weekData, timeZoneOf],
+  );
+
+  // La grilla se amplía sola para que ninguna cita del día o de la semana mostrada quede fuera.
+  const hourRange = useMemo(
+    () => resolveHourRange(preferredRange, [...appointmentsList, ...(weekData ?? []).map((dto) => mapDtoToAppointment(dto, timeZoneOf(dto.branchId)))]),
+    [preferredRange, appointmentsList, weekData, timeZoneOf],
   );
 
   const changeDate = (nextDate: string) => {
@@ -258,14 +245,13 @@ export function useAgendaAppointments(options: UseAgendaAppointmentsOptions = {}
 
   const dayAppts = useMemo(() => {
     const filtered = appointmentsList.filter((a) => {
-      const matchPro = proFilter === "all" || a.professionalId === proFilter;
       const matchStatus =
         statusFilter === "all"
           ? true
           : statusFilter === "activas"
             ? a.status === "en_sala" || a.status === "en_curso"
             : a.status === statusFilter;
-      return matchPro && matchStatus;
+      return matchStatus;
     });
 
     const upcoming: Appointment[] = [];
@@ -286,21 +272,32 @@ export function useAgendaAppointments(options: UseAgendaAppointmentsOptions = {}
     overdue.sort(sortByTime);
 
     return [...upcoming, ...overdue];
-  }, [appointmentsList, proFilter, statusFilter, nowDateStr, nowMinutes, now]);
+  }, [appointmentsList, statusFilter, nowDateStr, nowMinutes, now]);
 
   // Estado de expansión de tarjeta en Feed (por defecto la primera cita de dayAppts)
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (dayAppts.length > 0) {
-      setExpandedId((prev) => {
-        if (prev && dayAppts.some((a) => a.id === prev)) return prev;
-        return dayAppts[0].id;
-      });
-    } else {
-      setExpandedId(null);
-    }
-  }, [date, statusFilter, appointmentsList, dayAppts]);
+  // Cuando cambia la lista del día se conserva la tarjeta abierta si sigue en
+  // la lista; si no, se abre la primera. Se ajusta durante el render para no
+  // pintar un fotograma con la tarjeta equivocada.
+  const [expansionSource, setExpansionSource] = useState<{
+    date: string;
+    dayAppts: Appointment[];
+  } | null>(null);
+  if (
+    expansionSource === null ||
+    expansionSource.date !== date ||
+    expansionSource.dayAppts !== dayAppts
+  ) {
+    setExpansionSource({ date, dayAppts });
+    const nextExpandedId =
+      dayAppts.length === 0
+        ? null
+        : expandedId && dayAppts.some((a) => a.id === expandedId)
+          ? expandedId
+          : dayAppts[0].id;
+    if (nextExpandedId !== expandedId) setExpandedId(nextExpandedId);
+  }
 
   const handleToggleExpand = (aptId: string) => {
     setExpandedId((prev) => (prev === aptId ? null : aptId));
@@ -357,7 +354,19 @@ export function useAgendaAppointments(options: UseAgendaAppointmentsOptions = {}
     statusFilter,
     setStatusFilter,
     appointmentsList,
+    /** Citas del día tal como llegan de la API (la hoja de detalle las usa como dato inicial). */
+    appointmentDtos: appointmentsData ?? NO_APPOINTMENT_DTOS,
     weekCounts,
+    hourRange,
+    /** Controles de la cabecera: profesional (null = Todos) y rango horario preferido. */
+    toolbar: {
+      practitioners: practitioners ?? [],
+      practitionerId: practitionerMembershipId ?? null,
+      onPractitionerChange: (id: string | null) => storePractitioner(id),
+      preferredRange,
+      onRangeChange: (range: { startHour: number; endHour: number }) => storeRange(JSON.stringify(range)),
+      effectiveRange: hourRange,
+    },
     dayAppts,
     expandedId,
     setExpandedId,

@@ -4,8 +4,11 @@ import {
   Header,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { HealthService } from './health.service.js';
 
+// Las sondas de salud del host no consumen el límite global de peticiones (HAG-124).
+@SkipThrottle()
 @Controller('health')
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}

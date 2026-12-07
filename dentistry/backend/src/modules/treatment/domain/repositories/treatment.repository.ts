@@ -14,7 +14,6 @@ export type FindTreatmentsFilters = TreatmentScope & {
 
 export type TreatmentCreateData = TreatmentScope & {
   title: string;
-  serviceId: string | null;
   practitionerMembershipId: string;
   estimatedSessions: number | null;
   agreedPriceMinor: number | null;
@@ -47,11 +46,6 @@ export abstract class TreatmentRepository {
     scope: TreatmentScope,
     id: string,
   ): Promise<TreatmentWithBalance | null>;
-
-  abstract serviceExists(
-    organizationId: string,
-    serviceId: string,
-  ): Promise<boolean>;
 
   abstract create(data: TreatmentCreateData): Promise<TreatmentWithBalance>;
 

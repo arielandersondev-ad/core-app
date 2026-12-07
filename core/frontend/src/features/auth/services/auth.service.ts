@@ -3,6 +3,8 @@ import axios, { isAxiosError } from 'axios';
 import { AUTH_ENDPOINTS } from '@/features/auth/api/endpoints';
 import type { LoginCredentials } from '@/features/auth/types/auth.types';
 import { env } from '@/infrastructure/config/env';
+import { requestBffHeaders } from '@/infrastructure/http/request-client-ip';
+import { TOO_MANY_REQUESTS_MESSAGE } from '@/infrastructure/http/rate-limit';
 import { parseSessionTokens, type SessionTokens } from '@/infrastructure/auth/session';
 
 export class AuthenticationError extends Error {
@@ -26,7 +28,7 @@ export const authService = {
       const { data } = await axios.post<unknown>(
         `${env.apiUrl}${AUTH_ENDPOINTS.login}`,
         credentials,
-        { timeout: 15_000 },
+        { timeout: 15_000, headers: await requestBffHeaders() },
       );
       const tokens = parseSessionTokens(data);
       if (!tokens) {
@@ -36,6 +38,9 @@ export const authService = {
     } catch (error) {
       if (error instanceof AuthenticationError) {
         throw error;
+      }
+      if (isAxiosError(error) && error.response?.status === 429) {
+        throw new AuthenticationError(TOO_MANY_REQUESTS_MESSAGE, 429);
       }
       if (isAxiosError(error) && error.response) {
         throw new AuthenticationError(getErrorMessage(error.response.data), error.response.status);

@@ -9,6 +9,7 @@ export const ACCESS_URL_SECONDS = 2 * 60;
 
 export type GetClinicalFileAccessUrlCommand = ClinicalFileScope & {
   fileId: string;
+  authorizedBranchIds: readonly string[];
   disposition: 'inline' | 'attachment';
 };
 
@@ -18,7 +19,11 @@ export class GetClinicalFileAccessUrlUseCase {
 
   async execute(command: GetClinicalFileAccessUrlCommand): Promise<PresignedRequest> {
     this.access.assertStorageAvailable();
-    const file = await this.access.loadFile(command, command.fileId);
+    const file = await this.access.loadFileInBranches(
+      command,
+      command.fileId,
+      command.authorizedBranchIds,
+    );
     if (file.uploadStatus !== 'READY') throw ClinicalFileErrors.notReady();
     const storage = this.access.storage;
     return this.access.callStorage('presign-download', () =>

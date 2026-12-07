@@ -10,11 +10,9 @@ import {
   normalizeText,
   normalizeTitle,
 } from '../treatment-rules.js';
-import { TreatmentErrors } from '../treatment.errors.js';
 
 export type CreateTreatmentCommand = TreatmentScope & {
   title: string;
-  serviceId?: string | null;
   estimatedSessions?: number | null;
   agreedPriceMinor?: number | null;
   currency?: string | null;
@@ -46,18 +44,9 @@ export class CreateTreatmentUseCase {
       currency: command.currency ?? null,
     });
 
-    const serviceId = command.serviceId ?? null;
-    if (
-      serviceId &&
-      !(await this.treatments.serviceExists(command.organizationId, serviceId))
-    ) {
-      throw TreatmentErrors.serviceNotFound();
-    }
-
     return this.treatments.create({
       ...scope,
       title,
-      serviceId,
       // El profesional responsable es siempre la membresía de la sesión.
       practitionerMembershipId: command.actorMembershipId,
       estimatedSessions: command.estimatedSessions ?? null,

@@ -3,10 +3,15 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CreateOrganizationDialog } from '@/features/organization/components/create-organization-dialog';
-import { useBranchesByOrganizations, useOrganizations } from '@/features/organization/hooks/use-organizations';
+import {
+  useBranchesByOrganizations,
+  useBranchSummary,
+  useOrganizationPage,
+} from '@/features/organization/hooks/use-organizations';
 import { CreateUserDialog } from '@/features/user/components/create-user-dialog';
-import { useUsers } from '@/features/user/hooks/use-users';
+import { useUserPage, useUserTotalsByOrganization } from '@/features/user/hooks/use-users';
 import { StatCard, Card, Avatar, Badge, Icons, Separator } from '@/shared/components/ui';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 function timeAgo(iso: string): string {
   const elapsed = Math.max(0, Date.now() - new Date(iso).getTime());
@@ -22,48 +27,47 @@ export default function Dashboard() {
   const router = useRouter();
   const [isCreateUserOpen, setIsCreateUserOpen] = useState(false);
   const [isCreateOrganizationOpen, setIsCreateOrganizationOpen] = useState(false);
-  const organizationsQuery = useOrganizations();
-  const usersQuery = useUsers();
-  const organizations = organizationsQuery.data ?? [];
-  const users = usersQuery.data ?? [];
-  const organizationIds = organizations.map((organization) => organization.id);
-  const branchQueries = useBranchesByOrganizations(organizationIds);
+  // Totales y listas cortas salen de consultas filtradas, no de la primera página
+  // (HAG-141 usuarios, HAG-143 organizaciones y sucursales).
+  const activeOrganizationsQuery = useOrganizationPage({ status: 'ACTIVE', limit: 4 });
+  const branchSummaryQuery = useBranchSummary();
+  const activeUsersQuery = useUserPage({ status: 'ACTIVE', limit: 1 });
+  const recentUsersQuery = useUserPage({ sort: 'recent', limit: 4 });
+  const visibleOrganizations = activeOrganizationsQuery.data?.items ?? [];
+  const visibleOrganizationIds = visibleOrganizations.map((organization) => organization.id);
+  const branchQueries = useBranchesByOrganizations(visibleOrganizationIds);
+  const userTotalQueries = useUserTotalsByOrganization(visibleOrganizationIds);
   const branchCountByOrganization = new Map(
-    organizationIds.map((organizationId, index) => [
+    visibleOrganizationIds.map((organizationId, index) => [
       organizationId,
       branchQueries[index]?.data?.length ?? 0,
     ]),
   );
-  const userCountByOrganization = new Map<string, number>();
-
-  for (const user of users) {
-    for (const membership of user.memberships) {
-      userCountByOrganization.set(
-        membership.organizationId,
-        (userCountByOrganization.get(membership.organizationId) ?? 0) + 1,
-      );
-    }
-  }
-
-  const recentUsers = [...users]
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 4);
-  const activeOrganizations = organizations.filter(
-    (organization) => organization.status.toUpperCase() === 'ACTIVE',
+  const userCountByOrganization = new Map(
+    visibleOrganizationIds.map((organizationId, index) => [
+      organizationId,
+      userTotalQueries[index]?.data?.total ?? 0,
+    ]),
   );
-  const activeBranches = branchQueries.reduce(
-    (total, query) => total + (query.data?.filter((branch) => branch.status.toUpperCase() === 'ACTIVE').length ?? 0),
-    0,
-  );
-  const activeUsers = users.filter((user) => user.status.toUpperCase() === 'ACTIVE').length;
-  const memberships = users.reduce((total, user) => total + user.memberships.length, 0);
-  const isPending = organizationsQuery.isPending || usersQuery.isPending || branchQueries.some((query) => query.isPending);
-  const hasError = organizationsQuery.isError || usersQuery.isError || branchQueries.some((query) => query.isError);
+
+  const recentUsers = recentUsersQuery.data?.items ?? [];
+  const activeOrganizationsTotal = activeOrganizationsQuery.data?.total ?? 0;
+  const activeBranches = branchSummaryQuery.data?.active ?? 0;
+  const activeUsers = activeUsersQuery.data?.total ?? 0;
+  const queries = [
+    activeOrganizationsQuery,
+    branchSummaryQuery,
+    activeUsersQuery,
+    recentUsersQuery,
+    ...userTotalQueries,
+    ...branchQueries,
+  ];
+  const isPending = queries.some((query) => query.isPending);
+  const failedQuery = queries.find((query) => query.isError);
+  const hasError = failedQuery !== undefined;
 
   function retryQueries() {
-    void organizationsQuery.refetch();
-    void usersQuery.refetch();
-    branchQueries.forEach((query) => void query.refetch());
+    queries.forEach((query) => void query.refetch());
   }
 
   return (
@@ -82,19 +86,16 @@ export default function Dashboard() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-3 gap-3">
         <StatCard label="Usuarios" value={activeUsers} icon={Icons.users} />
-        <StatCard label="Clientes" value={activeOrganizations.length} icon={Icons.building} />
+        <StatCard label="Clientes" value={activeOrganizationsTotal} icon={Icons.building} />
         <StatCard label="Sucursales" value={activeBranches} icon={Icons.branch} />
-        <div className="hidden md:block">
-          <StatCard label="Membresías" value={memberships} icon={Icons.clock} />
-        </div>
       </div>
 
       {isPending && <p role="status" className="text-sm text-muted">Actualizando resumen…</p>}
       {hasError && (
         <div role="alert" className="rounded-md border border-danger p-4 text-sm text-danger">
-          No se pudo cargar todo el resumen.
+          {apiErrorMessage(failedQuery?.error, 'No se pudo cargar todo el resumen.')}
           <button type="button" onClick={retryQueries} className="ml-2 underline">Reintentar</button>
         </div>
       )}
@@ -152,7 +153,7 @@ export default function Dashboard() {
               <div key={user.id}>
                 <button
                   type="button"
-                  onClick={() => router.push('/users')}
+                  onClick={() => router.push(`/users/${user.id}`)}
                   className="w-full flex items-center gap-3 px-4 py-3 active:bg-muted text-left"
                 >
                   <Avatar name={name} size="sm" />
@@ -184,18 +185,17 @@ export default function Dashboard() {
           Clientes activos
         </p>
         <div className="flex flex-col gap-2">
-          {!isPending && activeOrganizations.length === 0 && (
+          {!isPending && visibleOrganizations.length === 0 && (
             <p className="rounded-md border border-border bg-surface p-6 text-center text-sm text-muted">
               No hay organizaciones activas.
             </p>
           )}
-          {activeOrganizations
-            .slice(0, 4)
+          {visibleOrganizations
             .map((org) => (
               <button
                 key={org.id}
                 type="button"
-                onClick={() => router.push('/organizations')}
+                onClick={() => router.push(`/organizations/${org.id}`)}
                 className="flex items-center gap-3 p-3 bg-card border border-border rounded-(--radius) active:opacity-70 text-left"
               >
                 <div className="w-9 h-9 rounded-sm bg-secondary flex items-center justify-center font-display font-bold text-sm text-foreground">

@@ -56,7 +56,7 @@ function TreatmentRow({ treatment }: { treatment: Treatment }) {
     <li className="flex items-center justify-between gap-3 py-2">
       <div className="flex min-w-0 items-center gap-2">
         <span className="truncate text-sm text-foreground">
-          {treatment.title ?? treatment.serviceName ?? "Tratamiento sin nombre"}
+          {treatment.title ?? "Tratamiento sin nombre"}
         </span>
         <Badge variant={treatment.status === "COMPLETED" ? "success" : "primary"} size="sm">
           {treatmentStatusLabels[treatment.status]}

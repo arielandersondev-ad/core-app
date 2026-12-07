@@ -67,13 +67,13 @@ export async function listDevUsers(search?: string): Promise<DevUserOption[]> {
 }
 
 /** Sesión real de Dentistry (access + refresh) emitida por Core para ese usuario. */
-export async function exchangeDevUser(userId: string): Promise<SessionTokens> {
+export async function exchangeDevUser(userId: string, preferredBranchId?: string): Promise<SessionTokens> {
   const secret = exchangeSecret();
   if (!secret) throw new DevExchangeError("El canje de desarrollo no está configurado.");
   try {
     const response = await axios.post<unknown>(
       new URL("/dev/auth/dentistry-token", serverEnv.authApiUrl).toString(),
-      { userId },
+      preferredBranchId ? { userId, preferredBranchId } : { userId },
       { headers: headers(secret), timeout: 15_000 },
     );
     const tokens = parseSessionTokens(response.data);

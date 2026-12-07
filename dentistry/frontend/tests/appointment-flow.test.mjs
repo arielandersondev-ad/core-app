@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { NextRequest } from 'next/server.js';
+import { createBffLoader } from './support/load-source.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -196,7 +198,7 @@ function buildWhatsAppContext({
   dateStr,
   startTime,
   professionalName,
-  clinicName = 'Dental Care Consultorio',
+  clinicName = 'Clínica Demo',
 }) {
   let attendeeName = 'Paciente';
   let attendeePhone = '';
@@ -254,50 +256,58 @@ test('Frontend UI: genera contexto de WhatsApp exacto para paciente y para perso
 // 4. FRONTEND BFF PROXY ROUTE SECURITY
 // ============================================================================
 
-test('Frontend BFF Proxy: valida la lista blanca de rutas permitidas para citas y personas', () => {
-  const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
-  const ROUTES = [
-    { method: 'GET', pattern: /^appointments$/ },
-    { method: 'POST', pattern: /^appointments$/ },
-    { method: 'GET', pattern: new RegExp(`^appointments/${UUID}$`) },
-    { method: 'PATCH', pattern: new RegExp(`^appointments/${UUID}/status$`) },
-    { method: 'POST', pattern: new RegExp(`^appointments/${UUID}/cancel$`) },
-    { method: 'GET', pattern: /^persons$/ },
-    { method: 'POST', pattern: /^persons$/ },
-    { method: 'GET', pattern: new RegExp(`^persons/${UUID}$`) },
-    { method: 'POST', pattern: new RegExp(`^persons/${UUID}/convert$`) },
-    { method: 'GET', pattern: /^services$/ },
-    { method: 'GET', pattern: new RegExp(`^services/${UUID}$`) },
-  ];
-
+test('Frontend BFF Proxy: valida la lista blanca de rutas permitidas para citas, personas y profesionales', async (t) => {
+  // Se ejercita el proxy real: una lista copiada aquí se desincroniza (p.ej. `services`, retirado en HAG-95).
+  const { proxyToDentistry } = createBffLoader()('src/infrastructure/http/dentistry-proxy.ts');
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    calls.push(url);
+    return Response.json({ ok: true }, { status: 200 });
+  });
+  const ORIGIN = 'https://clinic.test';
+  const request = (method, target) =>
+    new NextRequest(`${ORIGIN}/api/dentistry/${target}`, {
+      method,
+      ...(method === 'GET'
+        ? {}
+        : { headers: { origin: ORIGIN, 'content-type': 'application/json' }, body: '{}' }),
+    });
+  const send = (method, target) => proxyToDentistry(request(method, target), target.split('/'));
   const testId = randomUUID();
 
-  const isAllowed = (method, path) =>
-    ROUTES.some((route) => route.method === method && route.pattern.test(path));
+  const allowed = [
+    ['GET', 'appointments'],
+    ['POST', 'appointments'],
+    ['GET', `appointments/${testId}`],
+    ['PATCH', `appointments/${testId}/status`],
+    ['POST', `appointments/${testId}/cancel`],
+    ['GET', 'persons'],
+    ['POST', 'persons'],
+    ['GET', `persons/${testId}`],
+    ['POST', `persons/${testId}/convert`],
+    ['GET', 'practitioners'],
+  ];
+  for (const [method, target] of allowed) {
+    assert.equal((await send(method, target)).status, 200, `${method} ${target}`);
+  }
 
-  // Rutas válidas
-  assert.ok(isAllowed('GET', 'appointments'));
-  assert.ok(isAllowed('POST', 'appointments'));
-  assert.ok(isAllowed('GET', `appointments/${testId}`));
-  assert.ok(isAllowed('PATCH', `appointments/${testId}/status`));
-  assert.ok(isAllowed('POST', `appointments/${testId}/cancel`));
-  assert.ok(isAllowed('GET', 'persons'));
-  assert.ok(isAllowed('POST', 'persons'));
-  assert.ok(isAllowed('GET', `persons/${testId}`));
-  assert.ok(isAllowed('POST', `persons/${testId}/convert`));
-  assert.ok(isAllowed('GET', 'services'));
-  assert.ok(isAllowed('GET', `services/${testId}`));
-
-  // Rutas prohibidas o con inyección
-  assert.equal(isAllowed('DELETE', 'appointments'), false);
-  assert.equal(isAllowed('PUT', `appointments/${testId}`), false);
-  assert.equal(isAllowed('GET', 'appointments/../../admin'), false);
-  assert.equal(isAllowed('POST', 'patients'), false); // pacientes va por su propio canal
-  assert.equal(isAllowed('POST', 'users'), false);
+  // Rutas prohibidas, retiradas o con inyección: no llegan al backend.
+  const rejected = [
+    ['DELETE', 'appointments'],
+    ['PUT', `appointments/${testId}`],
+    ['GET', 'appointments/../../admin'],
+    ['GET', 'services'],
+    ['GET', `services/${testId}`],
+    ['POST', 'users'],
+  ];
+  for (const [method, target] of rejected) {
+    assert.notEqual((await send(method, target)).status, 200, `${method} ${target}`);
+  }
+  assert.equal(calls.length, allowed.length, 'las rutas no permitidas no llegan al backend');
 });
 
 // ============================================================================
-// 5. HAG-41: CreateAppointmentModal dinámico, UUIDs en servicios y formatCurrency
+// 5. HAG-41: CreateAppointmentModal dinámico (servicios retirados en HAG-95)
 // ============================================================================
 
 test('HAG-41: CreateAppointmentModal no contiene slugs ni moneda Bs. hardcodeada y usa UUIDs canónicos', () => {
@@ -321,16 +331,12 @@ test('HAG-41: CreateAppointmentModal no contiene slugs ni moneda Bs. hardcodeada
     "No debe contener 'Bs.' hardcodeado; debe usar formatCurrency",
   );
 
-  // 3. Importación y uso de formatCurrency
-  assert.match(
+  // 3-4. HAG-95: sin catálogo de servicios ni servicios de respaldo
+  assert.doesNotMatch(
     content,
-    /import\s+\{\s*formatCurrency\s*\}\s+from\s+"@app\/ui"/,
-    'Debe importar formatCurrency de @app/ui',
+    /fetchDentalServices|FALLBACK_DENTAL_SERVICES|serviceIds|api\/services/,
+    'El modal ya no consulta ni envía servicios',
   );
-
-  // 4. Fallback services con UUIDs v7 válidos
-  const matches = content.match(/id:\s*"([0-9a-fA-F-]{36})"/g) || [];
-  assert.ok(matches.length >= 4, 'Debe definir al menos 4 servicios fallback con UUIDs válidos');
 
   // 5. branchId y practitionerMembershipId dinámicos
   assert.match(
@@ -345,9 +351,51 @@ test('HAG-41: CreateAppointmentModal no contiene slugs ni moneda Bs. hardcodeada
   );
   assert.match(
     content,
-    /\/api\/auth\/me/,
-    'Debe consultar /api/auth/me para resolver contexto de sesión',
+    /useCurrentSession\(\)/,
+    'Debe resolver la sucursal desde la sesión (/auth/me)',
   );
+});
+
+test('HAG-93: profesionales reales en la agenda (sin personas ni sucursal fijas de desarrollo)', () => {
+  const read = (relative) => fs.readFileSync(path.resolve(__dirname, '..', relative), 'utf8');
+  const modal = read('src/modules/clinic/components/CreateAppointmentModal.tsx');
+  assert.doesNotMatch(modal, /DEV_PERSONAS|DEV_BRANCH_ID|PRACTITIONER_OPTIONS/);
+  assert.match(modal, /usePractitioners\(activeBranchId/);
+  assert.match(modal, /session\?\.context\.branchIds\?\.\[0\]/);
+  assert.match(modal, /No se pudieron cargar los profesionales/);
+  assert.match(modal, /No hay profesionales asignados a esta sucursal/);
+
+  const agendaHook = read('src/modules/clinic/views/agenda/hooks/useAgendaAppointments.ts');
+  assert.doesNotMatch(agendaHook, /DEV_PERSONAS|getProfessionalById|getDoctorDisplay/);
+  for (const view of [
+    'src/modules/clinic/views/Agenda.tsx',
+    'src/modules/clinic/views/agenda/AgendaTimeline.tsx',
+    'src/modules/clinic/views/agenda/AgendaAppointmentCard.tsx',
+  ]) {
+    assert.match(read(view), /usePractitionerLookup\(\)/, view);
+  }
+
+  const api = read('src/modules/clinic/api/practitioners.ts');
+  assert.match(api, /\/dentistry\/practitioners/);
+
+  // El BFF real solo permite GET /practitioners con el filtro branchId.
+  const proxy = read('src/infrastructure/http/dentistry-proxy.ts');
+  const rule = proxy.match(/\{\s*method: "(\w+)",\s*pattern: \/\^practitioners\$\/,[\s\S]*?parameters: (\[[^\]]*\])/);
+  assert.ok(rule, 'falta la regla de practitioners en el BFF');
+  assert.equal(rule[1], 'GET');
+  assert.deepEqual(JSON.parse(rule[2]), ['branchId']);
+  assert.equal((proxy.match(/\^practitioners/g) ?? []).length, 1);
+});
+
+test('HAG-114: el motivo escrito en el modal se envía como reason, el campo que muestran agenda, dashboard y WhatsApp', () => {
+  const modal = fs.readFileSync(
+    path.resolve(__dirname, '../src/modules/clinic/components/CreateAppointmentModal.tsx'),
+    'utf8',
+  );
+  const call = modal.match(/createApptMutation\.mutateAsync\(\{([\s\S]*?)\}\);/);
+  assert.ok(call, 'falta la llamada de creación de la cita');
+  assert.match(call[1], /reason:\s*form\.notes\.trim\(\)/);
+  assert.doesNotMatch(call[1], /\bnotes:/);
 });
 
 // ============================================================================
@@ -375,11 +423,11 @@ test('HAG-45: CreateAppointmentModal permite odontólogo y servicios opcionales 
     'No debe obligar a seleccionar servicios en validate()',
   );
 
-  // 3. Duración por defecto de 30 min cuando no se seleccionan servicios
+  // 3. Duración por defecto de 30 min (ya no hay servicios que la sumen)
   assert.match(
     content,
-    /effectiveDurationMin\s*=\s*totalDurationMin\s*>\s*0\s*\?\s*totalDurationMin\s*:\s*30/,
-    'Debe aplicar duración fallback de 30 min si no hay servicios',
+    /DEFAULT_DURATION_MIN\s*=\s*30/,
+    'Debe aplicar duración por defecto de 30 min',
   );
 
   // 4. TimePicker editable para Hora de Fin / Fin Estimado
@@ -395,10 +443,10 @@ test('HAG-45: CreateAppointmentModal permite odontólogo y servicios opcionales 
     /practitionerMembershipId:\s*activePractitionerId\s*\|\|\s*undefined/,
     'Debe enviar undefined si el profesional no fue asignado',
   );
-  assert.match(
+  assert.doesNotMatch(
     content,
-    /serviceIds:\s*form\.serviceIds\.length\s*\?\s*form\.serviceIds\s*:\s*undefined/,
-    'Debe enviar undefined si no se seleccionaron servicios',
+    /serviceIds?:/,
+    'HAG-95: el payload ya no lleva servicios',
   );
 });
 
@@ -533,12 +581,13 @@ test('HAG-49: AppointmentDetailSheet.tsx consume datos reales de paciente/person
     'Debe soportar initialAppointment para visualización instantánea',
   );
 
-  // 3. Uso de formatCurrency de @app/ui (cero 'Bs. {totalPrice}' hardcodeado)
-  assert.match(
+  // 3. HAG-95: sin catálogo de servicios ni precios; muestra el motivo de la cita
+  assert.doesNotMatch(
     content,
-    /import\s*\{[^}]*formatCurrency[^}]*\}\s*from\s*"@app\/ui"/,
-    'Debe importar formatCurrency desde @app/ui',
+    /fetchDentalServices|api\/services|totalPrice/,
+    'El detalle ya no consulta servicios ni suma precios',
   );
+  assert.match(content, /appointment\?\.reason\?\.trim\(\)/, 'Debe mostrar el motivo de la cita');
   assert.equal(
     /Total:\s*Bs\.\s*\{totalPrice/.test(content),
     false,
@@ -634,7 +683,7 @@ test('HAG-60 Frontend: Subrayado Bybit en nombre, sin Ver ficha, teléfono al ex
   // 2. Clic en el nombre abre directamente el detalle sin importar si estaba colapsada o expandida
   assert.match(
     agendaContent,
-    /setSelectedDetailCitaId\(apt\.id\);\s*setIsDetailSheetOpen\(true\);/,
+    /setSelectedDetailCitaId\((?:apt\.id|aptId)\);\s*setIsDetailSheetOpen\(true\);/,
     'Clic en el nombre del paciente debe abrir directamente el modal de detalle',
   );
 
@@ -890,7 +939,7 @@ test('HAG-83 Frontend: TanStack Query en Agenda.tsx y CreateAppointmentModal con
   // 1. Agenda.tsx consume useAppointments y mutaciones de TanStack Query
   assert.match(
     agendaContent,
-    /useAppointments\(\{\s*date\s*\}\)/,
+    /useAppointments\(\{\s*date\b/,
     'Agenda.tsx debe consumir useAppointments({ date })',
   );
   assert.match(

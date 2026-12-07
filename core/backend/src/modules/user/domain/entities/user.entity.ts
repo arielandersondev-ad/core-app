@@ -51,6 +51,8 @@ export type UserAuthRecord = {
   permissions: string[];
   passwordHash: string;
   passwordChangedAt: Date | null;
+  /** Bloqueo por intentos fallidos; el login no carga registros bloqueados (HAG-121). */
+  lockedUntil: Date | null;
 };
 
 // Política de bloqueo temporal por intentos fallidos de inicio de sesión.

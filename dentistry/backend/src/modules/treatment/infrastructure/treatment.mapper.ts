@@ -8,7 +8,6 @@ export interface TreatmentRow {
   id: string;
   organizationId: string;
   patientId: string;
-  serviceId: string | null;
   title: string | null;
   practitionerMembershipId: string | null;
   status: string;
@@ -30,16 +29,11 @@ export interface PaymentAmountRow {
   amountMinor: number;
 }
 
-export function toTreatmentEntity(
-  row: TreatmentRow,
-  serviceNames: Map<string, string>,
-): Treatment {
+export function toTreatmentEntity(row: TreatmentRow): Treatment {
   return {
     id: row.id,
     organizationId: row.organizationId,
     patientId: row.patientId,
-    serviceId: row.serviceId,
-    serviceName: row.serviceId ? (serviceNames.get(row.serviceId) ?? null) : null,
     title: row.title,
     practitionerMembershipId: row.practitionerMembershipId,
     status: row.status as TreatmentStatus,

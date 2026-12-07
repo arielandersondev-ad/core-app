@@ -28,7 +28,8 @@ import {
 import { RegisterEncounterPaymentUseCase } from '../../application/use-case/register-encounter-payment.use-case.js';
 import { RegisterTreatmentPaymentUseCase } from '../../application/use-case/register-treatment-payment.use-case.js';
 import { VoidPaymentUseCase } from '../../application/use-case/void-payment.use-case.js';
-import type { PaymentProposal } from '../../domain/entities/payment.entity.js';
+import type { Payment, PaymentProposal } from '../../domain/entities/payment.entity.js';
+import { MemberDirectory } from '../../../practitioner/domain/repositories/member.directory.js';
 import type { PaymentInput } from '../../application/payment-rules.js';
 import {
   ListPaymentsQueryDto,
@@ -37,6 +38,8 @@ import {
   VoidPaymentDto,
 } from '../dto/payment.dto.js';
 import {
+  type MemberNames,
+  paymentAuthorIds,
   PaymentResponseDto,
   TreatmentAccountResponseDto,
 } from '../dto/payment.response.dto.js';
@@ -73,7 +76,20 @@ export class PaymentController {
     private readonly registerTreatmentUseCase: RegisterTreatmentPaymentUseCase,
     private readonly registerEncounterUseCase: RegisterEncounterPaymentUseCase,
     private readonly voidUseCase: VoidPaymentUseCase,
+    private readonly members: MemberDirectory,
   ) {}
+
+  /** Una sola consulta por respuesta para los nombres de quién cobró y quién anuló. */
+  private authorNames(organizationId: string, payments: readonly Payment[]): Promise<MemberNames> {
+    return this.members.displayNames(organizationId, paymentAuthorIds(payments));
+  }
+
+  private async toResponse(organizationId: string, payment: Payment): Promise<PaymentResponseDto> {
+    return PaymentResponseDto.fromEntity(
+      payment,
+      await this.authorNames(organizationId, [payment]),
+    );
+  }
 
   @Get('payments')
   @RequirePermission('dentistry:payments:read')
@@ -91,8 +107,9 @@ export class PaymentController {
       page: query.page,
       pageSize: query.pageSize,
     });
+    const names = await this.authorNames(principal.organizationId, result.items);
     return {
-      items: result.items.map(PaymentResponseDto.fromEntity),
+      items: result.items.map((payment) => PaymentResponseDto.fromEntity(payment, names)),
       pagination: result.pagination,
     };
   }
@@ -109,7 +126,7 @@ export class PaymentController {
       paymentId,
       principal.branchIds,
     );
-    return PaymentResponseDto.fromEntity(payment);
+    return this.toResponse(principal.organizationId, payment);
   }
 
   @Post('payments/:paymentId/void')
@@ -129,10 +146,14 @@ export class PaymentController {
       reason: dto.reason,
       actorMembershipId: principal.membershipId,
     });
-    return PaymentResponseDto.fromEntity(payment);
+    return this.toResponse(principal.organizationId, payment);
   }
 
-  /** Estado de cuenta: presupuesto, cobrado y saldo acumulado por pago. */
+  /**
+   * Estado de cuenta: presupuesto, cobrado y saldo acumulado por pago. Los
+   * totales son del tratamiento completo; los movimientos, solo de las
+   * sucursales del token.
+   */
   @Get('treatments/:treatmentId/account')
   @RequirePermission('dentistry:payments:read')
   async account(
@@ -143,8 +164,13 @@ export class PaymentController {
     const account = await this.accountUseCase.execute(
       { organizationId: principal.organizationId, patientId },
       treatmentId,
+      principal.branchIds,
     );
-    return TreatmentAccountResponseDto.fromAccount(account);
+    const names = await this.authorNames(
+      principal.organizationId,
+      account.movements.map((movement) => movement.payment),
+    );
+    return TreatmentAccountResponseDto.fromAccount(account, names);
   }
 
   /** Anticipo, pago al contado o abono entre visitas. */
@@ -165,7 +191,7 @@ export class PaymentController {
       input: toInput(dto),
       actorMembershipId: principal.membershipId,
     });
-    return PaymentResponseDto.fromEntity(payment);
+    return this.toResponse(principal.organizationId, payment);
   }
 
   /** Pago vigente de la atención; 404 si todavía no tiene abono. */
@@ -181,7 +207,7 @@ export class PaymentController {
       encounterId,
       principal.branchIds,
     );
-    return PaymentResponseDto.fromEntity(payment);
+    return this.toResponse(principal.organizationId, payment);
   }
 
   /** Monto sugerido al finalizar la atención; solo una propuesta, no crea nada. */
@@ -217,6 +243,6 @@ export class PaymentController {
       input: toInput(dto),
       actorMembershipId: principal.membershipId,
     });
-    return PaymentResponseDto.fromEntity(payment);
+    return this.toResponse(principal.organizationId, payment);
   }
 }

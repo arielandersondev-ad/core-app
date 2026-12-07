@@ -12,3 +12,10 @@ export function userFirstName(session: Pick<CurrentSession, "user">): string | n
   const first = session.user.firstName?.trim().split(/\s+/)[0];
   return first || null;
 }
+
+/** Nombre de la sucursal activa para la barra superior; null si no hay sucursal. */
+export function activeBranchLabel(session: Pick<CurrentSession, "context">): string | null {
+  const branch = session.context.activeBranch;
+  if (!branch) return session.context.branchIds.length ? "Sucursal" : null;
+  return branch.name?.trim() || "Sucursal";
+}

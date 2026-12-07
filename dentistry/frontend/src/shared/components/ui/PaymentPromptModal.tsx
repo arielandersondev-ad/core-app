@@ -5,8 +5,8 @@ interface PaymentPromptModalProps {
   onClose: () => void;
   onConfirmPayment: () => void;
   patientName: string;
-  serviceName: string;
-  priceFormatted: string;
+  /** Motivo de la cita que se acaba de finalizar. */
+  reasonLabel: string;
 }
 
 export function PaymentPromptModal({
@@ -14,8 +14,7 @@ export function PaymentPromptModal({
   onClose,
   onConfirmPayment,
   patientName,
-  serviceName,
-  priceFormatted,
+  reasonLabel,
 }: PaymentPromptModalProps) {
   if (!isOpen) return null;
 
@@ -47,12 +46,9 @@ export function PaymentPromptModal({
           <p className="text-xs font-medium text-[var(--foreground)] truncate">
             👤 {patientName}
           </p>
-          <div className="flex items-center justify-between text-xs text-[var(--muted)] mt-1">
-            <span>🦷 {serviceName}</span>
-            <span className="font-mono font-bold text-[var(--primary)] text-sm">
-              {priceFormatted}
-            </span>
-          </div>
+          <p className="text-xs text-[var(--muted)] mt-1 truncate">
+            🦷 {reasonLabel}
+          </p>
         </div>
 
         {/* Action buttons */}
@@ -62,7 +58,7 @@ export function PaymentPromptModal({
             onClick={onConfirmPayment}
             className="w-full h-11 px-4 bg-[var(--primary)] text-[var(--primary-foreground)] rounded-xl text-sm font-semibold hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 shadow-sm"
           >
-            <span>Registrar cobro ahora</span>
+            <span>Ir a la cuenta del paciente</span>
             <span>→</span>
           </button>
           <button

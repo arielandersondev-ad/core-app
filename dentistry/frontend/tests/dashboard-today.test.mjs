@@ -25,11 +25,13 @@ test("agenda de hoy: sin canceladas, ordenada y en la hora de cada sucursal", ()
   const zones = { "branch-lp": "America/La_Paz", "branch-lima": "America/Lima" };
   const rows = toTodayAgenda(
     [
-      appointment({ id: "late", scheduledStartAt: "2026-11-23T20:00:00.000Z", scheduledEndAt: "2026-11-23T21:00:00.000Z", patientName: "Ana Rojas", serviceName: "Limpieza" }),
+      appointment({ id: "late", scheduledStartAt: "2026-11-23T20:00:00.000Z", scheduledEndAt: "2026-11-23T21:00:00.000Z", patientName: "Ana Rojas", reason: "  Limpieza  " }),
       appointment({ id: "canceled", status: "CANCELED", patientName: "No debe salir" }),
       appointment({
         id: "early", branchId: "branch-lima", personName: "Luis Paz", status: "IN_PROGRESS",
-        services: [{ serviceId: "s1", serviceName: "Resina" }, { serviceId: "s2", serviceName: "Profilaxis" }],
+        reason: "Resina",
+        // Un cliente o dato antiguo con servicios ya no influye en la etiqueta (HAG-95).
+        serviceName: "Ignorado", services: [{ serviceId: "s1", serviceName: "Ignorado" }],
       }),
       appointment({ id: "anonymous", scheduledStartAt: "2026-11-23T15:00:00.000Z", status: "COMPLETED" }),
     ],
@@ -39,12 +41,12 @@ test("agenda de hoy: sin canceladas, ordenada y en la hora de cada sucursal", ()
   assert.deepEqual(rows.map((row) => row.id), ["early", "anonymous", "late"]);
   assert.deepEqual(rows[0], {
     id: "early", startTime: "09:00", endTime: "09:30", patientName: "Luis Paz",
-    serviceLabel: "Resina +1", status: "IN_PROGRESS",
+    reasonLabel: "Resina", status: "IN_PROGRESS",
   });
   assert.equal(rows[1].patientName, "Paciente sin nombre");
-  assert.equal(rows[1].serviceLabel, null);
+  assert.equal(rows[1].reasonLabel, null);
   assert.equal(rows[2].startTime, "16:00");
-  assert.equal(rows[2].serviceLabel, "Limpieza");
+  assert.equal(rows[2].reasonLabel, "Limpieza");
   assert.deepEqual(summarizeToday(rows), { total: 3, completed: 1, inProgress: 1 });
 });
 

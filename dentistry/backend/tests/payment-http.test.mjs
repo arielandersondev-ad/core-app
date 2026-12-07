@@ -49,6 +49,9 @@ test(
     const { PatientRepository } = await import(
       '../dist/modules/patient/domain/repositories/patient.repository.js'
     );
+    const { MemberDirectory } = await import(
+      '../dist/modules/practitioner/domain/repositories/member.directory.js'
+    );
     const { DentistryAuthModule } = await import('../dist/modules/auth/dentistry-auth.module.js');
     const { createPaginatedResult } = await import('../dist/common/pagination/pagination.js');
     const { PlanEntitlementsReader } = await import(
@@ -251,6 +254,20 @@ test(
       },
     };
 
+    // ---- Nombres de Core: quién cobró y quién anuló -------------------------
+    const memberNames = new Map([[principal.membershipId, 'Ana Pérez']]);
+    const memberLookups = [];
+    const memberDirectory = {
+      async displayNames(organizationId, membershipIds) {
+        memberLookups.push({ organizationId, membershipIds: [...membershipIds] });
+        // Igual que Core: un tenant ajeno no resuelve nombres.
+        if (organizationId !== principal.organizationId) return new Map();
+        return new Map(
+          membershipIds.filter((id) => memberNames.has(id)).map((id) => [id, memberNames.get(id)]),
+        );
+      },
+    };
+
     // Conserva el wiring real de controlador, casos de uso y guards;
     // solo sustituye la persistencia.
     const replacements = new Map([[PaymentRepository, paymentRepository]]);
@@ -267,6 +284,7 @@ test(
       providers: [
         ...withFakes(Reflect.getMetadata('providers', PaymentModule)),
         { provide: PatientRepository, useValue: patientRepository },
+        { provide: MemberDirectory, useValue: memberDirectory },
         { provide: PlanEntitlementsReader, useValue: { read: async () => currentPlan } },
       ],
     })(PaymentHttpTestModule);
@@ -486,6 +504,10 @@ test(
       assert.equal(voided.body.status, 'VOIDED');
       assert.equal(voided.body.voidReason, 'Error de digitación');
       assert.equal(voided.body.voidedByMembershipId, principal.membershipId);
+      assert.deepEqual(voided.body.voidedBy, {
+        membershipId: principal.membershipId,
+        displayName: 'Ana Pérez',
+      });
       assert.ok(voided.body.voidedAt);
 
       const again = await request(path, 'POST', owner, { reason: 'otra vez' });
@@ -594,6 +616,17 @@ test(
       const detail = await request(`${base}/payments/${advance.id}`, 'GET', owner);
       assert.equal(detail.status, 200);
       assert.equal(detail.body.id, advance.id);
+
+      // La cuenta del tratamiento: totales globales, movimientos solo autorizados.
+      assert.ok(hidden.treatmentId, 'el pago oculto pertenece a un tratamiento');
+      const account = await request(`${base}/treatments/${hidden.treatmentId}/account`, 'GET', owner);
+      assert.equal(account.status, 200);
+      assert.ok(account.body.movements.every((m) => m.id !== hidden.id), 'sin movimientos de otra sucursal');
+      assert.ok(account.body.movements.every((m) => m.branchId === branchId));
+      const received = payments
+        .filter((p) => p.treatmentId === hidden.treatmentId && p.status === 'COMPLETED')
+        .reduce((sum, p) => sum + p.amountMinor, 0);
+      assert.equal(account.body.paidMinor, received, 'el cobrado incluye todas las sucursales');
     });
 
     await t.test('los campos que el cliente no puede fijar se descartan', async () => {
@@ -610,8 +643,38 @@ test(
       assert.equal(response.status, 201);
       assert.equal(response.body.status, 'COMPLETED');
       assert.equal(response.body.receivedByMembershipId, principal.membershipId);
+      assert.deepEqual(response.body.receivedBy, {
+        membershipId: principal.membershipId,
+        displayName: 'Ana Pérez',
+      });
+      assert.equal(response.body.voidedBy, null);
       assert.equal(response.body.voidReason, null);
       assert.equal(payments.at(-1).organizationId, principal.organizationId);
+    });
+
+    await t.test('cada pago muestra quién lo registró, resuelto en lote', async () => {
+      const fresh = seedTreatment({ title: 'Autoría' });
+      // Un pago antiguo de alguien que ya no está en Core.
+      const departed = randomUUID();
+      const left = await request(`${base}/treatments/${fresh.id}/payments`, 'POST', owner, cash(500));
+      payments.find((p) => p.id === left.body.id).receivedByMembershipId = departed;
+      await request(`${base}/treatments/${fresh.id}/payments`, 'POST', owner, cash(700));
+
+      memberLookups.length = 0;
+      const account = await request(`${base}/treatments/${fresh.id}/account`, 'GET', owner);
+      assert.equal(account.status, 200);
+      assert.equal(memberLookups.length, 1, 'una sola consulta de nombres por respuesta');
+      assert.equal(memberLookups[0].organizationId, principal.organizationId);
+      const byId = new Map(account.body.movements.map((m) => [m.id, m]));
+      assert.deepEqual(byId.get(left.body.id).receivedBy, { membershipId: departed, displayName: null });
+      const authors = account.body.movements.map((m) => m.receivedBy.displayName);
+      assert.ok(authors.includes('Ana Pérez'));
+
+      memberLookups.length = 0;
+      const list = await request(`${base}/payments?treatmentId=${fresh.id}`, 'GET', owner);
+      assert.equal(list.status, 200);
+      assert.equal(memberLookups.length, 1);
+      assert.ok(list.body.items.every((item) => 'receivedBy' in item && 'voidedBy' in item));
     });
 
     await t.test('la propuesta de cobro suma lo realizado y desaparece al cobrar', async () => {

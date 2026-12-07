@@ -6,7 +6,7 @@ import type { LoginFormState } from "@/features/auth/types/auth.types";
 
 const initialState: LoginFormState = {};
 
-export function LoginForm({ returnTo }: { returnTo?: string }) {
+export function LoginForm({ returnTo, notice }: { returnTo?: string; notice?: string | null }) {
   const [state, action, pending] = useActionState(loginAction, initialState);
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
@@ -25,6 +25,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
           className="w-full h-11 px-3.5 bg-[var(--background)] border border-[var(--border)] rounded-xl text-xs sm:text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30" />
         {state.errors?.password && <p id="password-error" className="text-xs text-red-600 mt-1">{state.errors.password}</p>}
       </div>
+      {notice && !state.message && <p role="status" className="text-xs text-[var(--muted)]">{notice}</p>}
       {state.message && <p role="alert" className="text-xs text-red-600">{state.message}</p>}
       <button type="submit" disabled={pending} className="w-full h-11 bg-[var(--primary)] text-[var(--primary-foreground)] rounded-xl font-semibold text-sm hover:opacity-95 disabled:opacity-60 transition-all shadow-xs mt-2">
         {pending ? "Verificando acceso…" : "Entrar a la consulta →"}

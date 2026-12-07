@@ -43,6 +43,19 @@ type UserRow = {
   updatedAt: Date;
 };
 
+/** `in` con una lista vacía no tiene sentido en SQL: sin ids no se consulta. */
+async function loadByIds<T>(ids: readonly string[], load: () => PromiseLike<T[]>): Promise<T[]> {
+  return ids.length === 0 ? [] : await load();
+}
+
+/** Nombres e ids, en el mismo orden, de las sucursales asignadas no eliminadas (HAG-144). */
+function membershipBranchFields(branches: readonly { id: string; name: string }[]) {
+  return {
+    branchIds: branches.map((branch) => String(branch.id)),
+    branchNames: branches.map((branch) => branch.name),
+  };
+}
+
 function toUserEntity(row: UserRow): User {
   return {
     id: row.id,
@@ -100,34 +113,114 @@ export class PrismaUserRepository extends UserRepository {
     } else {
       skip = (page - 1) * limit;
     }
+    const pagination = { page, limit, pageSize: limit, offset: skip };
+
+    // Miembros de una organización o sucursal (HAG-141): cualquier membresía no dada de baja.
+    if (query?.organizationId || query?.branchId) {
+      const memberUserIds = await this.findMemberUserIds(query.organizationId, query.branchId);
+      if (memberUserIds.length === 0) {
+        return createPaginatedResult([], pagination, 0);
+      }
+      userQuery = userQuery.where((u) => u.id.in(memberUserIds));
+    }
 
     const { totalItems } = await userQuery.aggregate((aggregate) => ({
       totalItems: aggregate.count(),
     }));
 
     const paginatedUsers = await userQuery
-      .orderBy([
-        (u) => u.lastName.asc(),
-        (u) => u.firstName.asc(),
-        (u) => u.id.asc(),
-      ])
+      .orderBy(
+        query?.sort === 'recent'
+          ? [(u) => u.createdAt.desc(), (u) => u.id.desc()]
+          : [(u) => u.lastName.asc(), (u) => u.firstName.asc(), (u) => u.id.asc()],
+      )
       .skip(skip)
       .take(limit)
       .all();
 
-    const [memberships, organizations, branches, membershipBranches, roles, membershipRoles] = await Promise.all([
-      this.prisma.orm.core.OrganizationMembership.all(),
-      this.prisma.orm.core.Organization.all(),
-      this.prisma.orm.core.Branch.all(),
-      this.prisma.orm.core.OrganizationMembershipBranch.all(),
-      this.prisma.orm.core.Role.all(),
-      this.prisma.orm.core.OrganizationMembershipRole.all(),
+    return createPaginatedResult(
+      await this.toUserListItems(paginatedUsers),
+      pagination,
+      totalItems,
+    );
+  }
+
+  async findUserListItem(userId: string): Promise<UserListItem | null> {
+    const user = await this.prisma.orm.core.User.first({ id: userId });
+    if (!user || user.deletedAt) return null;
+    const [item] = await this.toUserListItems([user]);
+    return item ?? null;
+  }
+
+  /** Usuarios con una membresía no dada de baja en la organización y/o asignada a la sucursal. */
+  private async findMemberUserIds(
+    organizationId: string | undefined,
+    branchId: string | undefined,
+  ): Promise<string[]> {
+    const memberships = branchId
+      ? await this.findBranchMemberships(branchId, organizationId)
+      : await this.prisma.orm.core.OrganizationMembership.where({
+        organizationId,
+        deletedAt: null,
+      }).all();
+    return [...new Set(memberships.map((membership) => String(membership.userId)))];
+  }
+
+  private async findBranchMemberships(branchId: string, organizationId: string | undefined) {
+    const links = await this.prisma.orm.core.OrganizationMembershipBranch.where({
+      branchId,
+      deletedAt: null,
+    }).all();
+    const membershipIds = [...new Set(links.map((link) => String(link.membershipId)))];
+    const memberships = await loadByIds(membershipIds, () =>
+      this.prisma.orm.core.OrganizationMembership.where({ deletedAt: null })
+        .where((membership) => membership.id.in(membershipIds))
+        .all(),
+    );
+    return organizationId
+      ? memberships.filter((membership) => String(membership.organizationId) === organizationId)
+      : memberships;
+  }
+
+  /**
+   * Forma de la lista para estos usuarios: sus membresías no dadas de baja con el nombre de
+   * la organización, las sucursales y los roles. Solo lee las filas relacionadas con ellos.
+   */
+  private async toUserListItems(users: UserRow[]): Promise<UserListItem[]> {
+    if (users.length === 0) return [];
+    const userIds = users.map((user) => String(user.id));
+    const memberships = await this.prisma.orm.core.OrganizationMembership.where({ deletedAt: null })
+      .where((membership) => membership.userId.in(userIds))
+      .all();
+    const membershipIds = memberships.map((membership) => String(membership.id));
+    const organizationIds = [...new Set(memberships.map((membership) => String(membership.organizationId)))];
+
+    const [organizations, membershipBranches, membershipRoles] = await Promise.all([
+      loadByIds(organizationIds, () =>
+        this.prisma.orm.core.Organization.where((organization) => organization.id.in(organizationIds)).all(),
+      ),
+      loadByIds(membershipIds, () =>
+        this.prisma.orm.core.OrganizationMembershipBranch.where({ deletedAt: null })
+          .where((link) => link.membershipId.in(membershipIds))
+          .all(),
+      ),
+      loadByIds(membershipIds, () =>
+        this.prisma.orm.core.OrganizationMembershipRole.where({ deletedAt: null })
+          .where((link) => link.membershipId.in(membershipIds))
+          .all(),
+      ),
+    ]);
+    const branchIds = [...new Set(membershipBranches.map((link) => String(link.branchId)))];
+    const roleIds = [...new Set(membershipRoles.map((link) => String(link.roleId)))];
+    const [branches, roles] = await Promise.all([
+      loadByIds(branchIds, () => this.prisma.orm.core.Branch.where((branch) => branch.id.in(branchIds)).all()),
+      loadByIds(roleIds, () => this.prisma.orm.core.Role.where((role) => role.id.in(roleIds)).all()),
     ]);
     const organizationsById = new Map(organizations.filter((item) => !item.deletedAt).map((item) => [String(item.id), item]));
     const branchesById = new Map(branches.filter((item) => !item.deletedAt).map((item) => [String(item.id), item]));
     const rolesById = new Map(roles.filter((item) => !item.deletedAt).map((item) => [String(item.id), item]));
 
-    const items: UserListItem[] = paginatedUsers.map((user) => ({
+    return users.map((user) => ({
       id: String(user.id),
       email: user.email,
       firstName: user.firstName,
@@ -135,26 +228,24 @@ export class PrismaUserRepository extends UserRepository {
       status: user.status,
       createdAt: user.createdAt,
       memberships: memberships
-        .filter((membership) => !membership.deletedAt && String(membership.userId) === String(user.id))
+        .filter((membership) => String(membership.userId) === String(user.id))
         .map((membership) => ({
+          membershipId: String(membership.id),
           organizationId: String(membership.organizationId),
+          status: membership.status,
           organizationName: organizationsById.get(String(membership.organizationId))?.name ?? "Organización no disponible",
-          branchNames: membershipBranches
-            .filter((link) => !link.deletedAt && String(link.membershipId) === String(membership.id))
-            .map((link) => branchesById.get(String(link.branchId))?.name)
-            .filter((name): name is string => Boolean(name)),
+          ...membershipBranchFields(
+            membershipBranches
+              .filter((link) => String(link.membershipId) === String(membership.id))
+              .map((link) => branchesById.get(String(link.branchId)))
+              .filter((branch): branch is NonNullable<typeof branch> => Boolean(branch)),
+          ),
           roleNames: membershipRoles
-            .filter((link) => !link.deletedAt && String(link.membershipId) === String(membership.id))
+            .filter((link) => String(link.membershipId) === String(membership.id))
             .map((link) => rolesById.get(String(link.roleId))?.name)
             .filter((name): name is string => Boolean(name)),
         })),
     }));
-
-    return createPaginatedResult(
-      items,
-      { page, limit, pageSize: limit, offset: skip },
-      totalItems,
-    );
   }
 
   async listUsersByOrganizationScope(
@@ -227,9 +318,11 @@ export class PrismaUserRepository extends UserRepository {
         status: user.status,
         createdAt: user.createdAt,
         memberships: [{
+          membershipId: String(membership.id),
           organizationId: scope.organizationId,
+          status: membership.status,
           organizationName: organization.name,
-          branchNames: visibleBranches.map((branch) => branch.name),
+          ...membershipBranchFields(visibleBranches),
           roleNames,
         }],
       } satisfies UserListItem;
@@ -303,6 +396,14 @@ export class PrismaUserRepository extends UserRepository {
         deletedAt: null,
       }).all();
 
+    // Orden determinista: la primera es la asignación vigente más antigua (createdAt y luego id).
+    // El token de Dentistry usa esa primera sucursal cuando no hay otra elegida (HAG-103).
+    membershipBranches.sort(
+      (a, b) =>
+        a.createdAt.getTime() - b.createdAt.getTime() ||
+        String(a.id).localeCompare(String(b.id)),
+    );
+
     for (const membershipBranch of membershipBranches) {
       const branch = await this.prisma.orm.core.Branch.first({
         id: membershipBranch.branchId,
@@ -353,6 +454,7 @@ export class PrismaUserRepository extends UserRepository {
       permissions: [...permissions].sort(),
       passwordHash: auth.passwordHash,
       passwordChangedAt: auth.passwordChangedAt,
+      lockedUntil: auth.lockedUntil,
     };
   }
 
@@ -363,9 +465,9 @@ export class PrismaUserRepository extends UserRepository {
     return record && record.user.id === userId ? record : null;
   }
 
-  async registerFailedLogin(userId: string, policy: FailedLoginPolicy): Promise<void> {
+  async registerFailedLogin(userId: string, policy: FailedLoginPolicy): Promise<boolean> {
     const credential = await this.prisma.orm.core.UserCredential.where({ userId }).first();
-    if (!credential || credential.deletedAt) return;
+    if (!credential || credential.deletedAt) return false;
 
     const attempts = credential.failedAttempts + 1;
     if (attempts >= policy.maxAttempts) {
@@ -373,12 +475,13 @@ export class PrismaUserRepository extends UserRepository {
         failedAttempts: 0,
         lockedUntil: new Date(policy.now.getTime() + policy.lockDurationMs),
       });
-      return;
+      return true;
     }
 
     await this.prisma.orm.core.UserCredential.where({ id: credential.id }).update({
       failedAttempts: attempts,
     });
+    return false;
   }
 
   async clearFailedLogins(userId: string): Promise<void> {
@@ -404,6 +507,21 @@ export class PrismaUserRepository extends UserRepository {
       return null;
     }
     return record;
+  }
+
+  async findUserWithOrganizations(
+    userId: string,
+  ): Promise<{ user: User; organizationIds: string[] } | null> {
+    const row = await this.prisma.orm.core.User.first({ id: userId });
+    if (!row || row.deletedAt) return null;
+    const memberships = await this.prisma.orm.core.OrganizationMembership.where({
+      userId: row.id,
+      deletedAt: null,
+    }).all();
+    return {
+      user: toUserEntity(row),
+      organizationIds: [...new Set(memberships.map((membership) => String(membership.organizationId)))],
+    };
   }
 
   async createUserWithMembership(

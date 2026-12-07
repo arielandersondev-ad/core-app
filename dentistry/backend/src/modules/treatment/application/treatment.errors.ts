@@ -15,12 +15,6 @@ export const TreatmentErrors = {
       'TREATMENT_NOT_FOUND',
       'No se encontró el tratamiento para este paciente.',
     ),
-  serviceNotFound: () =>
-    new CodedHttpException(
-      HttpStatus.NOT_FOUND,
-      'SERVICE_NOT_FOUND',
-      'No se encontró el servicio en tu organización.',
-    ),
   invalidTitle: () =>
     new CodedHttpException(
       HttpStatus.BAD_REQUEST,

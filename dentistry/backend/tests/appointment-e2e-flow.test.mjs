@@ -5,6 +5,23 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SignJWT } from 'jose';
+import { collection, withTransactions } from './support/in-memory-orm.mjs';
+
+// HAG-93: directorio de profesionales en memoria (membershipId -> sucursales).
+function practitionerDirectory(entries) {
+  return {
+    list: async ({ branchIds }) =>
+      Object.entries(entries)
+        .filter(([, branches]) => branches.some((id) => branchIds.includes(id)))
+        .map(([membershipId, branches]) => ({
+          membershipId,
+          displayName: 'Profesional',
+          roleName: null,
+          branchIds: branches.filter((id) => branchIds.includes(id)),
+        })),
+  };
+}
+
 
 // Generar par de llaves RSA para tokens en memoria
 const directory = mkdtempSync(join(tmpdir(), 'dentistry-e2e-test-'));
@@ -67,16 +84,15 @@ function createInMemoryDatabase() {
   const db = {
     patients: new Map(),
     persons: new Map(),
-    services: new Map(),
     treatments: new Map(),
     appointments: new Map(),
-    appointmentServices: new Map(),
   };
 
   const prismaMock = {
     orm: {
       dentistry: {
         Patient: {
+          where: (filter) => collection(db.patients).where(filter),
           first: async (filter) => {
             for (const p of db.patients.values()) {
               if (filter.id && p.id !== filter.id) continue;
@@ -110,27 +126,7 @@ function createInMemoryDatabase() {
             }
             return null;
           },
-          where: (filter) => ({
-            all: async () => {
-              const res = [];
-              for (const p of db.persons.values()) {
-                if (filter.organizationId && p.organizationId !== filter.organizationId) continue;
-                if (p.deletedAt !== null) continue;
-                res.push(p);
-              }
-              return res;
-            },
-            update: async (data) => {
-              for (const [id, p] of db.persons.entries()) {
-                if (filter.id && p.id !== filter.id) continue;
-                if (filter.organizationId && p.organizationId !== filter.organizationId) continue;
-                const updated = { ...p, ...data, updatedAt: new Date() };
-                db.persons.set(id, updated);
-                return updated;
-              }
-              return null;
-            },
-          }),
+          where: (filter) => collection(db.persons).where(filter),
           create: async (data) => {
             const row = {
               id: randomUUID(),
@@ -145,17 +141,6 @@ function createInMemoryDatabase() {
             return row;
           },
         },
-        DentalService: {
-          first: async (filter) => {
-            for (const s of db.services.values()) {
-              if (filter.id && s.id !== filter.id) continue;
-              if (filter.organizationId && s.organizationId !== filter.organizationId) continue;
-              if (filter.isActive !== undefined && s.isActive !== filter.isActive) continue;
-              return s;
-            }
-            return null;
-          },
-        },
         Treatment: {
           first: async (filter) => {
             for (const t of db.treatments.values()) {
@@ -167,88 +152,25 @@ function createInMemoryDatabase() {
             return null;
           },
         },
-        Appointment: {
-          first: async (filter) => {
-            for (const a of db.appointments.values()) {
-              if (filter.id && a.id !== filter.id) continue;
-              if (filter.organizationId && a.organizationId !== filter.organizationId) continue;
-              return a;
-            }
-            return null;
-          },
-          where: (filter) => ({
-            all: async () => {
-              const res = [];
-              for (const a of db.appointments.values()) {
-                if (filter.organizationId && a.organizationId !== filter.organizationId) continue;
-                if (filter.practitionerMembershipId && a.practitionerMembershipId !== filter.practitionerMembershipId) continue;
-                if (filter.personId && a.personId !== filter.personId) continue;
-                res.push(a);
-              }
-              return res;
-            },
-            update: async (data) => {
-              let updatedCount = 0;
-              for (const [id, a] of db.appointments.entries()) {
-                if (filter.id && a.id !== filter.id) continue;
-                if (filter.organizationId && a.organizationId !== filter.organizationId) continue;
-                if (filter.personId && a.personId !== filter.personId) continue;
-                if (filter.rowVersion && a.rowVersion !== filter.rowVersion) continue;
-                const updated = { ...a, ...data, updatedAt: new Date() };
-                db.appointments.set(id, updated);
-                updatedCount++;
-                if (filter.id) return updated;
-              }
-              return updatedCount > 0 ? {} : null;
-            },
-          }),
-          create: async (data) => {
-            const row = {
-              id: randomUUID(),
-              ...data,
-              rowVersion: 1,
-              canceledAt: null,
-              canceledByMembershipId: null,
-              cancellationReason: null,
-              updatedByMembershipId: null,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            };
-            db.appointments.set(row.id, row);
-            return row;
-          },
-        },
+        // Citas: consultas con filtros, orden y tope como el ORM (doble en memoria).
+        Appointment: collection(db.appointments, () => ({
+          rowVersion: 1,
+          personId: null,
+          canceledAt: null,
+          canceledByMembershipId: null,
+          cancellationReason: null,
+          updatedByMembershipId: null,
+        })),
+        // HAG-95: las citas ya no leen ni escriben servicios.
         AppointmentService: {
-          where: (filter) => ({
-            all: async () => {
-              const res = [];
-              for (const s of db.appointmentServices.values()) {
-                if (filter.organizationId && s.organizationId !== filter.organizationId) continue;
-                if (filter.appointmentId && s.appointmentId !== filter.appointmentId) continue;
-                res.push(s);
-              }
-              return res;
-            },
-          }),
-          create: async (data) => {
-            const row = {
-              id: randomUUID(),
-              ...data,
-              priceMinor: null,
-              currency: null,
-              durationMinutes: null,
-              notes: null,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            };
-            db.appointmentServices.set(row.id, row);
-            return row;
-          },
+          where: () => { throw new Error('no debe consultar AppointmentService'); },
+          create: async () => { throw new Error('no debe crear AppointmentService'); },
         },
       },
     },
-    transaction: async (fn) => fn(prismaMock),
   };
+  // Transacciones con bloqueos consultivos simulados (pg_advisory_xact_lock).
+  withTransactions(prismaMock);
 
   return { db, prisma: prismaMock };
 }
@@ -269,7 +191,7 @@ async function createDentistryJwt(principal, lifetime = 1800) {
 // SUITE E2E: FLUJO COMPLETO DE AGENDAMIENTO, RECEPCIÓN Y MANEJO DE ERRORES
 // ============================================================================
 
-test('E2E Flujo 1: Agendamiento exitoso de Paciente Registrado con servicios, detección de solapamiento y cancelación', async () => {
+test('E2E Flujo 1: Agendamiento exitoso de Paciente Registrado, detección de solapamiento y cancelación', async () => {
   const { db, prisma } = createInMemoryDatabase();
   const orgId = randomUUID();
   const branchA = randomUUID();
@@ -285,24 +207,9 @@ test('E2E Flujo 1: Agendamiento exitoso de Paciente Registrado con servicios, de
   };
   db.patients.set(patientRow.id, patientRow);
 
-  const serviceCleaning = {
-    id: randomUUID(),
-    organizationId: orgId,
-    name: 'Limpieza Dental',
-    isActive: true,
-  };
-  const serviceFluor = {
-    id: randomUUID(),
-    organizationId: orgId,
-    name: 'Fluorización Tópica',
-    isActive: true,
-  };
-  db.services.set(serviceCleaning.id, serviceCleaning);
-  db.services.set(serviceFluor.id, serviceFluor);
-
   // Armar arquitectura de la aplicación
   const appointmentRepo = new PrismaAppointmentRepository(prisma);
-  const createAppointmentUseCase = new CreateAppointmentUseCase(appointmentRepo);
+  const createAppointmentUseCase = new CreateAppointmentUseCase(appointmentRepo, practitionerDirectory({ [dentistMembershipId]: [branchA] }));
   const getAppointmentByIdUseCase = new GetAppointmentByIdUseCase(appointmentRepo);
   const cancelAppointmentUseCase = new CancelAppointmentUseCase(appointmentRepo);
   const listAppointmentsUseCase = new ListAppointmentsUseCase(appointmentRepo);
@@ -339,7 +246,6 @@ test('E2E Flujo 1: Agendamiento exitoso de Paciente Registrado con servicios, de
     branchId: branchA,
     patientId: patientRow.id,
     practitionerMembershipId: dentistMembershipId,
-    serviceIds: [serviceCleaning.id, serviceFluor.id],
     scheduledStartAt: startAt,
     scheduledEndAt: endAt,
     reason: 'Control anual y profilaxis',
@@ -350,16 +256,13 @@ test('E2E Flujo 1: Agendamiento exitoso de Paciente Registrado con servicios, de
   assert.equal(createdAppt.status, 'SCHEDULED');
   assert.equal(createdAppt.patientId, patientRow.id);
   assert.equal(createdAppt.personId, null);
-  assert.deepEqual(
-    [...createdAppt.serviceIds].sort(),
-    [serviceCleaning.id, serviceFluor.id].sort(),
-  );
+  assert.equal('serviceIds' in createdAppt.toJSON(), false);
 
   // 3. Consultar cita por ID y verificar integridad de datos
   const fetched = await controller.getById(principal, createdAppt.id);
   assert.equal(fetched.id, createdAppt.id);
   assert.equal(fetched.reason, 'Control anual y profilaxis');
-  assert.equal(fetched.services.length, 2);
+  assert.equal('services' in fetched.toJSON(), false);
 
   // 4. Intento de agendar segunda cita solapada (10:30 a 11:15) -> debe fallar con 409
   await assert.rejects(
@@ -367,7 +270,6 @@ test('E2E Flujo 1: Agendamiento exitoso de Paciente Registrado con servicios, de
       branchId: branchA,
       patientId: patientRow.id,
       practitionerMembershipId: dentistMembershipId,
-      serviceIds: [serviceCleaning.id],
       scheduledStartAt: '2026-11-05T10:30:00.000Z',
       scheduledEndAt: '2026-11-05T11:15:00.000Z',
     }),
@@ -391,7 +293,6 @@ test('E2E Flujo 1: Agendamiento exitoso de Paciente Registrado con servicios, de
     branchId: branchA,
     patientId: patientRow.id,
     practitionerMembershipId: dentistMembershipId,
-    serviceIds: [serviceCleaning.id],
     scheduledStartAt: '2026-11-05T10:00:00.000Z',
     scheduledEndAt: '2026-11-05T10:30:00.000Z',
     reason: 'Cita de reemplazo para hueco en agenda',
@@ -401,25 +302,16 @@ test('E2E Flujo 1: Agendamiento exitoso de Paciente Registrado con servicios, de
 });
 
 test('E2E Flujo 2: Agendamiento de Prospecto (Persona sin expediente) y posterior conversión a Paciente', async () => {
-  const { db, prisma } = createInMemoryDatabase();
+  const { prisma } = createInMemoryDatabase();
   const orgId = randomUUID();
   const branchA = randomUUID();
   const staffMembershipId = randomUUID();
-
-  // Servicio activo
-  const svcConsultation = {
-    id: randomUUID(),
-    organizationId: orgId,
-    name: 'Consulta Odontológica General',
-    isActive: true,
-  };
-  db.services.set(svcConsultation.id, svcConsultation);
 
   // Servicios y controladores
   const appointmentRepo = new PrismaAppointmentRepository(prisma);
   const personRepo = new PrismaPersonRepository(prisma);
 
-  const createAppointmentUseCase = new CreateAppointmentUseCase(appointmentRepo);
+  const createAppointmentUseCase = new CreateAppointmentUseCase(appointmentRepo, practitionerDirectory({ [staffMembershipId]: [branchA] }));
   const listAppointmentsUseCase = new ListAppointmentsUseCase(appointmentRepo);
   const getAppointmentByIdUseCase = new GetAppointmentByIdUseCase(appointmentRepo);
   const cancelAppointmentUseCase = new CancelAppointmentUseCase(appointmentRepo);
@@ -473,7 +365,6 @@ test('E2E Flujo 2: Agendamiento de Prospecto (Persona sin expediente) y posterio
     branchId: branchA,
     personId: createdPerson.id,
     practitionerMembershipId: staffMembershipId,
-    serviceIds: [svcConsultation.id],
     scheduledStartAt: '2026-11-06T15:00:00.000Z',
     scheduledEndAt: '2026-11-06T15:30:00.000Z',
     reason: 'Valoración inicial de ortodoncia',
@@ -523,25 +414,18 @@ test('E2E Flujo 3: Batería completa de rechazo ante casos de error comunes y an
   };
   db.patients.set(patientRow.id, patientRow);
 
-  const activeService = {
-    id: randomUUID(),
-    organizationId: orgId,
-    name: 'Extracción simple',
-    isActive: true,
-  };
-  db.services.set(activeService.id, activeService);
-
-  const foreignService = {
+  const foreignPatient = {
     id: randomUUID(),
     organizationId: randomUUID(), // otra clínica
-    name: 'Servicio ajeno',
-    isActive: true,
+    firstName: 'Paciente',
+    lastName: 'Ajeno',
+    deletedAt: null,
   };
-  db.services.set(foreignService.id, foreignService);
+  db.patients.set(foreignPatient.id, foreignPatient);
 
   const appointmentRepo = new PrismaAppointmentRepository(prisma);
   const controller = new AppointmentController(
-    new CreateAppointmentUseCase(appointmentRepo),
+    new CreateAppointmentUseCase(appointmentRepo, practitionerDirectory({ [staffMembershipId]: [branchA] })),
     new ListAppointmentsUseCase(appointmentRepo),
     new GetAppointmentByIdUseCase(appointmentRepo),
     new UpdateAppointmentStatusUseCase(appointmentRepo),
@@ -561,39 +445,40 @@ test('E2E Flujo 3: Batería completa de rechazo ante casos de error comunes y an
       branchId: randomUUID(), // sucursal ajena
       patientId: patientRow.id,
       practitionerMembershipId: staffMembershipId,
-      serviceIds: [activeService.id],
       scheduledStartAt: '2026-11-07T09:00:00.000Z',
       scheduledEndAt: '2026-11-07T09:30:00.000Z',
     }),
     { status: 403, message: 'No tiene acceso a la sucursal indicada.' },
   );
 
-  // Error común 2: Suplantación de profesional (asignar a otra membresía)
+  // Error común 2: profesional que no está en el directorio de la sucursal
   await assert.rejects(
     controller.create(principal, {
       branchId: branchA,
       patientId: patientRow.id,
-      practitionerMembershipId: randomUUID(), // otro odontólogo
-      serviceIds: [activeService.id],
+      practitionerMembershipId: randomUUID(), // membresía inexistente o sin rol clínico
       scheduledStartAt: '2026-11-07T09:00:00.000Z',
       scheduledEndAt: '2026-11-07T09:30:00.000Z',
     }),
-    { status: 403, message: 'No puede asignar citas a otra membresía.' },
+    (error) => {
+      assert.equal(error.status, 400);
+      assert.equal(error.getResponse().code, 'PRACTITIONER_NOT_AVAILABLE');
+      return true;
+    },
   );
 
-  // Error común 3: Servicio de otra organización (intento de brecha multi-tenant)
+  // Error común 3: Paciente de otra organización (intento de brecha multi-tenant)
   await assert.rejects(
     controller.create(principal, {
       branchId: branchA,
-      patientId: patientRow.id,
+      patientId: foreignPatient.id,
       practitionerMembershipId: staffMembershipId,
-      serviceIds: [foreignService.id],
       scheduledStartAt: '2026-11-07T09:00:00.000Z',
       scheduledEndAt: '2026-11-07T09:30:00.000Z',
     }),
     {
       status: 400,
-      message: 'Paciente, persona, servicio o tratamiento inválido para la organización.',
+      message: 'Paciente, persona o tratamiento inválido para la organización.',
     },
   );
 
@@ -603,7 +488,6 @@ test('E2E Flujo 3: Batería completa de rechazo ante casos de error comunes y an
       branchId: branchA,
       patientId: patientRow.id,
       practitionerMembershipId: staffMembershipId,
-      serviceIds: [activeService.id],
       scheduledStartAt: '2026-11-07T11:00:00.000Z',
       scheduledEndAt: '2026-11-07T10:00:00.000Z',
     }),
@@ -616,7 +500,6 @@ test('E2E Flujo 3: Batería completa de rechazo ante casos de error comunes y an
       branchId: branchA,
       patientId: patientRow.id,
       practitionerMembershipId: staffMembershipId,
-      serviceIds: [activeService.id],
       scheduledStartAt: '2026-11-07T10:00:00.000Z',
       scheduledEndAt: '2026-11-07T10:00:00.000Z',
     }),
@@ -628,7 +511,6 @@ test('E2E Flujo 3: Batería completa de rechazo ante casos de error comunes y an
     controller.create(principal, {
       branchId: branchA,
       practitionerMembershipId: staffMembershipId,
-      serviceIds: [activeService.id],
       scheduledStartAt: '2026-11-07T10:00:00.000Z',
       scheduledEndAt: '2026-11-07T10:30:00.000Z',
     }),

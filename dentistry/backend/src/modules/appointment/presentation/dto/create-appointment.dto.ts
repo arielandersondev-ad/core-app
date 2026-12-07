@@ -1,5 +1,4 @@
 import {
-  IsArray,
   IsISO8601,
   IsOptional,
   IsString,
@@ -21,15 +20,6 @@ export class CreateAppointmentDto {
   @IsOptional()
   @IsUUID('all')
   practitionerMembershipId?: string;
-
-  @IsOptional()
-  @IsUUID('all')
-  serviceId?: string;
-
-  @IsOptional()
-  @IsArray()
-  @IsUUID('all', { each: true })
-  serviceIds?: string[];
 
   @IsOptional()
   @IsUUID('all')

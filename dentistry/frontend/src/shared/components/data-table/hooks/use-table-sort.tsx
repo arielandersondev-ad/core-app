@@ -1,14 +1,17 @@
 'use client';
 import { useMemo } from 'react';
-import { ColumnConfig } from '../types';
+import type { ColumnConfig } from '../types';
+import { getNestedValue } from '../utils/get-nested-value';
 
-function getNestedValue(
-  obj: any,
-  path: string
-) {
-  return path
-    .split('.')
-    .reduce((acc, part) => acc?.[part], obj);
+// Igual que `new Date(value)`: null cuenta como época 0 y lo demás no
+// convertible como NaN.
+function toTime(value: unknown): number {
+  if (value === null) return 0;
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === 'string' || typeof value === 'number') {
+    return new Date(value).getTime();
+  }
+  return Number.NaN;
 }
 
 export interface SortConfig {
@@ -51,8 +54,7 @@ export function useTableSort<T>(
 
         case 'date':
           comparison =
-            new Date(aValue).getTime() -
-            new Date(bValue).getTime();
+            toTime(aValue) - toTime(bValue);
           break;
 
         default:

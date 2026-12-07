@@ -56,7 +56,11 @@ export class DevTokenExchangeUseCase {
     });
   }
 
-  async exchange(userId: string, now: Date = new Date()): Promise<AuthResult> {
+  async exchange(
+    userId: string,
+    now: Date = new Date(),
+    preferredBranchId?: string,
+  ): Promise<AuthResult> {
     const record = await this.users.findAuthRecordByUserId(userId);
     if (!record) {
       throw new NotFoundException(
@@ -84,6 +88,12 @@ export class DevTokenExchangeUseCase {
       TOKEN_AUDIENCES.dentistry,
       { id: session.id, secret, expiresAt: session.expiresAt },
       now,
+      // Igual que el login: una sola sucursal activa, la preferida si sigue siendo válida.
+      this.issuer.branchScope(
+        record,
+        TOKEN_AUDIENCES.dentistry,
+        preferredBranchId ? { branchId: preferredBranchId, strict: false } : null,
+      ),
     );
   }
 }

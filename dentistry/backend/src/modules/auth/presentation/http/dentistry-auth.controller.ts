@@ -17,10 +17,12 @@ export class DentistryAuthController {
 
   @Get('me')
   async me(@CurrentPrincipal() principal: DentistryPrincipal) {
+    // Desde HAG-103 el token lleva una sola sucursal: la activa.
+    const activeBranchId = principal.branchIds[0] ?? null;
     const [plan, zones, profile] = await Promise.all([
       this.entitlements.read(principal.organizationId),
       this.timeZones.forBranches(principal.organizationId, principal.branchIds),
-      this.profiles.read(principal.sub, principal.organizationId),
+      this.profiles.read(principal.sub, principal.organizationId, activeBranchId),
     ]);
     return {
       // Nombres solo para mostrar; la identidad sigue siendo el id del token.
@@ -34,6 +36,9 @@ export class DentistryAuthController {
         organizationId: principal.organizationId,
         organizationName: profile.organizationName,
         branchIds: principal.branchIds,
+        activeBranch: activeBranchId
+          ? { id: activeBranchId, name: profile.activeBranchName }
+          : null,
         // Zonas IANA para mostrar y capturar fechas de calendario.
         timeZone: zones.organization,
         branchTimeZones: Object.fromEntries(zones.branches),

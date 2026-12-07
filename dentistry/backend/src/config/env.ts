@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import { createPrivateKey, createPublicKey } from 'node:crypto';
 import { parseStorageConfig } from './storage-env.js';
 
+/** Modos de `sslmode` que obligan a usar TLS. */
+const TLS_SSL_MODES = ['require', 'verify-ca', 'verify-full'];
+
 function required(name: string): string {
   const value = process.env[name]?.trim();
 
@@ -45,6 +48,18 @@ function validateEnvironment(service: 'core' | 'dentistry') {
     }
   } catch {
     throw new Error('Configuración: DATABASE_URL debe ser una URL PostgreSQL válida');
+  }
+
+  // En producción la conexión debe ir cifrada. El driver (node-postgres) activa
+  // TLS con `sslmode` en la URL; sin él conectaría en claro.
+  if (nodeEnv === 'production') {
+    const sslMode = new URL(databaseUrl).searchParams.get('sslmode');
+
+    if (!sslMode || !TLS_SSL_MODES.includes(sslMode)) {
+      throw new Error(
+        'Configuración: en producción DATABASE_URL debe usar TLS (sslmode=require, verify-ca o verify-full)',
+      );
+    }
   }
 
   const frontendOrigins = required('FRONTEND_URL')

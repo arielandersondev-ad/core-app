@@ -334,3 +334,12 @@ test("las pestañas del paciente apuntan a sus rutas y '?tab=' desconocido es el
   assert.equal(parsePatientTab(["archivos", "x"]), "files");
   for (const value of [undefined, "", "otra", "ARCHIVOS"]) assert.equal(parsePatientTab(value), "summary");
 });
+
+// HAG-99: todos pueden cobrar, pero cada pago muestra quién lo registró.
+test("el autor de un cobro se muestra por su nombre, con respaldo si ya no existe", () => {
+  const { memberLabel, UNKNOWN_MEMBER_LABEL } = load("src/features/billing/utils/authors.ts");
+  assert.equal(memberLabel({ membershipId: PAYMENT, displayName: "Rita Paz" }), "Rita Paz");
+  assert.equal(memberLabel({ membershipId: PAYMENT, displayName: "  " }), UNKNOWN_MEMBER_LABEL);
+  assert.equal(memberLabel({ membershipId: PAYMENT, displayName: null }), "Usuario no disponible");
+  assert.equal(memberLabel(null), UNKNOWN_MEMBER_LABEL);
+});

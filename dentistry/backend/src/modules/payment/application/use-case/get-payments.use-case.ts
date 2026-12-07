@@ -72,6 +72,14 @@ export class GetEncounterPaymentUseCase {
   }
 }
 
+/**
+ * Estado de cuenta del tratamiento. El presupuesto, lo cobrado, el saldo y el
+ * saldo acumulado de cada movimiento se calculan con TODOS los pagos: la deuda
+ * del tratamiento es una sola sea cual sea la sucursal que cobró, y es la misma
+ * que valida el registro de un pago (no se debe mostrar un saldo que invite a
+ * cobrar de más). Solo el detalle de movimientos se limita a las sucursales
+ * autorizadas, igual que `GET payments`.
+ */
 @Injectable()
 export class GetTreatmentAccountUseCase {
   constructor(
@@ -82,11 +90,18 @@ export class GetTreatmentAccountUseCase {
   async execute(
     scope: PaymentScope,
     treatmentId: string,
+    authorizedBranchIds: readonly string[],
   ): Promise<TreatmentAccount> {
     await this.access.assertPatient(scope);
     const account = await this.payments.findAccount(scope, treatmentId);
     if (!account) throw PaymentErrors.treatmentNotFound();
-    return buildAccount(account.treatment, account.payments);
+    const full = buildAccount(account.treatment, account.payments);
+    return {
+      ...full,
+      movements: full.movements.filter((movement) =>
+        authorizedBranchIds.includes(movement.payment.branchId),
+      ),
+    };
   }
 }
 

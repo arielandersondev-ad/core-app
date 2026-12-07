@@ -1,11 +1,11 @@
 import {
   Injectable,
   BadRequestException,
-  ConflictException,
   ForbiddenException,
 } from '@nestjs/common';
 import { Appointment } from '../../domain/entities/appointment.entity.js';
 import { AppointmentRepository } from '../../domain/repositories/appointment.repository.js';
+import { PractitionerDirectory } from '../../../practitioner/domain/repositories/practitioner.directory.js';
 
 export interface CreateAppointmentCommand {
   organizationId: string;
@@ -14,8 +14,6 @@ export interface CreateAppointmentCommand {
   patientId?: string;
   personId?: string;
   practitionerMembershipId?: string | null;
-  serviceId?: string;
-  serviceIds?: string[];
   treatmentId?: string | null;
   scheduledStartAt: Date;
   scheduledEndAt: Date;
@@ -26,18 +24,14 @@ export interface CreateAppointmentCommand {
 
 @Injectable()
 export class CreateAppointmentUseCase {
-  constructor(private readonly appointmentRepository: AppointmentRepository) {}
+  constructor(
+    private readonly appointmentRepository: AppointmentRepository,
+    private readonly practitioners: PractitionerDirectory,
+  ) {}
 
   async execute(command: CreateAppointmentCommand): Promise<Appointment> {
     if (!command.authorizedBranchIds.includes(command.branchId)) {
       throw new ForbiddenException('No tiene acceso a la sucursal indicada.');
-    }
-    // Sin un directorio confiable de profesionales, solo se permite autoasignación si se especifica un profesional.
-    if (
-      command.practitionerMembershipId &&
-      command.practitionerMembershipId !== command.createdByMembershipId
-    ) {
-      throw new ForbiddenException('No puede asignar citas a otra membresía.');
     }
     if (
       Number.isNaN(command.scheduledStartAt?.getTime()) ||
@@ -55,41 +49,36 @@ export class CreateAppointmentUseCase {
       );
     }
 
-    const serviceIds = [
-      ...new Set([
-        ...(command.serviceId ? [command.serviceId] : []),
-        ...(command.serviceIds ?? []),
-      ]),
-    ];
-
     if (
       !(await this.appointmentRepository.referencesBelongToOrganization({
         organizationId: command.organizationId,
         patientId: command.patientId,
         personId: command.personId,
-        serviceIds,
         treatmentId: command.treatmentId,
       }))
     ) {
       throw new BadRequestException(
-        'Paciente, persona, servicio o tratamiento inválido para la organización.',
+        'Paciente, persona o tratamiento inválido para la organización.',
       );
     }
 
-    // Comprobar que no exista solapamiento de horario para el profesional si se especificó uno
+    // El profesional debe estar en el directorio de la sucursal de la cita.
     if (command.practitionerMembershipId) {
-      const hasOverlap = await this.appointmentRepository.hasOverlap({
+      const available = await this.practitioners.list({
         organizationId: command.organizationId,
-        branchId: command.branchId,
-        practitionerMembershipId: command.practitionerMembershipId,
-        scheduledStartAt: command.scheduledStartAt,
-        scheduledEndAt: command.scheduledEndAt,
+        branchIds: [command.branchId],
       });
-
-      if (hasOverlap) {
-        throw new ConflictException(
-          'El profesional ya cuenta con una cita programada en ese rango de horario.',
-        );
+      if (
+        !available.some(
+          (practitioner) =>
+            practitioner.membershipId === command.practitionerMembershipId,
+        )
+      ) {
+        throw new BadRequestException({
+          statusCode: 400,
+          code: 'PRACTITIONER_NOT_AVAILABLE',
+          message: 'El profesional indicado no atiende en la sucursal de la cita.',
+        });
       }
     }
 
@@ -99,7 +88,6 @@ export class CreateAppointmentUseCase {
       patientId: command.patientId,
       personId: command.personId,
       practitionerMembershipId: command.practitionerMembershipId ?? null,
-      serviceIds,
       treatmentId: command.treatmentId,
       scheduledStartAt: command.scheduledStartAt,
       scheduledEndAt: command.scheduledEndAt,
@@ -109,6 +97,8 @@ export class CreateAppointmentUseCase {
       status: 'SCHEDULED',
     });
 
+    // El repositorio comprueba el solapamiento del profesional e inserta en la
+    // misma transacción, con su agenda bloqueada (409 si ya está ocupada).
     return this.appointmentRepository.create(appointment);
   }
 }

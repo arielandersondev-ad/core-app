@@ -33,15 +33,12 @@ export class UpdateClinicalFileUseCase {
   ) {}
 
   async execute(command: UpdateClinicalFileCommand): Promise<ClinicalFile> {
-    const file = await this.access.loadFile(command, command.fileId);
+    const file = await this.access.loadFileInBranches(
+      command,
+      command.fileId,
+      command.authorizedBranchIds,
+    );
     if (file.uploadStatus !== 'READY') throw ClinicalFileErrors.notReady();
-    if (file.clinicalEncounterId) {
-      await this.access.assertEncounterBranch(
-        command,
-        file.clinicalEncounterId,
-        command.authorizedBranchIds,
-      );
-    }
     if (file.updatedAt.getTime() !== command.expectedUpdatedAt.getTime()) {
       throw ClinicalFileErrors.conflict();
     }

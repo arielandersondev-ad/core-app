@@ -13,6 +13,11 @@ export const planService = {
     const { data } = await api.get<OrganizationPlanAssignment[]>(PLAN_ENDPOINTS.assignments);
     return data;
   },
+  /** Asignaciones de una organización (HAG-143). Exige `plans:read`. */
+  async listOrganizationAssignments(organizationId: string): Promise<OrganizationPlanAssignment[]> {
+    const { data } = await api.get<OrganizationPlanAssignment[]>(PLAN_ENDPOINTS.organizationAssignments(organizationId));
+    return data;
+  },
   async create(payload: CreatePlanPayload): Promise<Plan> {
     const { data } = await api.post<Plan>(PLAN_ENDPOINTS.collection, payload);
     return data;

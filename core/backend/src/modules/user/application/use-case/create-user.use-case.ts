@@ -6,6 +6,7 @@ import {
 } from '../../domain/entities/user.entity.js';
 import { CreateUserDto } from '../../presentation/dto/create-user.dto.js';
 import { MembershipAlreadyExistsError } from '../../domain/errors/membership-already-exists.error.js';
+import { assertPasswordPolicy } from '../password-policy.js';
 
 @Injectable()
 export class CreateUserUseCase {
@@ -17,6 +18,8 @@ export class CreateUserUseCase {
     this.logger.log(
       `Paso 1/4 - Iniciando registro del usuario "${data.email}"`,
     );
+
+    await assertPasswordPolicy(data.password, { email: data.email });
 
     this.logger.log('Paso 2/4 - Verificando disponibilidad del correo');
     const emailTaken = await this.userRepository.emailExists(data.email);

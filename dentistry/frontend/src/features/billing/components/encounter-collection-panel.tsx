@@ -9,6 +9,7 @@ import {
   useRegisterEncounterPayment,
 } from "@/features/billing/hooks/use-billing";
 import type { Payment, PaymentProposal } from "@/features/billing/types/billing";
+import { memberLabel } from "@/features/billing/utils/authors";
 import { paymentMethodLabels } from "@/features/billing/utils/forms";
 import { Panel } from "@/features/clinical-encounter/components/clinical-encounter-panel";
 import { formatDateTimeShort } from "@/features/clinical-encounter/utils/dates";
@@ -189,6 +190,7 @@ export function EncounterCollectionPanel({
               {formatDateTimeShort(activePayment.paidAt)}
               {activePayment.reference ? ` · ${activePayment.reference}` : ""}
             </p>
+            <p className="text-xs text-muted">Registrado por {memberLabel(activePayment.receivedBy)}</p>
           </div>
           {can("dentistry:payments:void") && (
             <Button size="sm" variant="outline" onClick={() => setVoiding(true)}>Anular pago</Button>

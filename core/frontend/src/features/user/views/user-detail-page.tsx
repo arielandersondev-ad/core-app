@@ -5,21 +5,20 @@ import { useParams, useRouter } from 'next/navigation';
 import {
   Avatar,
   Badge,
+  Button,
   Card,
   Separator,
   Icons,
   SectionHeader,
-  Toggle,
 } from '@/shared/components/ui';
-import { useUsers } from '@/features/user/hooks/use-users';
-import { useOrganizations } from '@/features/organization/hooks/use-organizations';
+import { useUser } from '@/features/user/hooks/use-users';
+import { UserAccessSummary } from '@/features/user/components/user-access-summary';
+import { MembershipStatusPanel } from '@/features/user/components/membership-status-panel';
+import { MembershipBranchesCard } from '@/features/user/components/membership-branches-card';
 import {
-  roleLabels,
   formatDate,
-  timeAgo,
-  MODULES,
-  type Permission,
 } from '@/shared/utils/format';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 type Tab = 'info' | 'permisos';
 
@@ -49,15 +48,21 @@ function ActionRow({
   );
 }
 
-export default function UserDetail() {
+type UserDetailProps = {
+  /** La sesión tiene `users:password:reset`: solo decide si se muestra la acción. */
+  canResetPassword: boolean;
+  /** La sesión tiene `users:update`: suspender, reactivar y dar de baja (HAG-130). */
+  canManageMemberships: boolean;
+  /** Usuario de la sesión; null si no se pudo leer. */
+  currentUserId: string | null;
+};
+
+export default function UserDetail({ canResetPassword, canManageMemberships, currentUserId }: UserDetailProps) {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const userId = params.id;
 
-  const { data: rawUsers = [], isLoading: loadingUsers } = useUsers();
-  const { data: rawOrgs = [] } = useOrganizations();
-
-  const rawUser = useMemo(() => rawUsers.find((u) => u.id === userId), [rawUsers, userId]);
+  const { data: rawUser, isLoading: loadingUsers, isError, error: userError, refetch } = useUser(userId);
 
   const user = useMemo(() => {
     if (!rawUser) return null;
@@ -66,30 +71,31 @@ export default function UserDetail() {
       id: rawUser.id,
       name: `${rawUser.firstName || ''} ${rawUser.lastName || ''}`.trim() || rawUser.email,
       email: rawUser.email,
-      role: (primaryMembership?.roleNames?.[0] || 'operator').toLowerCase(),
-      orgId: primaryMembership?.organizationId,
-      branchName: primaryMembership?.branchNames?.[0] || 'Sin asignar',
+      // Roles, organización y sucursales salen de su primera membresía vigente; el resto se
+      // ve en «Membresías».
+      roles: primaryMembership?.roleNames.join(', ') || 'Sin roles',
+      organizationName: primaryMembership?.organizationName ?? 'Sin organización',
+      branchNames: primaryMembership?.branchNames.join(', ') || 'Sin sucursales',
       status: rawUser.status.toLowerCase() === 'active' ? 'active' : 'inactive',
-      lastLogin: rawUser.createdAt,
       createdAt: rawUser.createdAt,
     };
   }, [rawUser]);
 
-  const org = useMemo(() => {
-    if (!user?.orgId) return null;
-    return rawOrgs.find((o) => o.id === user.orgId);
-  }, [rawOrgs, user]);
-
   const [tab, setTab] = useState<Tab>('info');
-  const [permissions, setPermissions] = useState<Permission[]>(() =>
-    MODULES.map((m) => ({ module: m, view: false, create: false, edit: false, delete: false }))
-  );
-  const [permSaved, setPermSaved] = useState(false);
 
   if (loadingUsers) {
     return (
       <div className="flex items-center justify-center h-full p-8">
         <p className="text-sm font-mono text-muted-foreground">Cargando usuario...</p>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full p-8 gap-3">
+        <p className="text-muted-foreground">{apiErrorMessage(userError, 'No se pudo cargar el usuario.')}</p>
+        <Button variant="outline" onClick={() => refetch()}>Reintentar</Button>
       </div>
     );
   }
@@ -103,31 +109,8 @@ export default function UserDetail() {
   }
 
   const statusVariant = user.status === 'active' ? 'active' : 'inactive';
-  const statusLabel = user.status === 'active' ? 'Activo' : 'Inactivo';
-
-  const updatePerm = (module: string, action: keyof Omit<Permission, 'module'>, value: boolean) => {
-    setPermissions((prev) =>
-      prev.map((p) => {
-        if (p.module !== module) return p;
-        const updated = { ...p, [action]: value };
-        if (action === 'view' && !value) {
-          return { ...updated, create: false, edit: false, delete: false };
-        }
-        if (action !== 'view' && value) {
-          return { ...updated, view: true };
-        }
-        return updated;
-      })
-    );
-    setPermSaved(false);
-  };
-
-  const actions: { key: keyof Omit<Permission, 'module'>; label: string }[] = [
-    { key: 'view', label: 'Ver' },
-    { key: 'create', label: 'Crear' },
-    { key: 'edit', label: 'Editar' },
-    { key: 'delete', label: 'Eliminar' },
-  ];
+  // Estado global de la cuenta; el de cada organización está en «Membresías».
+  const statusLabel = user.status === 'active' ? 'Cuenta activa' : 'Cuenta inactiva';
 
   return (
     <div className="flex flex-col h-full overflow-y-auto p-4 md:p-8 gap-6">
@@ -140,24 +123,12 @@ export default function UserDetail() {
               {user.name}
             </h2>
             <Badge variant={statusVariant}>{statusLabel}</Badge>
-            <Badge variant="role">{roleLabels[user.role] || user.role}</Badge>
+            <Badge variant="role">{user.roles}</Badge>
           </div>
           <p className="text-sm font-mono text-muted">{user.email}</p>
           <p className="text-[11px] font-mono text-muted mt-1">
-            {org?.name || 'Organización'}
-            {user.branchName ? ` · ${user.branchName}` : ''} · Registrado {formatDate(user.createdAt)}
+            {user.organizationName} · {user.branchNames} · Registrado {formatDate(user.createdAt)}
           </p>
-        </div>
-        <div className="flex gap-2 self-start md:self-center">
-          {user.status === 'active' ? (
-            <button className="h-9 px-4 border border-danger text-danger rounded-sm text-sm font-display font-semibold hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors">
-              Suspender
-            </button>
-          ) : (
-            <button className="h-9 px-4 border border-emerald-600 text-emerald-700 dark:text-emerald-400 rounded-sm text-sm font-display font-semibold hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors">
-              Reactivar
-            </button>
-          )}
         </div>
       </div>
 
@@ -191,11 +162,12 @@ export default function UserDetail() {
             <Card className="p-0 overflow-hidden">
               <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border">
                 {[
-                  { label: 'Organización', value: org?.name ?? '—' },
-                  { label: 'Sucursal', value: user.branchName },
-                  { label: 'Rol', value: roleLabels[user.role] || user.role },
-                  { label: 'Estado', value: user.status },
-                  { label: 'Último acceso', value: timeAgo(user.lastLogin) },
+                  { label: 'Organización', value: user.organizationName },
+                  { label: 'Sucursales', value: user.branchNames },
+                  { label: 'Roles', value: user.roles },
+                  { label: 'Estado', value: user.status === 'active' ? 'Activa' : 'Inactiva' },
+                  // No hay registro del último acceso: se muestra el correo en su lugar.
+                  { label: 'Correo', value: user.email },
                   { label: 'Fecha de registro', value: formatDate(user.createdAt) },
                 ].map((item, i) => (
                   <div
@@ -215,6 +187,21 @@ export default function UserDetail() {
               </div>
             </Card>
 
+            <MembershipStatusPanel
+              userId={user.id}
+              userName={user.name}
+              memberships={rawUser?.memberships ?? []}
+              canManage={canManageMemberships}
+              isSelf={currentUserId !== null && currentUserId.toLowerCase() === user.id.toLowerCase()}
+            />
+
+            {/* Sucursales por membresía (HAG-144): con users:update y nunca sobre la cuenta propia. */}
+            {canManageMemberships &&
+              !(currentUserId !== null && currentUserId.toLowerCase() === user.id.toLowerCase()) &&
+              (rawUser?.memberships ?? []).map((membership) => (
+                <MembershipBranchesCard key={membership.membershipId} userId={user.id} membership={membership} />
+              ))}
+
             {/* Acciones de cuenta (mobile) */}
             <div className="md:hidden">
               <SectionHeader>Gestión de cuenta</SectionHeader>
@@ -225,56 +212,24 @@ export default function UserDetail() {
                   description={user.email}
                   onClick={() => router.push(`/users/${userId}/change-email`)}
                 />
-                <Separator />
-                <ActionRow
-                  icon={Icons.lock}
-                  label="Cambiar contraseña"
-                  description="Restablecer credenciales"
-                  onClick={() => router.push(`/users/${userId}/change-password`)}
-                />
+                {canResetPassword && (
+                  <>
+                    <Separator />
+                    <ActionRow
+                      icon={Icons.lock}
+                      label="Restablecer contraseña"
+                      description="Contraseña temporal y cierre de sesiones"
+                      onClick={() => router.push(`/users/${userId}/change-password`)}
+                    />
+                  </>
+                )}
                 <Separator />
                 <ActionRow
                   icon={Icons.shield}
-                  label="Permisos del usuario"
-                  description="Módulos y acciones autorizadas"
+                  label="Roles del usuario"
+                  description="Roles asignados en cada organización"
                   onClick={() => router.push(`/users/${userId}/permissions`)}
                 />
-              </Card>
-            </div>
-
-            {/* Zona de riesgo (mobile) */}
-            <div className="md:hidden">
-              <SectionHeader>Zona de riesgo</SectionHeader>
-              <Card className="overflow-hidden">
-                {user.status === 'active' ? (
-                  <button className="w-full flex items-center gap-3 px-4 py-4 active:opacity-70 text-left">
-                    <span className="text-danger">{Icons.alertTriangle}</span>
-                    <div>
-                      <p className="text-sm font-display font-semibold text-danger">Suspender cuenta</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        El usuario pierde acceso inmediatamente
-                      </p>
-                    </div>
-                  </button>
-                ) : (
-                  <button className="w-full flex items-center gap-3 px-4 py-4 active:opacity-70 text-left">
-                    <span className="text-emerald-600">{Icons.check}</span>
-                    <div>
-                      <p className="text-sm font-display font-semibold text-emerald-700 dark:text-emerald-400">
-                        Reactivar cuenta
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">Restaurar acceso al sistema</p>
-                    </div>
-                  </button>
-                )}
-                <Separator />
-                <button className="w-full flex items-center gap-3 px-4 py-4 active:opacity-70 text-left">
-                  <span className="text-danger">{Icons.alertTriangle}</span>
-                  <div>
-                    <p className="text-sm font-display font-semibold text-danger">Eliminar usuario</p>
-                    <p className="text-[11px] text-muted-foreground">Esta acción no se puede deshacer</p>
-                  </div>
-                </button>
               </Card>
             </div>
           </div>
@@ -291,177 +246,30 @@ export default function UserDetail() {
                 description={user.email}
                 onClick={() => router.push(`/users/${userId}/change-email`)}
               />
-              <Separator />
-              <ActionRow
-                icon={Icons.lock}
-                label="Cambiar contraseña"
-                description="Restablecer credenciales"
-                onClick={() => router.push(`/users/${userId}/change-password`)}
-              />
-            </Card>
-
-            <Card className="p-5">
-              <p className="text-[10px] font-mono uppercase tracking-widest text-danger mb-3">
-                Zona de riesgo
-              </p>
-              <div className="flex flex-col gap-2">
-                {user.status === 'active' ? (
-                  <button className="w-full h-9 px-4 border border-danger text-danger rounded-sm text-sm font-semibold hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors">
-                    Suspender
-                  </button>
-                ) : (
-                  <button className="w-full h-9 px-4 border border-emerald-600 text-emerald-700 dark:text-emerald-400 rounded-sm text-sm font-semibold hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors">
-                    Reactivar
-                  </button>
-                )}
-                <button className="w-full h-9 px-4 border border-border text-muted rounded-sm text-sm font-semibold hover:border-danger hover:text-danger transition-colors">
-                  Eliminar usuario
-                </button>
-              </div>
+              {canResetPassword && (
+                <>
+                  <Separator />
+                  <ActionRow
+                    icon={Icons.lock}
+                    label="Restablecer contraseña"
+                    description="Contraseña temporal y cierre de sesiones"
+                    onClick={() => router.push(`/users/${userId}/change-password`)}
+                  />
+                </>
+              )}
             </Card>
           </div>
         </div>
       )}
 
       {tab === 'permisos' && (
-        <div>
-          {/* Vista móvil de permisos (< 768px) */}
-          <div className="grid gap-3 md:hidden">
-            {permissions.map((perm) => {
-              const allOn = perm.view && perm.create && perm.edit && perm.delete;
-              return (
-                <Card key={perm.module} className="overflow-hidden p-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-border">
-                    <h3 className="text-sm font-display font-semibold text-foreground">
-                      {perm.module}
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPermissions((prev) =>
-                          prev.map((p) =>
-                            p.module === perm.module
-                              ? {
-                                  module: p.module,
-                                  view: !allOn,
-                                  create: !allOn,
-                                  edit: !allOn,
-                                  delete: !allOn,
-                                }
-                              : p
-                          )
-                        );
-                        setPermSaved(false);
-                      }}
-                      className="text-[10px] font-mono uppercase tracking-wider text-muted hover:text-primary transition-colors"
-                    >
-                      {allOn ? 'Revocar todo' : 'Dar todo'}
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 pt-3">
-                    {actions.map((a) => (
-                      <div key={a.key} className="flex items-center justify-between rounded-md bg-background/50 p-2 border border-border/50">
-                        <span className="text-xs text-muted font-medium">{a.label}</span>
-                        <Toggle
-                          checked={perm[a.key]}
-                          onChange={(v) => updatePerm(perm.module, a.key, v)}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-
-          {/* Vista desktop de tabla tradicional (>= 768px) */}
-          <div className="hidden md:block">
-            <Card className="overflow-hidden">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-border bg-background/50">
-                    <th className="text-left px-5 py-3 text-[10px] font-mono uppercase tracking-widest text-muted">
-                      Módulo
-                    </th>
-                    {actions.map((a) => (
-                      <th
-                        key={a.key}
-                        className="text-center px-4 py-3 text-[10px] font-mono uppercase tracking-widest text-muted w-24"
-                      >
-                        {a.label}
-                      </th>
-                    ))}
-                    <th className="px-4 py-3 w-28" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {permissions.map((perm, i) => (
-                    <tr
-                      key={perm.module}
-                      className={`border-b border-border last:border-0 ${
-                        i % 2 === 0 ? '' : 'bg-background/20'
-                      }`}
-                    >
-                      <td className="px-5 py-3 text-sm font-display font-semibold text-foreground">
-                        {perm.module}
-                      </td>
-                      {actions.map((a) => (
-                        <td key={a.key} className="px-4 py-3 text-center">
-                          <div className="flex justify-center">
-                            <Toggle
-                              checked={perm[a.key]}
-                              onChange={(v) => updatePerm(perm.module, a.key, v)}
-                            />
-                          </div>
-                        </td>
-                      ))}
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          onClick={() => {
-                            const allOn = perm.view && perm.create && perm.edit && perm.delete;
-                            setPermissions((prev) =>
-                              prev.map((p) =>
-                                p.module === perm.module
-                                  ? {
-                                      module: p.module,
-                                      view: !allOn,
-                                      create: !allOn,
-                                      edit: !allOn,
-                                      delete: !allOn,
-                                    }
-                                  : p
-                              )
-                            );
-                            setPermSaved(false);
-                          }}
-                          className="text-[10px] font-mono uppercase tracking-wider text-muted hover:text-primary transition-colors"
-                        >
-                          {perm.view && perm.create && perm.edit && perm.delete
-                            ? 'Revocar todo'
-                            : 'Dar todo'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Card>
-          </div>
-
-          <div className="flex items-center gap-3 mt-4">
-            <button
-              onClick={() => setPermSaved(true)}
-              className="h-9 px-5 bg-primary text-primary-foreground rounded-sm text-sm font-semibold hover:opacity-90 transition-opacity"
-            >
-              Guardar permisos
-            </button>
-            {permSaved && (
-              <span className="text-sm text-emerald-600 dark:text-emerald-400 font-mono">
-                ✓ Cambios guardados
-              </span>
-            )}
-          </div>
-        </div>
+        <UserAccessSummary
+          userId={user.id}
+          memberships={(rawUser?.memberships ?? []).map((membership) => ({
+            organizationId: membership.organizationId,
+            organizationName: membership.organizationName,
+          }))}
+        />
       )}
     </div>
   );

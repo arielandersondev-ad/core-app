@@ -8,7 +8,10 @@ import { PrismaVerticalAccessPolicy } from './infrastructure/security/prisma-ver
 import { GetCurrentSessionUseCase } from './application/use-case/get-current-session.use-case.js';
 import { RefreshSessionUseCase } from './application/use-case/refresh-session.use-case.js';
 import { LogoutUseCase } from './application/use-case/logout.use-case.js';
+import { ChangeOwnPasswordUseCase } from './application/use-case/change-own-password.use-case.js';
 import { AuthSessionIssuer } from './application/services/auth-session-issuer.js';
+import { AuthAuditLog } from './application/ports/auth-audit.log.js';
+import { PrismaAuthAuditLog } from './infrastructure/persistence/prisma-auth-audit.log.js';
 
 @Module({
   imports: [UserModule, AuthSecurityModule],
@@ -17,9 +20,12 @@ import { AuthSessionIssuer } from './application/services/auth-session-issuer.js
     LoginUseCase,
     RefreshSessionUseCase,
     LogoutUseCase,
+    ChangeOwnPasswordUseCase,
     AuthSessionIssuer,
     GetCurrentSessionUseCase,
-    { provide: VerticalAccessPolicy, useClass: PrismaVerticalAccessPolicy }],
+    { provide: VerticalAccessPolicy, useClass: PrismaVerticalAccessPolicy },
+    { provide: AuthAuditLog, useClass: PrismaAuthAuditLog },
+  ],
   exports: [],
 })
 export class AuthModule {}

@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { addDaysIso, weekDaysOf } from "./week";
+import { AgendaFilters, type AgendaToolbar } from "./AgendaFilters";
 
 interface AgendaHeaderProps {
   date: string;
@@ -14,6 +15,7 @@ interface AgendaHeaderProps {
   onViewModeChange: (mode: "feed" | "grid") => void;
   totalCount: number;
   onOpenCreateModal: () => void;
+  toolbar: AgendaToolbar;
 }
 
 export function AgendaHeader({
@@ -25,6 +27,7 @@ export function AgendaHeader({
   onViewModeChange,
   totalCount,
   onOpenCreateModal,
+  toolbar,
 }: AgendaHeaderProps) {
   const formatDateTitle = (d: string) => {
     const dt = new Date(d + "T12:00:00");
@@ -159,6 +162,8 @@ export function AgendaHeader({
           </button>
         </div>
       </div>
+
+      <AgendaFilters toolbar={toolbar} showHourRange={viewMode === "grid"} />
 
       {/* Tira Semanal Flotante (Floating Minimal) */}
       <div className="grid grid-cols-7 gap-1 text-center items-center">

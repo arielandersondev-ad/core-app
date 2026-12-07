@@ -11,7 +11,8 @@ export default async function PlatformLayout({ children }: { children: ReactNode
   if (!token) redirect("/login");
   const session = await getCurrentSession(token);
   if (session === null) redirect("/login");
-  const sessionScope = `${session.user.id}:${session.context.organizationId}:${session.context.membershipId}`;
+  // La sucursal activa forma parte del alcance: al cambiarla se descarta toda la caché de consultas.
+  const sessionScope = `${session.user.id}:${session.context.organizationId}:${session.context.membershipId}:${session.context.branchIds[0] ?? "none"}`;
   return (
     <AuthenticatedSessionProvider session={session}>
       <QueryProvider key={sessionScope}><AppShell>{children}</AppShell></QueryProvider>

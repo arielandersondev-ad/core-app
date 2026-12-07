@@ -1,11 +1,27 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Badge, Avatar, Separator, Icons } from '@/shared/components/ui';
-import { useOrganizations, useBranches } from '../hooks/use-organizations';
-import { useUsers } from '@/features/user/hooks/use-users';
-import { formatDate, planLabels } from '@/shared/utils/format';
+import Link from 'next/link';
+import { useOrganization, useBranches } from '../hooks/use-organizations';
+import { useUserPage, useUserTotalsByBranch } from '@/features/user/hooks/use-users';
+import { useOrganizationPlanAssignments } from '@/features/plan/hooks/use-plans';
+import type { OrganizationPlanAssignment } from '@/features/plan/types/plan';
+import { CreateUserDialog } from '@/features/user/components/create-user-dialog';
+import { formatDate } from '@/shared/utils/format';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
+
+const VISIBLE_USERS = 5;
+
+/** Vigente: activa o en prueba y dentro de su periodo (misma regla que el cupo del backend). */
+function isCurrentAssignment(assignment: OrganizationPlanAssignment, now: number): boolean {
+  return (
+    (assignment.status === 'ACTIVE' || assignment.status === 'TRIALING') &&
+    new Date(assignment.startsAt).getTime() <= now &&
+    new Date(assignment.endsAt).getTime() > now
+  );
+}
 
 function InfoRow({ label, value }: { label: string; value?: string | null }) {
   return (
@@ -21,51 +37,60 @@ export default function OrganizationDetail() {
   const router = useRouter();
   const orgId = params.id;
 
-  const { data: orgs = [], isLoading: loadingOrgs } = useOrganizations();
-  const { data: rawBranches = [], isLoading: loadingBranches } = useBranches(orgId);
-  const { data: rawUsers = [] } = useUsers();
+  const { data: org, isLoading: loadingOrgs, error: orgError } = useOrganization(orgId);
+  const planAssignmentsQuery = useOrganizationPlanAssignments(orgId);
+  const { data: rawBranches = [], isLoading: loadingBranches, error: branchesError } = useBranches(orgId);
+  // Solo se muestran 5 miembros; el total es el del filtro en el backend (HAG-141).
+  const { data: usersPage } = useUserPage({ organizationId: orgId, limit: VISIBLE_USERS });
+  const orgUsersTotal = usersPage?.total ?? 0;
+  const [isCreateUserOpen, setIsCreateUserOpen] = useState(false);
 
-  const org = useMemo(() => orgs.find((o) => o.id === orgId), [orgs, orgId]);
+  // Usuarios por sucursal: total del filtro branchId en el backend (HAG-143).
+  const branchUserTotals = useUserTotalsByBranch(orgId, rawBranches.map((b) => b.id));
 
-  const branches = useMemo(() => {
-    return rawBranches.map((b) => ({
-      id: b.id,
-      name: b.name,
-      city: (b as unknown as { city?: string }).city || 'Principal',
-      address: (b as unknown as { address?: string }).address || 'Dirección central',
-      manager: (b as unknown as { manager?: string }).manager || 'Sin asignar',
-      usersCount: (b as unknown as { usersCount?: number }).usersCount || 0,
-      status: b.status.toLowerCase() === 'active' ? 'active' : 'inactive',
-    }));
-  }, [rawBranches]);
+  const branches = rawBranches.map((b, index) => ({
+    id: b.id,
+    name: b.name,
+    city: b.city || '—',
+    address: [b.addressLine1, b.city].filter(Boolean).join(', ') || 'Sin dirección registrada',
+    usersCount: branchUserTotals[index]?.data?.total,
+    status: b.status.toLowerCase() === 'active' ? 'active' : 'inactive',
+  }));
+
+  // Vigencia evaluada en el momento en que se leyeron las asignaciones.
+  const plansReadAt = planAssignmentsQuery.dataUpdatedAt;
+  const currentPlans = useMemo(
+    () => (planAssignmentsQuery.data ?? []).filter((assignment) => isCurrentAssignment(assignment, plansReadAt)),
+    [planAssignmentsQuery.data, plansReadAt],
+  );
+  const planError = planAssignmentsQuery.isError
+    ? apiErrorMessage(planAssignmentsQuery.error, 'No se pudo cargar el plan.')
+    : null;
 
   const orgUsers = useMemo(() => {
-    return rawUsers
-      .filter((u) => u.memberships?.some((m) => m.organizationId === orgId))
+    return (usersPage?.items ?? [])
       .map((u) => ({
         id: u.id,
         name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
         email: u.email,
         status: u.status.toLowerCase() === 'active' ? 'active' : 'inactive',
       }));
-  }, [rawUsers, orgId]);
+  }, [usersPage]);
 
-  const activeBranches = useMemo(
-    () => branches.filter((b) => b.status === 'active'),
-    [branches]
-  );
-
-  const plan = 'enterprise';
-  const planColors: Record<string, string> = {
-    enterprise: 'text-primary bg-primary-subtle',
-    professional: 'text-secondary bg-secondary/10',
-    starter: 'text-muted bg-border',
-  };
+  const activeBranches = branches.filter((b) => b.status === 'active');
 
   if (loadingOrgs || loadingBranches) {
     return (
       <div className="flex items-center justify-center h-full p-8">
         <p className="text-sm font-mono text-muted-foreground">Cargando organización...</p>
+      </div>
+    );
+  }
+
+  if (orgError ?? branchesError) {
+    return (
+      <div className="flex items-center justify-center h-full p-8">
+        <p className="text-muted-foreground">{apiErrorMessage(orgError ?? branchesError, 'No se pudo cargar la organización.')}</p>
       </div>
     );
   }
@@ -91,11 +116,14 @@ export default function OrganizationDetail() {
             <Badge variant={org.status.toLowerCase() === 'active' ? 'active' : 'inactive'}>
               {org.status.toLowerCase() === 'active' ? 'Activo' : 'Inactivo'}
             </Badge>
-            <span
-              className={`inline-flex items-center px-2 py-0.5 text-[10px] font-mono font-medium uppercase tracking-wider rounded-xs ${planColors[plan]}`}
-            >
-              {planLabels[plan]}
-            </span>
+            {currentPlans.map((assignment) => (
+              <span
+                key={assignment.id}
+                className="inline-flex items-center px-2 py-0.5 text-[10px] font-mono font-medium uppercase tracking-wider rounded-xs text-primary bg-primary-subtle"
+              >
+                {assignment.planName}
+              </span>
+            ))}
           </div>
           <p className="text-sm text-muted font-mono">
             {org.legalName || org.name} {org.taxId ? `· ${org.taxId}` : ''}
@@ -113,7 +141,7 @@ export default function OrganizationDetail() {
       <div className="grid grid-cols-3 gap-3 md:gap-4">
         {[
           { label: 'Sucursales', value: branches.length },
-          { label: 'Usuarios', value: orgUsers.length },
+          { label: 'Usuarios', value: orgUsersTotal },
           { label: 'Sucursales activas', value: activeBranches.length },
         ].map((stat) => (
           <div
@@ -151,7 +179,7 @@ export default function OrganizationDetail() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-border bg-background/50">
-                    {['Nombre', 'Ciudad', 'Encargado', 'Usuarios', 'Estado', ''].map((h) => (
+                    {['Nombre', 'Ciudad', 'Usuarios', 'Estado', ''].map((h) => (
                       <th
                         key={h}
                         className="text-left px-4 py-2.5 text-[10px] font-mono uppercase tracking-widest text-muted"
@@ -172,9 +200,8 @@ export default function OrganizationDetail() {
                         <p className="text-sm font-display font-semibold text-foreground">{branch.name}</p>
                       </td>
                       <td className="px-4 py-3 text-sm text-muted">{branch.city}</td>
-                      <td className="px-4 py-3 text-sm text-muted">{branch.manager}</td>
                       <td className="px-4 py-3 text-sm font-display font-bold text-foreground">
-                        {branch.usersCount}
+                        {branch.usersCount ?? '…'}
                       </td>
                       <td className="px-4 py-3">
                         <Badge variant={branch.status === 'active' ? 'active' : 'inactive'}>
@@ -208,14 +235,14 @@ export default function OrganizationDetail() {
                         {branch.name}
                       </p>
                       <p className="text-[11px] text-muted-foreground truncate">
-                        {branch.address}, {branch.city}
+                        {branch.address}
                       </p>
                       <div className="flex items-center gap-2 mt-1">
                         <Badge variant={branch.status === 'active' ? 'active' : 'inactive'}>
                           {branch.status === 'active' ? 'Activa' : 'Inactiva'}
                         </Badge>
                         <span className="text-[10px] font-mono text-muted-foreground">
-                          {branch.usersCount} usuarios
+                          {branch.usersCount ?? '…'} usuarios
                         </span>
                       </div>
                     </div>
@@ -233,17 +260,17 @@ export default function OrganizationDetail() {
           <div>
             <div className="flex items-center justify-between mb-2">
               <p className="text-[10px] font-mono uppercase tracking-widest text-muted">
-                Usuarios ({orgUsers.length})
+                Usuarios ({orgUsersTotal})
               </p>
               <button
-                onClick={() => router.push('/users/create')}
+                onClick={() => setIsCreateUserOpen(true)}
                 className="text-xs text-primary font-mono hover:underline flex items-center gap-1"
               >
                 {Icons.plus} Agregar
               </button>
             </div>
             <div className="bg-surface border border-border rounded-md overflow-hidden">
-              {orgUsers.slice(0, 5).map((user, i) => (
+              {orgUsers.map((user, i) => (
                 <div key={user.id}>
                   <button
                     onClick={() => router.push(`/users/${user.id}`)}
@@ -260,15 +287,15 @@ export default function OrganizationDetail() {
                       {user.status === 'active' ? 'Activo' : 'Inac.'}
                     </Badge>
                   </button>
-                  {i < Math.min(orgUsers.length, 5) - 1 && <Separator />}
+                  {i < orgUsers.length - 1 && <Separator />}
                 </div>
               ))}
-              {orgUsers.length > 5 && (
+              {orgUsersTotal > orgUsers.length && (
                 <>
                   <Separator />
                   <div className="px-4 py-3 text-center">
                     <p className="text-xs text-muted-foreground font-mono">
-                      +{orgUsers.length - 5} más
+                      +{orgUsersTotal - orgUsers.length} más
                     </p>
                   </div>
                 </>
@@ -301,17 +328,44 @@ export default function OrganizationDetail() {
             <p className="text-[10px] font-mono uppercase tracking-widest text-muted mb-3">
               Plan actual
             </p>
-            <span
-              className={`inline-flex items-center px-2.5 py-1 text-xs font-mono font-medium uppercase tracking-wider rounded-xs ${planColors[plan]}`}
+            {planAssignmentsQuery.isPending ? (
+              <p className="text-sm text-muted">Cargando plan…</p>
+            ) : planError ? (
+              <p className="text-sm text-muted">{planError}</p>
+            ) : currentPlans.length === 0 ? (
+              <p className="text-sm text-muted">Sin plan vigente</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {currentPlans.map((assignment) => (
+                  <li key={assignment.id}>
+                    <span className="inline-flex items-center px-2.5 py-1 text-xs font-mono font-medium uppercase tracking-wider rounded-xs text-primary bg-primary-subtle">
+                      {assignment.planName}
+                    </span>
+                    <p className="mt-1 text-[11px] font-mono text-muted">
+                      {assignment.status === 'TRIALING' ? 'En prueba' : 'Activo'} · vence {formatDate(assignment.endsAt)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {/* Las asignaciones se gestionan en Planes, donde está el diálogo de asignación. */}
+            <Link
+              href="/plans"
+              className="mt-3 flex w-full h-8 items-center justify-center text-xs font-semibold text-primary border border-primary/30 rounded-sm hover:bg-primary-subtle transition-colors"
             >
-              {planLabels[plan]}
-            </span>
-            <button className="mt-3 w-full h-8 text-xs font-semibold text-primary border border-primary/30 rounded-sm hover:bg-primary-subtle transition-colors">
-              Cambiar plan
-            </button>
+              Gestionar planes
+            </Link>
           </div>
         </div>
       </div>
+
+      {isCreateUserOpen && (
+        <CreateUserDialog
+          open={isCreateUserOpen}
+          onClose={() => setIsCreateUserOpen(false)}
+          initialAssignment={{ organizationId: orgId }}
+        />
+      )}
     </div>
   );
 }

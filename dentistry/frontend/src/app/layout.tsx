@@ -3,6 +3,7 @@ import { Inter, Work_Sans, DM_Mono } from "next/font/google";
 import { DevPersonaSwitcherServer } from "@/features/dev-auth/components/DevPersonaSwitcherServer";
 import { THEME_INIT_SCRIPT } from "@app/ui/theme";
 import { ThemeDecorations } from "@app/ui/theme-decorations";
+import { PRODUCT_DESCRIPTION, PRODUCT_NAME } from "@/shared/brand/brand";
 import "./globals.css";
 
 const inter = Inter({
@@ -30,8 +31,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Dentistry",
-  description: "Sistema de gestión dental",
+  title: PRODUCT_NAME,
+  description: PRODUCT_DESCRIPTION,
 };
 
 export default function RootLayout({

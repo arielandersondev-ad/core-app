@@ -28,7 +28,8 @@ export type TodayAgendaRow = {
   startTime: string;
   endTime: string;
   patientName: string;
-  serviceLabel: string | null;
+  /** Motivo registrado en la cita; las citas no llevan catálogo de servicios. */
+  reasonLabel: string | null;
   status: AppointmentStatus;
 };
 
@@ -47,20 +48,10 @@ export function toTodayAgenda(
         startTime: timeIn(appointment.scheduledStartAt, timeZone),
         endTime: timeIn(appointment.scheduledEndAt, timeZone),
         patientName: appointment.patientName || appointment.personName || "Paciente sin nombre",
-        serviceLabel: serviceLabel(appointment),
+        reasonLabel: appointment.reason?.trim() || null,
         status: appointment.status,
       };
     });
-}
-
-function serviceLabel(appointment: AppointmentDto): string | null {
-  const names = (appointment.services ?? [])
-    .map((service) => service.serviceName)
-    .filter((name): name is string => Boolean(name));
-  const first = appointment.serviceName || names[0];
-  if (!first) return null;
-  const extra = Math.max(names.length - 1, 0);
-  return extra > 0 ? `${first} +${extra}` : first;
 }
 
 export function summarizeToday(rows: readonly TodayAgendaRow[]) {

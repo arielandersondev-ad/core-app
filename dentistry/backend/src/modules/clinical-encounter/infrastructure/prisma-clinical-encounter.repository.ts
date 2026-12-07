@@ -321,7 +321,7 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
       organizationId: scope.organizationId,
       patientId: scope.patientId,
     };
-    const [branches, memberships, appointments, linked, treatments, services] =
+    const [branches, memberships, appointments, linked, treatments] =
       await Promise.all([
         this.findBranches(scope.organizationId, scope.authorizedBranchIds),
         this.resolveMembershipNames(scope.organizationId, [scope.membershipId]),
@@ -335,9 +335,6 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
           .where((treatment) => treatment.status.in(OPEN_TREATMENT_STATUSES))
           .orderBy((treatment) => treatment.createdAt.desc())
           .all(),
-        this.prisma.orm.dentistry.DentalService.where({
-          organizationId: scope.organizationId,
-        }).all(),
       ]);
 
     const treatmentIds = treatments.map((treatment) => treatment.id);
@@ -360,9 +357,6 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
     const branchById = new Map(branches.map((branch) => [branch.id, branch]));
     const linkedAppointmentIds = new Set(
       linked.map((row) => row.appointmentId).filter(Boolean),
-    );
-    const serviceNames = new Map(
-      services.map((service) => [service.id, service.name]),
     );
 
     return {
@@ -402,7 +396,6 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
         id: treatment.id,
         label:
           treatment.title?.trim() ||
-          (treatment.serviceId && serviceNames.get(treatment.serviceId)) ||
           treatment.diagnosisSummary?.trim() ||
           treatment.notes?.trim() ||
           'Tratamiento sin descripción',

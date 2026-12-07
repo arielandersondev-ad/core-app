@@ -1,6 +1,5 @@
 'use client';
 
-import { isAxiosError } from 'axios';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Button, Input, Label } from '@/shared/components/ui';
@@ -12,6 +11,7 @@ import {
   createRoleSchema,
   defaultValues,
 } from '../schemas/create-role.schema';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 type CreateRoleDialogProps = {
   open: boolean;
@@ -26,11 +26,7 @@ export function CreateRoleDialog({open, onClose, organizationId, organizationNam
     defaultValues,
   });
   const createRole = useCreateRole();
-  const error = createRole.isError
-    ? isAxiosError(createRole.error) && typeof createRole.error.response?.data?.message === 'string'
-      ? createRole.error.response.data.message
-      : 'No se pudo crear el rol.'
-    : null;
+  const error = createRole.isError ? apiErrorMessage(createRole.error, 'No se pudo crear el rol.') : null;
 
   function handleClose() {
     form.reset(defaultValues);

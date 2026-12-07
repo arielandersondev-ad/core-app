@@ -89,7 +89,6 @@ test(
       permissions: [READ, CREATE, UPDATE],
     };
     const otherOrganizationId = randomUUID();
-    const serviceId = randomUUID();
 
     // ---- Pacientes en memoria -------------------------------------------
     const patients = new Map();
@@ -146,14 +145,10 @@ test(
         const row = treatments.get(id);
         return inScope(row, scope) ? withBalance(row) : null;
       },
-      async serviceExists(organizationId, id) {
-        return organizationId === principal.organizationId && id === serviceId;
-      },
       async create(data) {
         const row = {
           ...data,
           id: randomUUID(),
-          serviceName: data.serviceId ? 'Ortodoncia (catálogo)' : null,
           status: 'PROPOSED',
           startedAt: null,
           endedAt: null,
@@ -226,7 +221,6 @@ test(
     const base = `/patients/${patient.id}/treatments`;
     const orthodontics = (overrides = {}) => ({
       title: '  Ortodoncia  ',
-      serviceId,
       estimatedSessions: 24,
       agreedPriceMinor: 1_000_000, // 10 000 Bs
       currency: 'BOB',
@@ -275,7 +269,7 @@ test(
       created = response.body;
       assert.equal(created.status, 'PROPOSED');
       assert.equal(created.title, 'Ortodoncia', 'el título se guarda recortado');
-      assert.equal(created.serviceName, 'Ortodoncia (catálogo)');
+      assert.ok(!('serviceId' in created) && !('serviceName' in created), 'la API ya no expone servicios');
       assert.equal(created.agreedPriceMinor, 1_000_000);
       assert.equal(created.currency, 'BOB');
       assert.equal(created.paidMinor, 0);
@@ -300,7 +294,6 @@ test(
       assert.equal(free.body.agreedPriceMinor, null);
       assert.equal(free.body.currency, null);
       assert.equal(free.body.balanceMinor, null);
-      assert.equal(free.body.serviceId, null);
       assert.equal(free.body.notes, 'Evaluación inicial');
     });
 
@@ -312,7 +305,6 @@ test(
         [{ agreedPriceMinor: 10.5 }, 400],
         [{ currency: 'BOLIVIANOS' }, 400],
         [{ estimatedSessions: 0 }, 400],
-        [{ serviceId: 'no-es-uuid' }, 400],
         // El título es obligatorio, sin espacios sobrantes y de hasta 120 caracteres.
         [{ title: undefined }, 400],
         [{ title: '   ' }, 400],
@@ -327,10 +319,12 @@ test(
       assert.equal(treatments.size, before, 'ninguno se guardó');
     });
 
-    await t.test('un servicio inexistente o de otra organización responde 404', async () => {
+    await t.test('HAG-95: un serviceId enviado por un cliente antiguo se descarta y no llega al repositorio', async () => {
       const response = await request(base, 'POST', owner, orthodontics({ serviceId: randomUUID() }));
-      assert.equal(response.status, 404);
-      assert.equal(response.body.code, 'SERVICE_NOT_FOUND');
+      assert.equal(response.status, 201);
+      assert.ok(!('serviceId' in response.body));
+      assert.ok(!('serviceId' in treatments.get(response.body.id)), 'no se guarda ningún servicio');
+      treatments.delete(response.body.id); // no altera los conteos de las pruebas siguientes
     });
 
     await t.test('el paciente debe ser de la organización de la sesión', async () => {

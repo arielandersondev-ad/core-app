@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import {
   PageContainer,
   PageHeader,
@@ -37,6 +37,10 @@ import { PatientLimitNotice, PatientQuotaCounter } from "@/features/patient/comp
 import { useTimeZone } from "@/shared/time/use-time-zone";
 import { civilDateIn, todayIn } from "@/shared/time/zoned-time";
 
+// Referencia estable para que los useMemo que dependen de la lista no se
+// recalculen en cada render cuando aún no hay datos.
+const NO_PATIENTS: PatientDto[] = [];
+
 export default function PatientsPage() {
   const [createdMessage, setCreatedMessage] = useState("");
   const [isCreatePatientOpen, setIsCreatePatientOpen] = useState(false);
@@ -61,39 +65,55 @@ export default function PatientsPage() {
   );
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
-  function changeParams(
-    change: Parameters<typeof updatePatientListParams>[1],
-    addHistory = false,
-  ) {
-    const next = updatePatientListParams(searchParams.toString(), change);
-    const href = `${pathname}${next.size ? `?${next.toString()}` : ""}`;
-    if (addHistory) window.history.pushState(null, "", href);
-    else window.history.replaceState(null, "", href);
-  }
+  const changeParams = useCallback(
+    (
+      change: Parameters<typeof updatePatientListParams>[1],
+      addHistory = false,
+    ) => {
+      const next = updatePatientListParams(searchParams.toString(), change);
+      const href = `${pathname}${next.size ? `?${next.toString()}` : ""}`;
+      if (addHistory) window.history.pushState(null, "", href);
+      else window.history.replaceState(null, "", href);
+    },
+    [pathname, searchParams],
+  );
 
   const handleRefresh = async () => {
     changeParams({ page: 1 });
     await query.refetch();
   };
 
-  // Reset accumulated patients on search or status change
-  useEffect(() => {
-    setAccumulatedPatients([]);
-  }, [params.search, params.status]);
-
-  // Accumulate patients when data arrives
-  useEffect(() => {
-    if (!result?.items) return;
-    if (params.page === 1) {
-      setAccumulatedPatients(result.items);
+  // Acumulación del scroll infinito, ajustada durante el render (no en
+  // efectos): al cambiar la búsqueda o el estado se vacía; al llegar una página
+  // nueva se añade, y la página 1 reemplaza todo.
+  const listKey = `${params.search ?? ""}|${params.status ?? ""}`;
+  const [accumulationSource, setAccumulationSource] = useState<{
+    listKey: string;
+    items: PatientDto[] | undefined;
+    page: number;
+  } | null>(null);
+  const incomingItems = result?.items;
+  if (
+    accumulationSource === null ||
+    accumulationSource.listKey !== listKey ||
+    accumulationSource.items !== incomingItems ||
+    accumulationSource.page !== params.page
+  ) {
+    setAccumulationSource({ listKey, items: incomingItems, page: params.page });
+    const base =
+      accumulationSource !== null && accumulationSource.listKey !== listKey
+        ? []
+        : accumulatedPatients;
+    if (!incomingItems) {
+      if (base !== accumulatedPatients) setAccumulatedPatients(base);
+    } else if (params.page === 1) {
+      setAccumulatedPatients(incomingItems);
     } else {
-      setAccumulatedPatients((prev) => {
-        const ids = new Set(prev.map((p) => p.id));
-        const newItems = result.items.filter((p) => !ids.has(p.id));
-        return [...prev, ...newItems];
-      });
+      const ids = new Set(base.map((p) => p.id));
+      const newItems = incomingItems.filter((p) => !ids.has(p.id));
+      setAccumulatedPatients([...base, ...newItems]);
     }
-  }, [result?.items, params.page]);
+  }
 
   // IntersectionObserver for Infinite Scroll (progressive loading)
   useEffect(() => {
@@ -118,14 +138,17 @@ export default function PatientsPage() {
 
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [pagination, params.page, isLoading, query.isFetching]);
+  }, [pagination, params.page, isLoading, query.isFetching, changeParams]);
 
   // Metrics computation for KPIs
   const totalPatients = pagination?.totalItems ?? 0;
-  const currentItems =
-    accumulatedPatients.length > 0
-      ? accumulatedPatients
-      : (result?.items ?? []);
+  const currentItems = useMemo(
+    () =>
+      accumulatedPatients.length > 0
+        ? accumulatedPatients
+        : (incomingItems ?? NO_PATIENTS),
+    [accumulatedPatients, incomingItems],
+  );
   const activePatients = useMemo(() => {
     if (params.status === "ACTIVE") return totalPatients;
     if (params.status === "INACTIVE") return 0;

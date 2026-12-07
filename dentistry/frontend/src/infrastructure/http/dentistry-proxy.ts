@@ -3,6 +3,7 @@ import "server-only";
 import type { NextRequest } from "next/server";
 import { getAccessToken } from "@/infrastructure/auth/server-session";
 import { serverEnv } from "@/infrastructure/config/server-env";
+import { bffHeaders, clientIpFromHeaders } from "@/infrastructure/http/client-ip";
 
 const MAX_BODY_BYTES = 64 * 1024;
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -130,31 +131,15 @@ const ROUTES: readonly ProxyRule[] = [
   { method: "POST", pattern: /^persons$/ },
   { method: "GET", pattern: new RegExp(`^persons/${UUID}$`) },
   { method: "POST", pattern: new RegExp(`^persons/${UUID}/convert$`) },
+  // HAG-103: sucursales asignadas para "Mi clínica". El cambio lo hace una Server Action contra Core.
+  { method: "GET", pattern: /^branches$/ },
   {
     method: "GET",
-    pattern: /^services$/,
+    pattern: /^practitioners$/,
     query: {
-      parameters: ["organizationId", "search", "category", "isActive", "status", "page", "limit", "pageSize", "offset"],
-      errorMessage: "Filtro de servicios inválido.",
-    },
-  },
-  { method: "POST", pattern: /^services$/ },
-  {
-    method: "GET",
-    pattern: new RegExp(`^services/${UUID}$`),
-    query: {
-      parameters: ["organizationId"],
-      errorMessage: "Parámetros de servicio inválidos.",
-    },
-  },
-  { method: "PATCH", pattern: new RegExp(`^services/${UUID}$`) },
-  { method: "PATCH", pattern: new RegExp(`^services/${UUID}/toggle-status$`) },
-  {
-    method: "DELETE",
-    pattern: new RegExp(`^services/${UUID}$`),
-    query: {
-      parameters: ["organizationId"],
-      errorMessage: "Parámetros de servicio inválidos.",
+      parameters: ["branchId"],
+      maxValueLength: 100,
+      errorMessage: "Filtro de profesionales inválido.",
     },
   },
 ];
@@ -232,6 +217,8 @@ export async function proxyToDentistry(request: NextRequest, segments: string[])
         Authorization: `Bearer ${token}`,
         Accept: "application/json",
         ...(body ? { "Content-Type": "application/json" } : {}),
+        // IP del navegador para el límite global de Dentistry (HAG-124).
+        ...bffHeaders(clientIpFromHeaders(request.headers)),
       },
       body,
       cache: "no-store",
@@ -241,9 +228,14 @@ export async function proxyToDentistry(request: NextRequest, segments: string[])
     if (response.status === 204) return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
     const contentType = response.headers.get("content-type") ?? "";
     if (contentType.split(";")[0].trim().toLowerCase() !== "application/json") return jsonError("Respuesta clínica inválida.", 502);
+    const retryAfter = response.status === 429 ? response.headers.get("retry-after") : null;
     return new Response(response.body, {
       status: response.status,
-      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+        ...(retryAfter ? { "Retry-After": retryAfter } : {}),
+      },
     });
   } catch (error) {
     if (error instanceof Error && error.name === "TimeoutError") {

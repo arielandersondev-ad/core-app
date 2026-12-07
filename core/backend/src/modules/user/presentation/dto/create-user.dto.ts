@@ -8,8 +8,6 @@ import {
   IsOptional,
   IsString,
   Matches,
-  MaxLength,
-  MinLength,
 } from "class-validator";
 import { UUID_PATTERN } from "../../../../common/validation/uuid-pattern.js";
 
@@ -32,10 +30,9 @@ export class CreateUserDto {
   @IsString()
   phone?: string;
 
-  // bcrypt soporta hasta 72 bytes; se acota en validación.
+  // La política (longitud, 72 bytes UTF-8, mayúscula, número, sin el correo) la aplica
+  // CreateUserUseCase con passwordPolicy (HAG-120): @MaxLength contaba caracteres, no bytes.
   @IsString()
-  @MinLength(8)
-  @MaxLength(72)
   password!: string;
 
   @Matches(UUID_PATTERN)

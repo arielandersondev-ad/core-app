@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { isValidElement, useState, type ReactNode } from 'react';
+import Image from 'next/image';
 
 import type { DynamicTableProps, ColumnConfig } from './types';
 
@@ -18,8 +19,22 @@ import { getNestedValue } from './utils/get-nested-value';
 import { formatDate } from './utils/format-date';
 import { getDensityClass } from './utils/get-density-class';
 
+// Lo que React puede pintar tal cual; el resto se muestra como texto.
+function toCellContent(value: unknown): ReactNode {
+  if (value === null || value === undefined) return '-';
+  if (
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    isValidElement(value)
+  ) {
+    return value;
+  }
+  return String(value);
+}
+
 export function DynamicTable<
-  T extends Record<string, any>
+  T extends object
 >({
   data,
   columns,
@@ -78,14 +93,14 @@ export function DynamicTable<
     sortConfig
   );
 
-  const paginatedData =
-    showPagination
-      ? useTablePagination(
-          sortedData,
-          currentPage,
-          pageSize
-        )
-      : sortedData;
+  // El hook se llama siempre (Rules of Hooks); showPagination solo decide
+  // qué filas se muestran.
+  const pageData = useTablePagination(
+    sortedData,
+    currentPage,
+    pageSize
+  );
+  const paginatedData = showPagination ? pageData : sortedData;
 
   const totalPages = Math.ceil(
     sortedData.length / pageSize
@@ -170,13 +185,18 @@ export function DynamicTable<
           ? value.toLocaleString(
               'es-ES'
             )
-          : value;
+          : toCellContent(value);
 
       case 'image':
-        return value ? (
-          <img
+        return typeof value === 'string' && value ? (
+          // unoptimized: la URL puede venir de cualquier origen (incluidas URLs
+          // firmadas) y se usa tal cual, sin el optimizador ni remotePatterns.
+          <Image
             src={value}
             alt=""
+            width={40}
+            height={40}
+            unoptimized
             className="
               h-10
               w-10
@@ -189,7 +209,7 @@ export function DynamicTable<
         );
 
       default:
-        return value ?? '-';
+        return toCellContent(value);
     }
   };
 

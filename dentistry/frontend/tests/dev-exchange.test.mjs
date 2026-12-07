@@ -6,7 +6,7 @@ const SECRET = "un-secreto-de-desarrollo-bastante-largo";
 const USER = "01a043d1-5ed9-73f9-a9fb-bc9cfb502c43";
 const TOKENS = { access_token: "access-real", token_type: "Bearer", expires_in: 1800, refresh_token: "refresh-real", refresh_expires_in: 43200 };
 
-function setup({ nodeEnv = "development", secret = SECRET, response, failWith } = {}) {
+function setup({ nodeEnv = "development", secret = SECRET, response, failWith, lastUsed = null } = {}) {
   const calls = [];
   const axios = {
     get: async (url, config) => {
@@ -26,7 +26,11 @@ function setup({ nodeEnv = "development", secret = SECRET, response, failWith } 
     "server-only": {},
     axios: { default: axios, isAxiosError: (error) => Boolean(error?.isAxiosError) },
     "@/infrastructure/config/server-env": { serverEnv: { authApiUrl: new URL("http://core.test:3002") } },
-    "@/infrastructure/auth/server-session": { setSession: async (tokens) => saved.push(tokens) },
+    "@/infrastructure/auth/server-session": {
+      setSession: async (tokens) => saved.push(tokens),
+      // HAG-103: la última sucursal usada viaja como preferencia al canje (HAG-116: con su usuario).
+      getLastUsedBranch: async () => lastUsed,
+    },
     "next/navigation": { redirect: (path) => redirects.push(path) },
     "next/cache": { revalidatePath: () => {} },
   };
@@ -83,6 +87,25 @@ test("el canje envía el secreto a Core y guarda la sesión real (access + refre
     assert.deepEqual(env.redirects, ["/patients/abc"]);
   } finally {
     env.restore();
+  }
+});
+
+test("el canje manda la última sucursal usada como preferencia", async () => {
+  const branch = "01a0441d-b517-7629-acb3-e9cd1bbca7d1";
+  const env = setup({ lastUsed: { userId: USER, branchId: branch } });
+  try {
+    await env.actions.exchangeDevUserAction(USER, "/patients");
+    assert.deepEqual(env.calls[0].body, { userId: USER, preferredBranchId: branch });
+  } finally {
+    env.restore();
+  }
+  // HAG-116: la sucursal que dejó otra persona no se hereda.
+  const other = setup({ lastUsed: { userId: "01a043d1-5ed9-73f9-a9fb-000000000000", branchId: branch } });
+  try {
+    await other.actions.exchangeDevUserAction(USER, "/patients");
+    assert.deepEqual(other.calls[0].body, { userId: USER });
+  } finally {
+    other.restore();
   }
 });
 

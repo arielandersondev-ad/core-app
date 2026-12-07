@@ -15,7 +15,6 @@ export interface Treatment {
   id: string;
   patientId: string;
   title: string | null;
-  serviceName: string | null;
   status: TreatmentStatus;
   agreedPriceMinor: number | null;
   currency: string | null;
@@ -25,6 +24,12 @@ export interface Treatment {
   diagnosisSummary: string | null;
   notes: string | null;
   createdAt: string;
+}
+
+/** Autor de un registro; `displayName` es `null` si Core ya no lo encuentra. */
+export interface MemberRef {
+  membershipId: string;
+  displayName: string | null;
 }
 
 export interface Payment {
@@ -41,7 +46,13 @@ export interface Payment {
   reference: string | null;
   notes: string | null;
   paidAt: string;
+  receivedByMembershipId: string;
+  /** Quien registró el cobro; siempre el usuario de la sesión que lo hizo. */
+  receivedBy: MemberRef;
   voidedAt: string | null;
+  voidedByMembershipId: string | null;
+  /** Quien anuló el pago; `null` si sigue vigente. */
+  voidedBy: MemberRef | null;
   voidReason: string | null;
 }
 

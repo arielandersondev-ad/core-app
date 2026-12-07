@@ -42,7 +42,7 @@ export function TodayAgendaList({ rows, onOpen }: Props) {
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="font-display text-sm font-semibold text-[var(--foreground)]">{row.patientName}</span>
-                {row.serviceLabel && <span className="truncate text-xs text-[var(--muted)]">{row.serviceLabel}</span>}
+                {row.reasonLabel && <span className="truncate text-xs text-[var(--muted)]">{row.reasonLabel}</span>}
               </span>
               <span className="shrink-0 pt-0.5">
                 <StatusBadge row={row} />
@@ -56,7 +56,7 @@ export function TodayAgendaList({ rows, onOpen }: Props) {
         <table className="w-full text-left">
           <thead>
             <tr className="border-b border-[var(--border)] bg-[var(--background)]/50">
-              {["Hora", "Paciente", "Servicio", "Estado"].map((heading) => (
+              {["Hora", "Paciente", "Motivo", "Estado"].map((heading) => (
                 <th
                   key={heading}
                   scope="col"
@@ -80,7 +80,7 @@ export function TodayAgendaList({ rows, onOpen }: Props) {
                 <td className="px-4 py-3.5 text-sm font-display font-semibold text-[var(--foreground)]">
                   {row.patientName}
                 </td>
-                <td className="px-4 py-3.5 text-sm text-[var(--muted)]">{row.serviceLabel ?? "—"}</td>
+                <td className="px-4 py-3.5 text-sm text-[var(--muted)]">{row.reasonLabel ?? "—"}</td>
                 <td className="px-4 py-3.5">
                   <StatusBadge row={row} />
                 </td>

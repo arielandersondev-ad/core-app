@@ -8,7 +8,10 @@ import { PlanEntitlementsReader } from '../../../application/ports/plan-entitlem
 import type { AuthenticatedRequest } from '../decorators/current-principal.decorator.js';
 import { REQUIRED_MODULE } from '../decorators/require-module.decorator.js';
 
-/** Rejects requests to modules that the organization's current plan does not include. */
+/**
+ * Rejects requests to modules that the organization's current plan does not include.
+ * The controller's and the handler's `@RequireModule` are cumulative.
+ */
 @Injectable()
 export class DentistryModuleGuard implements CanActivate {
   constructor(
@@ -17,15 +20,16 @@ export class DentistryModuleGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const module = this.reflector.getAllAndOverride<DentistryModule>(REQUIRED_MODULE, [
-      context.getHandler(), context.getClass(),
-    ]);
-    if (!module) return true;
+    const modules = this.requiredModules(context);
+    if (modules.length === 0) return true;
     const principal = context.switchToHttp().getRequest<AuthenticatedRequest>().user;
     const entitlements = principal
       ? await this.entitlements.read(principal.organizationId)
       : null;
-    if (!entitlements || !isModuleEnabled(entitlements, module)) {
+    const module = modules.find(
+      (required) => !entitlements || !isModuleEnabled(entitlements, required),
+    );
+    if (module) {
       throw new ForbiddenException({
         statusCode: 403,
         code: 'MODULE_NOT_IN_PLAN',
@@ -34,5 +38,17 @@ export class DentistryModuleGuard implements CanActivate {
       });
     }
     return true;
+  }
+
+  /**
+   * The class module and the method module both apply: a method-level
+   * `@RequireModule` adds a requirement, it never replaces the controller's.
+   * Class first, so the 403 names the broader module when both are missing.
+   */
+  private requiredModules(context: ExecutionContext): DentistryModule[] {
+    const declared = this.reflector.getAll<(DentistryModule | undefined)[]>(REQUIRED_MODULE, [
+      context.getClass(), context.getHandler(),
+    ]);
+    return [...new Set(declared.filter((module): module is DentistryModule => Boolean(module)))];
   }
 }

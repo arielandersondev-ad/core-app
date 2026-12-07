@@ -59,6 +59,7 @@ test(
     const { TreatmentRepository } = await import('../dist/modules/treatment/domain/repositories/treatment.repository.js');
     const { PaymentModule } = await import('../dist/modules/payment/payment.module.js');
     const { PaymentRepository } = await import('../dist/modules/payment/domain/repositories/payment.repository.js');
+    const { MemberDirectory } = await import('../dist/modules/practitioner/domain/repositories/member.directory.js');
     const { ClinicalEncounterModule } = await import('../dist/modules/clinical-encounter/clinical-encounter.module.js');
     const { ClinicalEncounterRepository } = await import(
       '../dist/modules/clinical-encounter/domain/repositories/clinical-encounter.repository.js'
@@ -334,6 +335,7 @@ test(
       providers: [
         ...withFakes(modules.flatMap((module) => Reflect.getMetadata('providers', module))),
         { provide: PatientRepository, useValue: patientRepository },
+        { provide: MemberDirectory, useValue: { displayNames: async () => new Map() } },
         { provide: PlanEntitlementsReader, useValue: { read: async () => plan } },
       ],
     })(BillingFlowTestModule);

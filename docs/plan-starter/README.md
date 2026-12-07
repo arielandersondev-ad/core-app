@@ -128,6 +128,7 @@ El detalle está en [plan-paciente-historial-procedimiento.md](./plan-paciente-h
 - **Pendiente de Agenda:** los cambios manuales de estado (Finalizar, Cancelar, No asistió) no consideran la atención vinculada; por ejemplo, se puede cancelar una cita con una atención en curso.
 - La conversión de persona a paciente (`POST /persons/:id/convert`) se dispara desde la agenda. El backend ya aplica el tope, y la UI de Agenda solo debe mostrar el error `PLAN_LIMIT_REACHED`.
 - **Zona horaria (corregido).** Las fechas de calendario se leen y escriben en la zona de la **sucursal** (`core.Branch.timezone`), con la de la organización como respaldo. `GET /auth/me` devuelve `context.timeZone` y `context.branchTimeZones`; el frontend convierte con `shared/time/zoned-time.ts` y `useTimeZone(branchId)`. La API acepta fechas sin zona (`2026-11-22T09:00`) y las interpreta en la zona de la sucursal; `GET /appointments?date=` es el día de calendario de cada sucursal. Las citas creadas antes del cambio quedaron 4 h antes y no se migran (datos de prueba).
+- **Una sucursal activa (HAG-103).** El token de Dentistry lleva una sola sucursal (la primera asignada o la elegida), así que `context.branchIds` tiene un elemento y `context.activeBranch` trae su nombre. Quien tiene `dentistry:branches:switch` la cambia desde "Mi clínica" (`/my-clinic`); el cambio lo emite Core (`POST /auth/dentistry/switch-branch`) y el frontend descarta la caché de la sucursal anterior. Detalle en [plan-datos-permisos.md](plan-datos-permisos.md) §4.
 - Pendiente fuera de Dentistry: el diálogo de asignar plan en Core usa UTC y la zona del navegador (ticket aparte).
 - `AppointmentController` y `PersonController` todavía no llevan `@RequireModule('appointments')`; corresponde a **Agenda**.
 
@@ -153,6 +154,6 @@ Este README describe el plan Starter, pero el plan que usa el cliente es el **es
 
 **Dónde se usa:** `/patients/:id/account` (cuenta del paciente) y el panel "Cobro" de la atención. Las antiguas pantallas globales de tratamientos y pagos eran un prototipo y se retiraron del menú.
 
-**Permisos** (se dan de alta y se asignan desde Core, solo al propietario): `dentistry:payments:read|create|void`, `dentistry:treatments:read|create|update` y `dentistry:encounters:read|create|update|void`.
+**Permisos** (se dan de alta y se asignan desde Core): `dentistry:payments:read|create|void`, `dentistry:treatments:read|create|update` y `dentistry:encounters:read|create|update|void`. Cobrar (`payments:read|create`) lo pueden hacer todos los roles, y cada pago registra y muestra quién lo hizo (HAG-99); anular sigue siendo solo del propietario. La matriz completa está en [plan-datos-permisos.md](plan-datos-permisos.md).
 
 **Migraciones:** `20261105T1833`, `20261123T1811` y `20261123T1857` ya están aplicadas en `dev`. Otro entorno (QA, producción) las recibe con `migration:status` y `migrate` desde `packages/db`, en orden. Nunca SQL directo contra Neon ni `db:update` contra la base compartida.

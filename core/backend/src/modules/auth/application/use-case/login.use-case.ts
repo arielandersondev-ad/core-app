@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { UserRepository } from '../../../user/domain/repositories/user.repository.js';
 import { PasswordHasher } from '../../../user/domain/services/password-hasher.js';
 import type { AuthResult } from '../contracts/auth-result.js';
@@ -13,16 +13,22 @@ import {
 } from '../contracts/auth-session-policy.js';
 import { AuthSessionIssuer } from '../services/auth-session-issuer.js';
 import { generateRefreshSecret, hashRefreshSecret } from '../services/refresh-token.js';
+import { lastUsedBranch } from '../services/active-branch.js';
+import { AuthAuditLog, type AuthClientContext } from '../ports/auth-audit.log.js';
+import {
+  loginFailedEvent,
+  loginSucceededEvent,
+  recordBestEffort,
+} from '../services/auth-audit-events.js';
 import { LoginDto } from '../../presentation/dto/login.dto.js';
 
-export type LoginClientContext = {
-  ipAddress: string | null;
-  userAgent: string | null;
-};
+export type LoginClientContext = AuthClientContext;
 
 @Injectable()
 export class LoginUseCase {
   private dummyHash?: Promise<string>;
+  /** Público para que los tests puedan observar los fallos de auditoría registrados. */
+  logger: Pick<Logger, 'error'> = new Logger(LoginUseCase.name);
 
   constructor(
     private readonly userRepo: UserRepository,
@@ -30,6 +36,7 @@ export class LoginUseCase {
     private readonly verticalAccessPolicy: VerticalAccessPolicy,
     private readonly sessions: AuthSessionRepository,
     private readonly sessionIssuer: AuthSessionIssuer,
+    private readonly audit: AuthAuditLog,
   ) {}
 
   async execute(
@@ -42,6 +49,7 @@ export class LoginUseCase {
     if (!record) {
       // Igualar el costo del caso "usuario existe" para no revelar cuentas por tiempo de respuesta.
       await this.passwordHasher.verify(credentials.password, await this.getDummyHash());
+      await this.recordFailure(credentials.email, audience, 'INVALID_CREDENTIALS', null, client);
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
@@ -53,6 +61,7 @@ export class LoginUseCase {
         lockDurationMs: FAILED_LOGIN_LOCK_DURATION_MS,
         now,
       });
+      await this.recordFailure(credentials.email, audience, 'INVALID_CREDENTIALS', record, client);
       throw new UnauthorizedException('Credenciales inválidas');
     }
     await this.userRepo.clearFailedLogins(record.user.id);
@@ -61,6 +70,7 @@ export class LoginUseCase {
       audience === TOKEN_AUDIENCES.dentistry &&
       !(await this.verticalAccessPolicy.canAccessDentistry(record.organizationId, now))
     ) {
+      await this.recordFailure(credentials.email, audience, 'VERTICAL_ACCESS_DENIED', record, client);
       throw new ForbiddenException('La organización no tiene acceso a Dentistry');
     }
 
@@ -73,11 +83,43 @@ export class LoginUseCase {
       expiresAt: new Date(now.getTime() + authSessionLifetimeSeconds() * 1000),
     });
 
-    return await this.sessionIssuer.issue(
+    // La sucursal preferida (la última usada) es solo una preferencia: si ya no es válida
+    // se entra a la primera asignada en lugar de rechazar el login. Solo cuenta si la usó
+    // este mismo usuario (HAG-116): el navegador puede ser compartido.
+    const branchPreference = lastUsedBranch(
+      credentials.preferredBranchId,
+      credentials.preferredBranchUserId,
+    );
+
+    // Una sola resolución de la sucursal para el token y la auditoría (HAG-119).
+    const scope = this.sessionIssuer.branchScope(record, audience, branchPreference);
+    const result = await this.sessionIssuer.issue(
       record,
       audience,
       { id: session.id, secret, expiresAt: session.expiresAt },
       now,
+      scope,
+    );
+
+    await recordBestEffort(
+      this.audit,
+      this.logger,
+      loginSucceededEvent(record, audience, session.id, scope.activeBranchId, client),
+    );
+    return result;
+  }
+
+  private async recordFailure(
+    email: string,
+    audience: TokenAudience,
+    reason: 'INVALID_CREDENTIALS' | 'VERTICAL_ACCESS_DENIED',
+    record: Parameters<typeof loginFailedEvent>[3],
+    client: LoginClientContext,
+  ): Promise<void> {
+    await recordBestEffort(
+      this.audit,
+      this.logger,
+      loginFailedEvent(email, audience, reason, record, client),
     );
   }
 

@@ -103,7 +103,6 @@ test("Zona horaria: atenciones y atención rápida usan la zona de la sucursal",
 test("Zona horaria: ninguna pantalla de citas arma instantes pegando 'Z' a la hora local", () => {
   for (const file of [
     "src/modules/clinic/components/CreateAppointmentModal.tsx",
-    "src/modules/clinic/views/CreateAppointment.tsx",
   ]) {
     const source = read(file);
     assert.doesNotMatch(source, /:00\.000Z`/, `${file} no debe tratar la hora local como UTC`);

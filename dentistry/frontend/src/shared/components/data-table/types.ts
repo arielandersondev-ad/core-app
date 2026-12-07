@@ -20,7 +20,7 @@ export interface StatusOption {
     | 'neutral';
 }
 
-export interface ColumnConfig<T = any> {
+export interface ColumnConfig<T = unknown> {
   key: keyof T | string;
 
   label: string;
@@ -44,7 +44,7 @@ export interface ColumnConfig<T = any> {
   hideOnTablet?: boolean;
 
   render?: (
-    value: any,
+    value: unknown,
     row: T
   ) => React.ReactNode;
 
@@ -53,7 +53,7 @@ export interface ColumnConfig<T = any> {
   defaultVisible?: boolean;
 }
 
-export interface ActionButton<T = any> {
+export interface ActionButton<T = unknown> {
   label: string;
 
   icon?: React.ReactNode;
@@ -75,7 +75,7 @@ export interface QuickFilter {
   value: string;
 }
 
-export interface DynamicTableProps<T = any> {
+export interface DynamicTableProps<T = unknown> {
   data: T[];
 
   columns: ColumnConfig<T>[];

@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { branchSchema } from "../../schemas/organization-setup.schema";
 import { initialBranchValues, type BranchFormValues } from "../../types/organization-setup";
+import { COUNTRY_OPTIONS, TIMEZONE_OPTIONS } from "../../data/location-options";
 
 const inputClassName = [
   "h-11 w-full rounded-lg border border-border",
@@ -74,8 +75,9 @@ export function BranchesStep({ branches, onAdd, onRemove }: BranchesStepProps) {
           <label>
             <span className={labelClassName}>País <span className="text-danger">*</span></span>
             <select {...register("country")} className={inputClassName}>
-              <option value="BO">Bolivia</option><option value="PE">Perú</option><option value="CL">Chile</option>
-              <option value="CO">Colombia</option><option value="MX">México</option><option value="AR">Argentina</option><option value="EC">Ecuador</option>
+              {COUNTRY_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
             </select>
             {errors.country && <p className={errorClassName}>{errors.country.message}</p>}
           </label>
@@ -102,9 +104,9 @@ export function BranchesStep({ branches, onAdd, onRemove }: BranchesStepProps) {
           <label>
             <span className={labelClassName}>Zona horaria <span className="text-danger">*</span></span>
             <select {...register("timezone")} className={inputClassName}>
-              <option value="America/La_Paz">La Paz (UTC-4)</option><option value="America/Lima">Lima (UTC-5)</option>
-              <option value="America/Bogota">Bogotá (UTC-5)</option><option value="America/Santiago">Santiago</option>
-              <option value="America/Mexico_City">Ciudad de México</option>
+              {TIMEZONE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
             </select>
             {errors.timezone && <p className={errorClassName}>{errors.timezone.message}</p>}
           </label>

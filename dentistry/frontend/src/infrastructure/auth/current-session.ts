@@ -1,10 +1,19 @@
 import "server-only";
 
 import { serverEnv } from "@/infrastructure/config/server-env";
+import { requestBffHeaders } from "@/infrastructure/http/request-client-ip";
 import type { CurrentSession } from "@/infrastructure/auth/session";
 import { isSessionPlan } from "@/shared/plan/plan-access";
 
 const isOptionalText = (value: unknown) => value === undefined || value === null || typeof value === "string";
+
+/** `activeBranch` es opcional para tolerar un backend anterior a HAG-103. */
+function isOptionalActiveBranch(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  if (typeof value !== "object") return false;
+  const branch = value as { id?: unknown; name?: unknown };
+  return typeof branch.id === "string" && isOptionalText(branch.name);
+}
 
 function isCurrentSession(value: unknown): value is CurrentSession {
   if (!value || typeof value !== "object") return false;
@@ -13,6 +22,7 @@ function isCurrentSession(value: unknown): value is CurrentSession {
     isOptionalText(candidate.user.firstName) &&
     isOptionalText(candidate.user.lastName) &&
     isOptionalText(candidate.context?.organizationName) &&
+    isOptionalActiveBranch(candidate.context?.activeBranch) &&
     typeof candidate.context?.membershipId === "string" &&
     typeof candidate.context?.organizationId === "string" &&
     Array.isArray(candidate.context?.branchIds) &&
@@ -24,7 +34,7 @@ function isCurrentSession(value: unknown): value is CurrentSession {
 
 export async function getCurrentSession(token: string): Promise<CurrentSession | null> {
   const response = await fetch(new URL("/auth/me", serverEnv.dentistryApiUrl), {
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json", ...(await requestBffHeaders()) },
     cache: "no-store",
     signal: AbortSignal.timeout(15_000),
   });

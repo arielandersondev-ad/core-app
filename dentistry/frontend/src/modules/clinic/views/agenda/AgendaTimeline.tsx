@@ -1,29 +1,28 @@
 "use client";
 
 import { Fragment } from "react";
-import {
-  Appointment,
-  getServiceById,
-  statusColors,
-  statusLabels,
-} from "@/modules/clinic/__mocks__/data";
+import { ModuleNotInPlanNotice } from "@/shared/components/plan/ModuleNotInPlanNotice";
+import { type Appointment, statusColors, statusLabels } from "./model";
 import { EmptyState, Button } from "@/shared/components/ui";
 import { AgendaAppointmentCard } from "./AgendaAppointmentCard";
+import { appointmentSpan, assignLanes, HOUR_ROW_PX, hourLabels, offsetPx, type HourRange } from "./agenda-layout";
+import { usePractitionerLookup } from "@/modules/clinic/hooks";
 import {
   formatLocalPhone,
-  getDoctorDisplay,
   isPersonaAppointment,
   isAppointmentOverdue,
-  timeToMinutes,
   getTimelineDotColor,
-  HOURS,
   type QuickStatus,
 } from "./hooks/useAgendaAppointments";
 
 interface AgendaTimelineProps {
   viewMode: "feed" | "grid";
+  /** Horas visibles de la grilla (ya ampliadas para incluir todas las citas). */
+  hourRange: HourRange;
   isLoading: boolean;
   isError: boolean;
+  /** El plan no incluye la agenda: se avisa sin ofrecer reintento. */
+  isNotInPlan?: boolean;
   onRetry: () => void;
   dayAppts: Appointment[];
   expandedId: string | null;
@@ -41,8 +40,10 @@ interface AgendaTimelineProps {
 
 export function AgendaTimeline({
   viewMode,
+  hourRange,
   isLoading,
   isError,
+  isNotInPlan = false,
   onRetry,
   dayAppts,
   expandedId,
@@ -56,6 +57,11 @@ export function AgendaTimeline({
   onStatusChange,
   onRegisterProcedure,
 }: AgendaTimelineProps) {
+  const doctorOf = usePractitionerLookup();
+  const hours = hourLabels(hourRange);
+  const lanes = assignLanes(dayAppts);
+  // Sin el módulo en el plan no hay citas que mostrar ni nada que reintentar.
+  if (isNotInPlan) return <ModuleNotInPlanNotice />;
   return (
     <div className="flex flex-col gap-3 h-full">
       {/* ── ESTADO DE ERROR DECLARATIVO ── */}
@@ -210,11 +216,11 @@ export function AgendaTimeline({
           <div className="flex gap-4 overflow-x-auto">
             <div className="flex flex-col" style={{ width: 64 }}>
               <div style={{ height: 36 }} />
-              {HOURS.map((h) => (
+              {hours.map((h) => (
                 <div
                   key={h}
                   className="flex items-start justify-end pr-3"
-                  style={{ height: 80 }}
+                  style={{ height: HOUR_ROW_PX }}
                 >
                   <span className="text-[11px] font-mono text-[var(--muted)] -translate-y-2">
                     {h}
@@ -225,34 +231,28 @@ export function AgendaTimeline({
 
             <div className="flex-1 min-w-[500px] border border-[var(--border)] rounded-xl relative overflow-hidden bg-[var(--background)]">
               {/* Horas */}
-              {HOURS.map((_, i) => (
+              {hours.map((_, i) => (
                 <div
                   key={i}
                   className="absolute left-0 right-0 border-t border-[var(--border)]"
-                  style={{ top: i * 80 }}
+                  style={{ top: i * HOUR_ROW_PX }}
                 />
               ))}
 
               {/* Citas en grilla */}
               {dayAppts.map((apt) => {
-                const start = timeToMinutes(apt.startTime) - 8 * 60;
-                const duration = Math.max(
-                  timeToMinutes(apt.endTime) - timeToMinutes(apt.startTime),
-                  30,
-                );
-                const top = (start / 60) * 80;
-                const height = Math.max((duration / 60) * 80 - 4, 36);
-                const svc = getServiceById(apt.serviceId);
-                const doctor = getDoctorDisplay(apt.professionalId);
+                const span = appointmentSpan(apt);
+                const top = offsetPx(span.start, hourRange);
+                const height = Math.max(((span.end - span.start) / 60) * HOUR_ROW_PX - 4, 36);
+                const { lane, lanes: laneCount } = lanes.get(apt.id) ?? { lane: 0, lanes: 1 };
+                const doctor = doctorOf(apt.professionalId);
                 const isPerson = isPersonaAppointment(apt);
                 const rawPhone = apt.patientPhone || apt.personPhone || "";
                 const displayPhone = formatLocalPhone(rawPhone);
                 const patientName =
                   apt.patientName || apt.personName || "Paciente sin nombre";
                 const svcName =
-                  apt.serviceName ||
-                  svc?.name ||
-                  "Consulta / Evaluación general";
+                  apt.reasonLabel || "Consulta / Evaluación general";
                 const noteContent = (apt.reason || apt.notes || "").trim();
                 const cleanedNote = noteContent
                   .replace(/^Registro rápido de persona en cita:\s*/i, "")
@@ -262,8 +262,14 @@ export function AgendaTimeline({
                   <div
                     key={apt.id}
                     onClick={() => onOpenDetail(apt.id)}
-                    style={{ top: `${top}px`, height: `${height}px` }}
-                    className="absolute left-2 right-2 rounded-xl p-2.5 cursor-pointer border border-[var(--border)] bg-[var(--surface-elevated)] hover:border-[var(--primary)]/60 shadow-2xs hover:shadow-xs flex items-center justify-between transition-all group overflow-hidden"
+                    style={{
+                      top: `${top}px`,
+                      height: `${height}px`,
+                      // Citas simultáneas: cada una en su carril, sin encimarse.
+                      left: `calc(${(lane / laneCount) * 100}% + 0.5rem)`,
+                      width: `calc(${100 / laneCount}% - 0.75rem)`,
+                    }}
+                    className="absolute rounded-xl p-2.5 cursor-pointer border border-[var(--border)] bg-[var(--surface-elevated)] hover:border-[var(--primary)]/60 shadow-2xs hover:shadow-xs flex items-center justify-between transition-all group overflow-hidden"
                   >
                     <div
                       className={`absolute left-0 top-0 bottom-0 w-1 ${

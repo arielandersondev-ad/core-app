@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { setSession } from "@/infrastructure/auth/server-session";
+import { getLastUsedBranch, setSession } from "@/infrastructure/auth/server-session";
 import { safeReturnTo } from "@/features/auth/utils/safe-return-to";
 import {
   DevExchangeError,
@@ -44,7 +44,9 @@ export async function exchangeDevUserAction(
 ): Promise<{ error: string } | void> {
   assertDevelopment();
   try {
-    await setSession(await exchangeDevUser(userId));
+    // Solo se conserva la sucursal si la dejó esta misma persona (HAG-116).
+    const lastUsed = await getLastUsedBranch();
+    await setSession(await exchangeDevUser(userId, lastUsed?.userId === userId ? lastUsed.branchId : undefined));
   } catch (error) {
     return { error: error instanceof DevExchangeError ? error.message : "No se pudo canjear el token." };
   }

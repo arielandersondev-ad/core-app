@@ -8,8 +8,9 @@ import {
 import { ClinicalFileAccess } from '../clinical-file-access.js';
 
 /**
- * Galería del paciente: solo archivos READY no eliminados. Filtrar por una
- * atención exige acceso a su sucursal, como el detalle de la atención.
+ * Galería del paciente: solo archivos READY no eliminados, sin atención o de
+ * atenciones de sucursales autorizadas. Filtrar por una atención exige acceso
+ * a su sucursal, como el detalle de la atención.
  */
 @Injectable()
 export class ListClinicalFilesUseCase {
@@ -18,16 +19,13 @@ export class ListClinicalFilesUseCase {
     private readonly fileRepository: ClinicalFileRepository,
   ) {}
 
-  async execute(
-    filters: FindClinicalFilesFilters,
-    authorizedBranchIds: readonly string[],
-  ): Promise<PaginatedResult<ClinicalFile>> {
+  async execute(filters: FindClinicalFilesFilters): Promise<PaginatedResult<ClinicalFile>> {
     await this.access.assertPatient(filters);
     if (filters.clinicalEncounterId) {
       await this.access.assertEncounterBranch(
         filters,
         filters.clinicalEncounterId,
-        authorizedBranchIds,
+        filters.authorizedBranchIds,
       );
     }
     return this.fileRepository.findPage(filters);

@@ -8,6 +8,7 @@ import {
   sessionCookies,
 } from "@/infrastructure/auth/session";
 import { requestSessionRefresh } from "@/infrastructure/auth/session-refresh";
+import { clientIpFromHeaders } from "@/infrastructure/http/client-ip";
 
 function isApiRequest(request: NextRequest) {
   return request.nextUrl.pathname.startsWith("/api/");
@@ -48,7 +49,7 @@ export async function proxy(request: NextRequest) {
     return secondsLeft > 0 ? NextResponse.next() : rejectSession(request, true);
   }
 
-  const outcome = await requestSessionRefresh(refreshToken);
+  const outcome = await requestSessionRefresh(refreshToken, clientIpFromHeaders(request.headers));
   if (outcome.kind === "renewed") {
     const cookies = sessionCookies(outcome.tokens);
     // La petición actual debe usar ya el token nuevo (route handlers y Server Components).
@@ -58,7 +59,7 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  // Si otra petición ya está rotando o el backend no responde, se conserva la sesión mientras
+  // Si otra petición ya está rotando, el backend no responde o limita (429), se conserva la sesión mientras
   // el access token siga vigente; solo un rechazo explícito del backend la termina.
   if (outcome.kind !== "invalid" && (secondsLeft > 0 || isApiRequest(request))) {
     return NextResponse.next();

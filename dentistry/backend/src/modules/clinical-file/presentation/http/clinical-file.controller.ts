@@ -73,13 +73,12 @@ export class ClinicalFileController {
       {
         organizationId: principal.organizationId,
         patientId,
+        authorizedBranchIds: principal.branchIds,
         clinicalEncounterId: query.clinicalEncounterId,
         category: query.category,
         page: query.page,
         pageSize: query.pageSize,
-      },
-      principal.branchIds,
-    );
+      });
     return {
       items: result.items.map(ClinicalFileResponseDto.fromEntity),
       pagination: result.pagination,
@@ -127,6 +126,7 @@ export class ClinicalFileController {
       organizationId: principal.organizationId,
       patientId,
       fileId,
+      authorizedBranchIds: principal.branchIds,
       actorMembershipId: principal.membershipId,
     });
     return ClinicalFileResponseDto.fromEntity(file);
@@ -145,6 +145,7 @@ export class ClinicalFileController {
       organizationId: principal.organizationId,
       patientId,
       fileId,
+      authorizedBranchIds: principal.branchIds,
       disposition: query.disposition,
     });
     return PresignedRequestResponseDto.fromRequest(request);

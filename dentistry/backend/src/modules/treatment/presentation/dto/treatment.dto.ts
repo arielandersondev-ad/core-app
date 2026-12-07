@@ -5,7 +5,6 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  IsUUID,
   Matches,
   Max,
   MaxLength,
@@ -39,10 +38,6 @@ export class CreateTreatmentDto {
   @IsNotEmpty()
   @MaxLength(MAX_TITLE_LENGTH)
   title: string;
-
-  @IsOptional()
-  @IsUUID('all')
-  serviceId?: string;
 
   @IsOptional()
   @IsInt()

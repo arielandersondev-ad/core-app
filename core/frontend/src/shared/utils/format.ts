@@ -1,35 +1,3 @@
-export const roleLabels: Record<string, string> = {
-  super_admin: 'Super Admin',
-  admin: 'Administrador',
-  manager: 'Gerente',
-  operator: 'Operador',
-  viewer: 'Visualizador',
-};
-
-export const planLabels: Record<string, string> = {
-  starter: 'Starter',
-  professional: 'Professional',
-  enterprise: 'Enterprise',
-};
-
-export interface Permission {
-  module: string;
-  view: boolean;
-  create: boolean;
-  edit: boolean;
-  delete: boolean;
-}
-
-export const MODULES = [
-  'Dashboard',
-  'Usuarios',
-  'Organizaciones',
-  'Sucursales',
-  'Reportes',
-  'Configuración',
-  'Auditoría',
-];
-
 export function formatDate(iso?: string | null): string {
   if (!iso) return '-';
   const d = new Date(iso);

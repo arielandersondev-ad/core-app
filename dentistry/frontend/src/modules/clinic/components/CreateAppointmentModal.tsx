@@ -1,5 +1,7 @@
 "use client";
 
+import { ModuleNotInPlanNotice } from "@/shared/components/plan/ModuleNotInPlanNotice";
+import { isModuleNotInPlanError, moduleNotInPlanMessage } from "@/shared/plan/module-not-in-plan";
 import { useState, useEffect, useCallback } from "react";
 import {
   ResponsiveModal,
@@ -12,7 +14,6 @@ import {
   DatePicker,
   TimePicker,
 } from "@/shared/components/ui";
-import { formatCurrency } from "@app/ui";
 import { useTimeZoneResolver } from "@/shared/time/use-time-zone";
 import { todayIn, wallTimeToInstant } from "@/shared/time/zoned-time";
 import {
@@ -20,92 +21,13 @@ import {
   createPatient,
 } from "@/features/patient/services/patient.service";
 import {
-  fetchDentalServices,
-  DentalServiceDto,
-} from "@/modules/clinic/api/services";
-import {
   useCurrentSession,
   useCreateAppointment,
+  usePractitioners,
 } from "@/modules/clinic/hooks";
-import {
-  DEV_ORG_ID,
-  DEV_BRANCH_ID_CENTRAL,
-  DEV_PERSONAS,
-} from "@/features/dev-auth/types/personas";
+import type { AppointmentDto } from "@/modules/clinic/api/appointments";
 
-export const FALLBACK_DENTAL_SERVICES: DentalServiceDto[] = [
-  {
-    id: "01a043d0-0000-7000-8000-000000000010",
-    organizationId: DEV_ORG_ID,
-    name: "Consulta Odontológica General",
-    category: "Diagnóstico",
-    durationMinutes: 30,
-    basePriceMinor: 10000,
-    labCostMinor: 0,
-    currency: "BOB",
-    isActive: true,
-    createdByMembershipId: DEV_PERSONAS.owner.membershipId,
-    createdAt: "2026-11-01T00:00:00.000Z",
-    updatedAt: "2026-11-01T00:00:00.000Z",
-  },
-  {
-    id: "01a043d0-0000-7000-8000-000000000020",
-    organizationId: DEV_ORG_ID,
-    name: "Limpieza y Profilaxis Dental",
-    category: "Prevención",
-    durationMinutes: 45,
-    basePriceMinor: 15000,
-    labCostMinor: 0,
-    currency: "BOB",
-    isActive: true,
-    createdByMembershipId: DEV_PERSONAS.owner.membershipId,
-    createdAt: "2026-11-01T00:00:00.000Z",
-    updatedAt: "2026-11-01T00:00:00.000Z",
-  },
-  {
-    id: "01a043d0-0000-7000-8000-000000000030",
-    organizationId: DEV_ORG_ID,
-    name: "Extracción Dental Simple",
-    category: "Cirugía",
-    durationMinutes: 40,
-    basePriceMinor: 20000,
-    labCostMinor: 0,
-    currency: "BOB",
-    isActive: true,
-    createdByMembershipId: DEV_PERSONAS.owner.membershipId,
-    createdAt: "2026-11-01T00:00:00.000Z",
-    updatedAt: "2026-11-01T00:00:00.000Z",
-  },
-  {
-    id: "01a043d0-0000-7000-8000-000000000040",
-    organizationId: DEV_ORG_ID,
-    name: "Restauración con Resina Fotocurable",
-    category: "Operatoria",
-    durationMinutes: 45,
-    basePriceMinor: 25000,
-    labCostMinor: 0,
-    currency: "BOB",
-    isActive: true,
-    createdByMembershipId: DEV_PERSONAS.owner.membershipId,
-    createdAt: "2026-11-01T00:00:00.000Z",
-    updatedAt: "2026-11-01T00:00:00.000Z",
-  },
-];
-
-export const PRACTITIONER_OPTIONS = [
-  {
-    value: "",
-    label: "Sin asignar / Por definir",
-  },
-  {
-    value: DEV_PERSONAS.practitioner.membershipId,
-    label: `${DEV_PERSONAS.practitioner.name} (${DEV_PERSONAS.practitioner.roleTitle})`,
-  },
-  {
-    value: DEV_PERSONAS.owner.membershipId,
-    label: `${DEV_PERSONAS.owner.name} (${DEV_PERSONAS.owner.roleTitle})`,
-  },
-];
+const UNASSIGNED_OPTION = { value: "", label: "Sin asignar / Por definir" };
 
 interface CreateAppointmentModalProps {
   open: boolean;
@@ -114,13 +36,26 @@ interface CreateAppointmentModalProps {
   branchId?: string;
   practitionerMembershipId?: string;
   onClose: () => void;
-  onSuccess?: (appointment: any) => void;
+  onSuccess?: (appointment: AppointmentDto) => void;
 }
 
 const formatLocalPhone = (phone?: string | null): string => {
   if (!phone || phone === "-") return "";
   return phone.replace(/^\+?(?:591)?[\s-]*/, "").trim();
 };
+
+// Opciones del buscador: solo nombre y teléfono local.
+const toPatientOptions = (
+  items: { id: string; fullName: string; phone?: string | null }[],
+): ComboboxOption[] =>
+  items.map((p) => {
+    const cleanPhone = formatLocalPhone(p.phone);
+    return {
+      value: p.id,
+      label: p.fullName,
+      description: cleanPhone ? cleanPhone : undefined,
+    };
+  });
 
 export function CreateAppointmentModal({
   open,
@@ -131,32 +66,36 @@ export function CreateAppointmentModal({
   onClose,
   onSuccess,
 }: CreateAppointmentModalProps) {
-  // Contextual IDs dinámicos (con fallback UUID v7 canónico)
-  const [activeBranchId, setActiveBranchId] = useState<string>(
-    propBranchId || DEV_BRANCH_ID_CENTRAL,
-  );
-  const [activePractitionerId, setActivePractitionerId] = useState<string>(
-    propPractitionerId || DEV_PERSONAS.practitioner.membershipId,
-  );
-  const [activeOrgId, setActiveOrgId] = useState<string>(DEV_ORG_ID);
-
-  // Consulta de sesión activa (/api/auth/me) mediante hook reactivo useCurrentSession()
+  // La sucursal sale de la prop o de la sesión (/auth/me): desde HAG-103 el token lleva
+  // una sola sucursal, la activa; nunca de un valor fijo.
   const { data: session } = useCurrentSession();
   const createApptMutation = useCreateAppointment();
+  const activeBranchId = propBranchId || session?.context.branchIds?.[0] || "";
 
-  useEffect(() => {
-    if (session?.context) {
-      if (session.context.branchIds?.[0] && !propBranchId) {
-        setActiveBranchId(session.context.branchIds[0]);
-      }
-      if (session.context.membershipId && !propPractitionerId) {
-        setActivePractitionerId((current) => (current === "" ? "" : session.context.membershipId));
-      }
-      if (session.context.organizationId) {
-        setActiveOrgId(session.context.organizationId);
-      }
-    }
-  }, [session, propBranchId, propPractitionerId]);
+  // Profesionales reales de la sucursal de la cita (GET /practitioners).
+  const practitionersQuery = usePractitioners(activeBranchId || undefined, {
+    enabled: open && Boolean(activeBranchId),
+  });
+  const practitioners = practitionersQuery.data ?? [];
+  const practitionerOptions = [
+    UNASSIGNED_OPTION,
+    ...practitioners.map((practitioner) => ({
+      value: practitioner.membershipId,
+      label: practitioner.roleName
+        ? `${practitioner.displayName} (${practitioner.roleName})`
+        : practitioner.displayName,
+    })),
+  ];
+  // null: el usuario no eligió; por defecto la prop o uno mismo si atiende en la sucursal.
+  const [practitionerChoice, setPractitionerChoice] = useState<string | null>(null);
+  const selfMembershipId = session?.context.membershipId;
+  const defaultPractitionerId =
+    propPractitionerId ??
+    (selfMembershipId &&
+    practitioners.some((practitioner) => practitioner.membershipId === selfMembershipId)
+      ? selfMembershipId
+      : "");
+  const activePractitionerId = practitionerChoice ?? defaultPractitionerId;
 
   // Booking target: Paciente registrado o Persona (Registro Rápido)
   const [bookingType, setBookingType] = useState<"patient" | "person">(
@@ -170,7 +109,6 @@ export function CreateAppointmentModal({
 
   const [form, setForm] = useState({
     patientId: initialPatientId || "",
-    serviceIds: [] as string[],
     date: initialDate || todayIso,
     startTime: "09:00",
     endTime: "",
@@ -184,17 +122,12 @@ export function CreateAppointmentModal({
   });
 
   const [selectedPersonId, setSelectedPersonId] = useState("");
-  const [serviceToAdd, setServiceToAdd] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Real API State (No Mocks)
   const [patientOptions, setPatientOptions] = useState<ComboboxOption[]>([]);
   const [isLoadingPatients, setIsLoadingPatients] = useState(false);
-  const [servicesCatalog, setServicesCatalog] = useState<DentalServiceDto[]>(
-    [],
-  );
-  const [isLoadingServices, setIsLoadingServices] = useState(false);
 
   // Search patients asynchronously from API: Only Name and Clean Phone
   const handleSearchPatients = useCallback(async (searchQuery: string) => {
@@ -204,15 +137,7 @@ export function CreateAppointmentModal({
         search: searchQuery.trim() || undefined,
         pageSize: 15,
       });
-      const options: ComboboxOption[] = result.items.map((p) => {
-        const cleanPhone = formatLocalPhone(p.phone);
-        return {
-          value: p.id,
-          label: p.fullName,
-          description: cleanPhone ? cleanPhone : undefined,
-        };
-      });
-      setPatientOptions(options);
+      setPatientOptions(toPatientOptions(result.items));
     } catch {
       // Fallback
     } finally {
@@ -220,38 +145,19 @@ export function CreateAppointmentModal({
     }
   }, []);
 
-  // Load real services catalog from API
-  const loadServicesCatalog = useCallback(
-    async (searchQuery?: string) => {
-      setIsLoadingServices(true);
-      try {
-        const svcs = await fetchDentalServices({
-          organizationId: activeOrgId || DEV_ORG_ID,
-          search: searchQuery?.trim() || undefined,
-          isActive: true,
-        });
-        if (Array.isArray(svcs) && svcs.length > 0) {
-          setServicesCatalog(svcs);
-        } else {
-          setServicesCatalog(FALLBACK_DENTAL_SERVICES);
-        }
-      } catch {
-        // Fallback default list con UUIDs v7 canónicos si el backend no tiene semillas
-        setServicesCatalog(FALLBACK_DENTAL_SERVICES);
-      } finally {
-        setIsLoadingServices(false);
-      }
-    },
-    [activeOrgId],
-  );
-
-  useEffect(() => {
-    if (open) {
+  // Al abrir (o si cambian los valores iniciales con el modal abierto) se
+  // reinicia el formulario durante el render, sin pintar antes el anterior.
+  const resetKey = open
+    ? `${initialPatientId ?? ""}|${initialDate ?? ""}|${todayIso}`
+    : null;
+  const [lastResetKey, setLastResetKey] = useState<string | null>(null);
+  if (resetKey !== lastResetKey) {
+    setLastResetKey(resetKey);
+    if (resetKey !== null) {
       setForm((prev) => ({
         ...prev,
         patientId: initialPatientId || "",
         date: initialDate || todayIso,
-        serviceIds: prev.serviceIds.length > 0 ? prev.serviceIds : [],
         endTime: "",
       }));
       setPersonForm({
@@ -260,20 +166,33 @@ export function CreateAppointmentModal({
         email: "",
       });
       setSelectedPersonId("");
+      setPractitionerChoice(null);
       setErrors({});
-      void handleSearchPatients("");
-      void loadServicesCatalog("");
+      setIsLoadingPatients(true);
     }
-  }, [
-    open,
-    initialPatientId,
-    initialDate,
-    todayIso,
-    handleSearchPatients,
-    loadServicesCatalog,
-  ]);
+  }
 
-  const set = (k: string, v: any) => {
+  // Cargar la primera página de pacientes es sincronizar con la API: va en un
+  // efecto, y la marca de carga se puso arriba durante el render.
+  useEffect(() => {
+    if (resetKey === null) return;
+    let active = true;
+    fetchPatients({ pageSize: 15 })
+      .then((result) => {
+        if (active) setPatientOptions(toPatientOptions(result.items));
+      })
+      .catch(() => {
+        // Sin opciones: el buscador permite reintentar escribiendo.
+      })
+      .finally(() => {
+        if (active) setIsLoadingPatients(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [resetKey]);
+
+  const set = (k: keyof typeof form, v: string) => {
     setForm((f) => ({ ...f, [k]: v }));
     setErrors((e) => ({ ...e, [k]: "" }));
   };
@@ -283,45 +202,16 @@ export function CreateAppointmentModal({
     setErrors((e) => ({ ...e, [k]: "" }));
   };
 
-  const selectedServices = servicesCatalog.filter((s) =>
-    form.serviceIds.includes(s.id),
-  );
-
-  const selectedCurrency = selectedServices[0]?.currency || "BOB";
-
-  const totalDurationMin = selectedServices.reduce(
-    (sum, s) => sum + (s.durationMinutes || 0),
-    0,
-  );
-  const totalPriceMinor = selectedServices.reduce(
-    (sum, s) => sum + (s.basePriceMinor || 0),
-    0,
-  );
-
-  const effectiveDurationMin = totalDurationMin > 0 ? totalDurationMin : 30;
+  // Duración por defecto de una cita; el fin se puede ajustar a mano.
+  const DEFAULT_DURATION_MIN = 30;
 
   const calcEnd = (start = form.startTime) => {
     if (!start) return "";
     const [h, m] = start.split(":").map(Number);
-    const total = h * 60 + m + effectiveDurationMin;
+    const total = h * 60 + m + DEFAULT_DURATION_MIN;
     return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(
       total % 60,
     ).padStart(2, "0")}`;
-  };
-
-  const handleAddService = (sId: string) => {
-    if (!sId) return;
-    if (!form.serviceIds.includes(sId)) {
-      set("serviceIds", [...form.serviceIds, sId]);
-    }
-    setServiceToAdd("");
-  };
-
-  const handleRemoveService = (sId: string) => {
-    set(
-      "serviceIds",
-      form.serviceIds.filter((id) => id !== sId),
-    );
   };
 
   const validate = () => {
@@ -341,6 +231,9 @@ export function CreateAppointmentModal({
     }
 
     if (!form.date) e.date = "Selecciona una fecha";
+    if (!activeBranchId) {
+      e.form = "Tu usuario no tiene una sucursal asignada. Pide a un administrador que te asigne una.";
+    }
 
     return e;
   };
@@ -397,20 +290,20 @@ export function CreateAppointmentModal({
         branchId: activeBranchId,
         patientId: finalPatientId,
         practitionerMembershipId: activePractitionerId || undefined,
-        serviceId: form.serviceIds[0] || undefined,
-        serviceIds: form.serviceIds.length ? form.serviceIds : undefined,
         scheduledStartAt,
         scheduledEndAt,
-        notes: form.notes.trim(),
+        // La agenda, el dashboard y WhatsApp muestran `reason`: el campo del
+        // modal es el motivo de la consulta.
+        reason: form.notes.trim() || undefined,
       });
 
       onSuccess?.(newAppt);
       handleClose();
-    } catch (err: any) {
+    } catch (err) {
       setErrors({
         form:
-          err?.response?.data?.message ||
-          err?.message ||
+          (isModuleNotInPlanError(err) && moduleNotInPlanMessage(session?.plan != null)) ||
+          (err instanceof Error && err.message) ||
           "Error al crear la cita en el servidor. Inténtalo nuevamente.",
       });
     } finally {
@@ -418,30 +311,9 @@ export function CreateAppointmentModal({
     }
   };
 
-  // Combobox Tratamientos / Servicios: Mostrar únicamente Nombre y Precio formateado multi-moneda
-  const serviceOptions: ComboboxOption[] = servicesCatalog
-    .filter((s) => !form.serviceIds.includes(s.id))
-    .map((s) => ({
-      value: s.id,
-      label: s.name,
-      description: formatCurrency(s.basePriceMinor, {
-        currency: s.currency || "BOB",
-        isMinorUnit: true,
-      }),
-    }));
-
   // Sticky bottom footer actions
   const modalFooter = (
-    <div className="flex items-center justify-between gap-3 w-full">
-      <div className="text-xs">
-        <span className="text-[var(--muted)]">Total previsto: </span>
-        <strong className="font-mono text-sm text-[var(--primary)]">
-          {formatCurrency(totalPriceMinor, {
-            currency: selectedCurrency,
-            isMinorUnit: true,
-          })}
-        </strong>
-      </div>
+    <div className="flex items-center justify-end gap-3 w-full">
       <div className="flex items-center gap-2.5">
         <Button
           type="button"
@@ -703,81 +575,31 @@ export function CreateAppointmentModal({
             <Select
               selectSize="sm"
               value={activePractitionerId}
-              onChange={(e) => setActivePractitionerId(e.target.value)}
-              options={PRACTITIONER_OPTIONS}
+              onChange={(e) => setPractitionerChoice(e.target.value)}
+              options={practitionerOptions}
+              disabled={practitionersQuery.isLoading}
             />
-          </div>
-        </div>
-
-        {/* ── PASO 3: Procedimientos Odontológicos (Resaltado con círculo y fondo primary) ── */}
-        <div className="pt-2 border-t border-[var(--border)]/60">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-xs font-bold shrink-0 shadow-2xs">
-                3
-              </span>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--foreground)] font-mono">
-                Procedimientos
-              </h3>
-            </div>
-            <span className="text-[11px] font-mono text-[var(--primary)] font-semibold">
-              {totalDurationMin > 0 ? `${totalDurationMin} min` : "30 min"} ·{" "}
-              {formatCurrency(totalPriceMinor, {
-                currency: selectedCurrency,
-                isMinorUnit: true,
-              })}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-2.5">
-            {/* Lista de tratamientos seleccionados */}
-            {selectedServices.length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-1">
-                {selectedServices.map((svc) => (
-                  <div
-                    key={svc.id}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--foreground)] shadow-2xs"
-                  >
-                    <span className="font-medium">{svc.name}</span>
-                    <span className="text-[10px] text-[var(--muted)] font-mono">
-                      {svc.durationMinutes}m ·{" "}
-                      {formatCurrency(svc.basePriceMinor, {
-                        currency: svc.currency || "BOB",
-                        isMinorUnit: true,
-                      })}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveService(svc.id)}
-                      className="text-[var(--muted)] hover:text-red-500 font-bold ml-1 cursor-pointer"
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-              </div>
+            {practitionersQuery.isLoading && (
+              <p className="mt-1 text-xs text-[var(--muted)]">Cargando profesionales…</p>
             )}
-
-            {/* Combobox con búsqueda asíncrona real para añadir procedimiento: Solo Nombre y Precio */}
-            <div>
-              <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
-                Añadir Procedimiento / Tratamiento Odontológico (Opcional)
-              </label>
-              <Combobox
-                options={serviceOptions}
-                value={serviceToAdd}
-                onChange={(val) => {
-                  setServiceToAdd(val);
-                  handleAddService(val);
-                }}
-                onSearchChange={loadServicesCatalog}
-                loading={isLoadingServices}
-                placeholder="+ Buscar y añadir tratamiento..."
-                searchPlaceholder="Escribe el nombre del tratamiento..."
-                emptyMessage="No se encontraron procedimientos disponibles"
-                error={errors.serviceIds}
-              />
-            </div>
+            {isModuleNotInPlanError(practitionersQuery.error) && <ModuleNotInPlanNotice compact />}
+            {practitionersQuery.isError && !isModuleNotInPlanError(practitionersQuery.error) && (
+              <p className="mt-1 text-xs text-[var(--danger)]">
+                No se pudieron cargar los profesionales.{" "}
+                <button
+                  type="button"
+                  className="underline font-semibold"
+                  onClick={() => void practitionersQuery.refetch()}
+                >
+                  Reintentar
+                </button>
+              </p>
+            )}
+            {practitionersQuery.isSuccess && practitioners.length === 0 && (
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                No hay profesionales asignados a esta sucursal; la cita quedará sin asignar.
+              </p>
+            )}
           </div>
         </div>
 

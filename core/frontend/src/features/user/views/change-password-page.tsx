@@ -1,107 +1,88 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Button, Card, Label, Icons } from '@/shared/components/ui';
-import { useUsers } from '@/features/user/hooks/use-users';
+import { isAxiosError } from 'axios';
+import { Button, Card, Icons, Input } from '@/shared/components/ui';
+import { useResetUserPassword, useUser } from '@/features/user/hooks/use-users';
+import {
+  CLIENT_PASSWORD_RULES,
+  PASSWORD_RULE_LABELS,
+  passwordPolicyMessage,
+  passwordPolicyViolations,
+} from '@/features/user/chemas/password-policy';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
-function PasswordField({
-  label,
-  value,
-  onChange,
-  placeholder,
-  error,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-  error?: string;
-}) {
-  const [show, setShow] = useState(false);
+type ResetPasswordProps = {
+  /** Usuario de la sesión; null si no se pudo leer. */
+  currentUserId: string | null;
+  /** La sesión tiene `users:password:reset` (ayuda visual: el backend decide). */
+  canResetPassword: boolean;
+};
+
+const ERROR_MESSAGES: Record<string, string> = {
+  PASSWORD_RESET_SELF: 'No puedes restablecer tu propia contraseña desde aquí.',
+  PASSWORD_RESET_FORBIDDEN:
+    'Para restablecer la contraseña de un administrador de Core necesitas además permiso para editar roles.',
+  USER_NOT_FOUND: 'El usuario ya no existe o fue eliminado.',
+};
+
+function resetErrorMessage(error: unknown): string {
+  if (isAxiosError(error)) {
+    const data = error.response?.data as { code?: unknown; rules?: unknown } | undefined;
+    if (data?.code === 'PASSWORD_POLICY') return passwordPolicyMessage(data.rules);
+    if (typeof data?.code === 'string' && ERROR_MESSAGES[data.code]) return ERROR_MESSAGES[data.code];
+    if (error.response?.status === 404) return ERROR_MESSAGES.USER_NOT_FOUND;
+  }
+  return apiErrorMessage(error, 'No se pudo restablecer la contraseña. Inténtalo de nuevo.');
+}
+
+function Notice({ tone, title, children }: { tone: 'amber' | 'emerald'; title: string; children: React.ReactNode }) {
+  const styles =
+    tone === 'amber'
+      ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200'
+      : 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200';
   return (
-    <div className="flex flex-col gap-1">
-      <Label>{label}</Label>
-      <div className="relative">
-        <input
-          type={show ? 'text' : 'password'}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          className={`h-11 w-full px-3 pr-10 bg-background border ${error ? 'border-danger' : 'border-border'} rounded-(--radius) text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring`}
-        />
-        <button
-          type="button"
-          onClick={() => setShow((v) => !v)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-        >
-          {show ? Icons.eyeOff : Icons.eye}
-        </button>
+    <div role="status" className={`p-3 border rounded-(--radius) flex gap-2.5 ${styles}`}>
+      <span className="shrink-0 mt-0.5">{tone === 'amber' ? Icons.alertTriangle : Icons.check}</span>
+      <div>
+        <p className="text-sm font-semibold">{title}</p>
+        <div className="text-[11px] mt-0.5 opacity-90">{children}</div>
       </div>
-      {error && <p className="text-[11px] text-danger">{error}</p>}
     </div>
   );
 }
 
-export default function ChangePassword() {
+/**
+ * Restablecer la contraseña de otra persona desde Core (HAG-122). No pide la actual: es la
+ * vía de recuperación cuando alguien la olvida. Cierra todas las sesiones del afectado.
+ */
+export default function ResetPassword({ currentUserId, canResetPassword }: ResetPasswordProps) {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const userId = params.id;
 
-  const { data: users = [], isLoading } = useUsers();
-  const rawUser = useMemo(() => users.find((u) => u.id === userId), [users, userId]);
+  const { data: rawUser, isLoading, isError, error: userError, refetch } = useUser(userId);
+  const mutation = useResetUserPassword();
 
-  const user = useMemo(() => {
-    if (!rawUser) return null;
-    return {
-      id: rawUser.id,
-      name: `${rawUser.firstName || ''} ${rawUser.lastName || ''}`.trim() || rawUser.email,
-      email: rawUser.email,
-    };
-  }, [rawUser]);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
-  const [form, setForm] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
-  });
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [success, setSuccess] = useState(false);
+  const violations = useMemo(
+    () => passwordPolicyViolations(newPassword, rawUser?.email),
+    [newPassword, rawUser?.email],
+  );
+  const mismatch = confirmPassword.length > 0 && confirmPassword !== newPassword;
+  const canSubmit =
+    newPassword.length > 0 && violations.length === 0 && confirmPassword === newPassword && confirmed;
 
-  const set = (key: string, v: string) => {
-    setForm((f) => ({ ...f, [key]: v }));
-    setErrors((e) => ({ ...e, [key]: '' }));
-  };
-
-  const validate = () => {
-    const e: Record<string, string> = {};
-    if (!form.currentPassword) e.currentPassword = 'La contraseña actual es requerida';
-    if (form.newPassword.length < 8) e.newPassword = 'Mínimo 8 caracteres';
-    if (form.newPassword === form.currentPassword)
-      e.newPassword = 'La nueva contraseña debe ser diferente a la actual';
-    if (form.newPassword !== form.confirmPassword)
-      e.confirmPassword = 'Las contraseñas no coinciden';
-    return e;
-  };
-
-  const handleSubmit = () => {
-    const e = validate();
-    if (Object.keys(e).length > 0) {
-      setErrors(e);
-      return;
-    }
-    setSuccess(true);
-  };
-
-  const rules = [
-    { label: 'Mínimo 8 caracteres', ok: form.newPassword.length >= 8 },
-    { label: 'Al menos una mayúscula', ok: /[A-Z]/.test(form.newPassword) },
-    { label: 'Al menos un número', ok: /[0-9]/.test(form.newPassword) },
-    {
-      label: 'Al menos un carácter especial (!@#$%...)',
-      ok: /[^A-Za-z0-9]/.test(form.newPassword),
-    },
-  ];
+  const backToProfile = (
+    <Button variant="ghost" fullWidth onClick={() => router.push(`/users/${userId}`)}>
+      Volver al perfil
+    </Button>
+  );
 
   if (isLoading) {
     return (
@@ -111,28 +92,16 @@ export default function ChangePassword() {
     );
   }
 
-  if (success) {
+  if (isError) {
     return (
-      <div className="flex flex-col items-center justify-center h-full px-8 gap-4">
-        <div className="w-14 h-14 rounded-sm bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-        </div>
-        <div className="text-center">
-          <h3 className="font-display text-xl font-bold text-foreground">Contraseña actualizada</h3>
-          <p className="text-sm text-muted-foreground mt-1">
-            La contraseña de <strong>{user?.name}</strong> fue modificada correctamente.
-          </p>
-        </div>
-        <Button onClick={() => router.push(`/users/${userId}`)} fullWidth>
-          Volver al perfil
-        </Button>
+      <div className="flex flex-col items-center justify-center h-full p-8 gap-3">
+        <p className="text-muted-foreground">{apiErrorMessage(userError, 'No se pudo cargar el usuario.')}</p>
+        <Button variant="outline" onClick={() => refetch()}>Reintentar</Button>
       </div>
     );
   }
 
-  if (!user) {
+  if (!rawUser) {
     return (
       <div className="flex items-center justify-center h-full p-8">
         <p className="text-muted-foreground">Usuario no encontrado</p>
@@ -140,66 +109,120 @@ export default function ChangePassword() {
     );
   }
 
+  const name = `${rawUser.firstName || ''} ${rawUser.lastName || ''}`.trim() || rawUser.email;
+  const isSelf = currentUserId !== null && currentUserId.toLowerCase() === rawUser.id.toLowerCase();
+
+  if (isSelf || !canResetPassword) {
+    return (
+      <div className="flex flex-col h-full overflow-y-auto p-4 md:p-8 max-w-2xl mx-auto w-full gap-5">
+        <Notice tone="amber" title={isSelf ? 'Es tu propia cuenta' : 'Sin permiso'}>
+          {isSelf
+            ? 'No puedes restablecer tu propia contraseña desde aquí. El cambio de la contraseña propia todavía no está disponible en Core.'
+            : 'Tu cuenta no tiene permiso para restablecer contraseñas.'}
+        </Notice>
+        {backToProfile}
+      </div>
+    );
+  }
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canSubmit || mutation.isPending) return;
+    mutation.mutate(
+      { userId: rawUser.id, newPassword },
+      {
+        onSuccess: () => {
+          setSubmitted(true);
+          setNewPassword('');
+          setConfirmPassword('');
+          setConfirmed(false);
+        },
+      },
+    );
+  };
+
   return (
     <div className="flex flex-col h-full overflow-y-auto p-4 md:p-8 max-w-2xl mx-auto w-full gap-5">
       <p className="text-sm text-muted-foreground">
-        Actualiza la contraseña de acceso de <strong className="text-foreground">{user.name}</strong>.
+        Restablecer la contraseña de <strong className="text-foreground">{name}</strong>. Pon una
+        contraseña temporal y comunícasela por un canal seguro.
       </p>
 
-      <Card className="p-4 flex flex-col gap-4">
-        <PasswordField
-          label="Contraseña actual"
-          value={form.currentPassword}
-          onChange={(v) => set('currentPassword', v)}
-          placeholder="Tu contraseña actual"
-          error={errors.currentPassword}
-        />
-        <PasswordField
-          label="Nueva contraseña"
-          value={form.newPassword}
-          onChange={(v) => set('newPassword', v)}
-          placeholder="Mínimo 8 caracteres"
-          error={errors.newPassword}
-        />
-        <PasswordField
-          label="Confirmar nueva contraseña"
-          value={form.confirmPassword}
-          onChange={(v) => set('confirmPassword', v)}
-          placeholder="Repite la nueva contraseña"
-          error={errors.confirmPassword}
-        />
-      </Card>
+      {submitted && (
+        <Notice tone="emerald" title="Contraseña restablecida">
+          Se cerraron todas las sesiones de {name}. Ya puede entrar con la contraseña nueva.
+        </Notice>
+      )}
 
-      {/* Reglas de complejidad */}
-      <Card className="p-4">
-        <p className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground mb-3">
-          Requisitos de la contraseña
-        </p>
+      <form noValidate onSubmit={submit} className="flex flex-col gap-5">
+        <Card className="p-4 flex flex-col gap-4">
+          <Input
+            id="reset-password-new"
+            label="Nueva contraseña"
+            type="password"
+            autoComplete="new-password"
+            placeholder="Mínimo 8 caracteres"
+            value={newPassword}
+            disabled={mutation.isPending}
+            onChange={(event) => {
+              setNewPassword(event.target.value);
+              setSubmitted(false);
+              mutation.reset();
+            }}
+          />
+          <Input
+            id="reset-password-confirm"
+            label="Confirmar nueva contraseña"
+            type="password"
+            autoComplete="new-password"
+            placeholder="Repite la nueva contraseña"
+            value={confirmPassword}
+            disabled={mutation.isPending}
+            error={mismatch ? 'Las contraseñas no coinciden' : undefined}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+          />
+
+          {newPassword.length > 0 && (
+            <ul aria-label="Requisitos de la contraseña" className="flex flex-col gap-1">
+              {CLIENT_PASSWORD_RULES.map((rule) => {
+                const ok = !violations.includes(rule);
+                return (
+                  <li key={rule} className={`text-xs ${ok ? 'text-success' : 'text-muted'}`}>
+                    {ok ? '✓' : '·'} {PASSWORD_RULE_LABELS[rule]}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <label className="flex items-start gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={confirmed}
+              disabled={mutation.isPending}
+              onChange={(event) => setConfirmed(event.target.checked)}
+            />
+            <span>
+              Se cerrarán todas las sesiones de esta persona, en Core y en Dentistry. Entiendo que
+              deberá entrar de nuevo con la contraseña nueva.
+            </span>
+          </label>
+        </Card>
+
+        {mutation.isError && (
+          <p role="alert" className="text-sm text-danger">
+            {resetErrorMessage(mutation.error)}
+          </p>
+        )}
+
         <div className="flex flex-col gap-2">
-          {rules.map((r) => (
-            <div key={r.label} className="flex items-center gap-2">
-              <span
-                className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
-                  r.ok
-                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400'
-                    : 'bg-muted text-muted-foreground'
-                }`}
-              >
-                {r.ok ? '✓' : '·'}
-              </span>
-              <span
-                className={`text-xs ${r.ok ? 'text-foreground' : 'text-muted-foreground'}`}
-              >
-                {r.label}
-              </span>
-            </div>
-          ))}
+          <Button type="submit" fullWidth size="lg" disabled={!canSubmit || mutation.isPending}>
+            {mutation.isPending ? 'Restableciendo…' : 'Restablecer contraseña'}
+          </Button>
+          {backToProfile}
         </div>
-      </Card>
-
-      <Button onClick={handleSubmit} fullWidth size="lg">
-        Actualizar contraseña
-      </Button>
+      </form>
     </div>
   );
 }

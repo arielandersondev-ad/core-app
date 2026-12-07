@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 import { isModuleEnabled, moduleForPath } from "@/shared/plan/plan-access";
+import { MODULE_NOT_IN_PLAN_TITLE, moduleNotInPlanMessage } from "@/shared/plan/module-not-in-plan";
 import { navItemsForPlan } from "./navigation";
 
 /**
@@ -14,10 +15,10 @@ import { navItemsForPlan } from "./navigation";
 export function ModuleGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { plan } = useAuthenticatedSession();
+  const { plan, permissions } = useAuthenticatedSession();
   const pathModule = moduleForPath(pathname);
   const blocked = pathModule !== null && !isModuleEnabled(plan, pathModule);
-  const fallbackHref = navItemsForPlan(plan)[0]?.href ?? null;
+  const fallbackHref = navItemsForPlan(plan, permissions).find((item) => !item.comingSoon)?.href ?? null;
   // El dashboard es la entrada por defecto: si no está en el plan se pasa al primer módulo disponible.
   const redirectToFallback = blocked && pathModule === "dashboard" && fallbackHref !== null;
 
@@ -31,11 +32,9 @@ export function ModuleGate({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-full items-center justify-center p-6">
       <div className="max-w-md rounded-lg border border-border bg-surface p-6 text-center">
-        <h1 className="font-display text-lg font-semibold text-foreground">No incluido en tu plan</h1>
+        <h1 className="font-display text-lg font-semibold text-foreground">{MODULE_NOT_IN_PLAN_TITLE}</h1>
         <p className="mt-2 text-sm text-muted">
-          {plan
-            ? "Este módulo no forma parte del plan de tu organización. Mejora tu plan para habilitarlo."
-            : "Tu organización no tiene un plan vigente. Contacta al administrador."}
+          {moduleNotInPlanMessage(plan !== null)}
         </p>
         {fallbackHref && (
           <Link

@@ -9,12 +9,16 @@ const now = new Date();
 const past = new Date(now.getTime() - 86_400_000);
 const future = new Date(now.getTime() + 86_400_000);
 
-function txWith(assignments) {
-  return { orm: { core: { OrganizationPlanAssignment: {
-    where: (filter) => ({
-      all: async () => assignments.filter((row) => row.organizationId === filter.organizationId),
-    }),
-  } } } };
+function txWith(assignments, events = []) {
+  return {
+    events,
+    execute: async () => { events.push('lock'); },
+    orm: { core: { OrganizationPlanAssignment: {
+      where: (filter) => ({
+        all: async () => assignments.filter((row) => row.organizationId === filter.organizationId),
+      }),
+    } } },
+  };
 }
 
 function assignment(overrides = {}) {
@@ -120,4 +124,16 @@ test('no consulta el conteo cuando el plan no define límite', async () => {
   let counted = false;
   await assertOrganizationQuota(txWith([]), organizationId, 'branches', async () => { counted = true; return 99; });
   assert.equal(counted, false);
+});
+
+test('con límite, toma el bloqueo de la organización antes de contar (HAG-128)', async () => {
+  const events = [];
+  const tx = txWith([assignment()], events);
+  await assertOrganizationQuota(tx, organizationId, 'branches', async () => { events.push('count'); return 0; });
+  assert.deepEqual(events, ['lock', 'count']);
+
+  // Sin límite no hay nada que serializar.
+  const free = [];
+  await assertOrganizationQuota(txWith([], free), organizationId, 'members', async () => 0);
+  assert.deepEqual(free, []);
 });

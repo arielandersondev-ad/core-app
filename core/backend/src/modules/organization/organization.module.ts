@@ -5,6 +5,9 @@ import { OrganizationController } from "./presentation/http/organization.control
 import { BranchController } from "./presentation/http/branch.controller.js";
 import { CreateOrganizationUseCase } from "./application/use-case/create-organization.use-case.js";
 import { CreateBranchUseCase } from "./application/use-case/create-branch.use-case.js";
+import { ChangeBranchStatusUseCase } from "./application/use-case/change-branch-status.use-case.js";
+import { GetBranchSummaryUseCase } from "./application/use-case/get-branch-summary.use-case.js";
+import { GetOrganizationUseCase } from "./application/use-case/get-organization.use-case.js";
 import { ListOrganizationsUseCase } from "./application/use-case/list-organizations.use-case.js";
 import { ListBranchesByOrganizationUseCase } from "./application/use-case/list-branches.use-case.js";
 import { OrganizationRepository } from "./domain/repositories/organization.repository.js";
@@ -41,6 +44,9 @@ import { CreateOrganizationSetupUseCase } from './application/use-case/create-or
 		},
 		CreateOrganizationUseCase,
 		CreateBranchUseCase,
+		ChangeBranchStatusUseCase,
+		GetBranchSummaryUseCase,
+		GetOrganizationUseCase,
 		ListOrganizationsUseCase,
 		ListBranchesByOrganizationUseCase,
 		PrismaOrganizationWriter,
