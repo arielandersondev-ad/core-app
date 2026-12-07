@@ -26,6 +26,12 @@ import {
   usePractitioners,
 } from "@/modules/clinic/hooks";
 import type { AppointmentDto } from "@/modules/clinic/api/appointments";
+import {
+  DEFAULT_APPOINTMENT_DURATION_MINUTES,
+  addMinutesToWallTime,
+  normalizePrefillDuration,
+  normalizePrefillTime,
+} from "@/modules/clinic/utils/appointment-prefill";
 
 const UNASSIGNED_OPTION = { value: "", label: "Sin asignar / Por definir" };
 
@@ -33,6 +39,12 @@ interface CreateAppointmentModalProps {
   open: boolean;
   initialPatientId?: string;
   initialDate?: string;
+  /** Hora de inicio "HH:mm" en la zona de la sucursal; sin ella se conserva la del formulario. */
+  initialTime?: string;
+  /** Duración en minutos para calcular el fin; sin ella se usan 30. */
+  initialDurationMinutes?: number;
+  /** Motivo de la consulta; sin él se conserva el texto del formulario. */
+  initialReason?: string;
   branchId?: string;
   practitionerMembershipId?: string;
   onClose: () => void;
@@ -61,6 +73,9 @@ export function CreateAppointmentModal({
   open,
   initialPatientId,
   initialDate,
+  initialTime,
+  initialDurationMinutes,
+  initialReason,
   branchId: propBranchId,
   practitionerMembershipId: propPractitionerId,
   onClose,
@@ -115,6 +130,9 @@ export function CreateAppointmentModal({
     notes: "",
   });
 
+  // Duración con la que se calcula el fin mientras el usuario no lo fije a mano.
+  const [durationMinutes, setDurationMinutes] = useState(DEFAULT_APPOINTMENT_DURATION_MINUTES);
+
   const [personForm, setPersonForm] = useState({
     fullName: "",
     phone: "",
@@ -147,8 +165,10 @@ export function CreateAppointmentModal({
 
   // Al abrir (o si cambian los valores iniciales con el modal abierto) se
   // reinicia el formulario durante el render, sin pintar antes el anterior.
+  const prefillTime = normalizePrefillTime(initialTime);
+  const prefillDuration = normalizePrefillDuration(initialDurationMinutes);
   const resetKey = open
-    ? `${initialPatientId ?? ""}|${initialDate ?? ""}|${todayIso}`
+    ? `${initialPatientId ?? ""}|${initialDate ?? ""}|${todayIso}|${prefillTime ?? ""}|${prefillDuration ?? ""}|${initialReason ?? ""}`
     : null;
   const [lastResetKey, setLastResetKey] = useState<string | null>(null);
   if (resetKey !== lastResetKey) {
@@ -159,7 +179,11 @@ export function CreateAppointmentModal({
         patientId: initialPatientId || "",
         date: initialDate || todayIso,
         endTime: "",
+        // Solo lo indicado al abrir reemplaza la hora y el motivo anteriores.
+        ...(prefillTime ? { startTime: prefillTime } : {}),
+        ...(initialReason !== undefined ? { notes: initialReason } : {}),
       }));
+      setDurationMinutes(prefillDuration ?? DEFAULT_APPOINTMENT_DURATION_MINUTES);
       setPersonForm({
         fullName: "",
         phone: "",
@@ -202,17 +226,8 @@ export function CreateAppointmentModal({
     setErrors((e) => ({ ...e, [k]: "" }));
   };
 
-  // Duración por defecto de una cita; el fin se puede ajustar a mano.
-  const DEFAULT_DURATION_MIN = 30;
-
-  const calcEnd = (start = form.startTime) => {
-    if (!start) return "";
-    const [h, m] = start.split(":").map(Number);
-    const total = h * 60 + m + DEFAULT_DURATION_MIN;
-    return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(
-      total % 60,
-    ).padStart(2, "0")}`;
-  };
+  // El fin sigue a la hora de inicio con la duración vigente hasta que se ajuste a mano.
+  const calcEnd = (start = form.startTime) => addMinutesToWallTime(start, durationMinutes);
 
   const validate = () => {
     const e: Record<string, string> = {};

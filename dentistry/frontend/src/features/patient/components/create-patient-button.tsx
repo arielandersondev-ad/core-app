@@ -7,16 +7,20 @@ import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-ses
 import { CreatePatientDialog } from "@/features/patient/components/create-patient-dialog";
 import { usePatientQuota } from "@/features/patient/hooks/use-patient-quota";
 import type { PatientDto } from "@/features/patient/types/patient";
+import type { PatientPrefill } from "@/features/patient/types/patient-form";
 import { isPatientLimitReached, PATIENT_LIMIT_MESSAGE } from "@/features/patient/utils/patient-quota";
 
 export function CreatePatientButton({
   onCreated,
   open: controlledOpen,
   onOpenChange,
+  initialValues,
 }: {
   onCreated: (patient: PatientDto) => void;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Datos con los que se abre el alta (botón, menú móvil o `?create=true`). */
+  initialValues?: PatientPrefill;
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
   const session = useAuthenticatedSession();
@@ -59,7 +63,7 @@ export function CreatePatientButton({
             <p role="alert" className="text-sm text-foreground">{PATIENT_LIMIT_MESSAGE}</p>
           </ResponsiveModal>
         ) : (
-          <CreatePatientDialog onClose={close} onCreated={onCreated} />
+          <CreatePatientDialog onClose={close} onCreated={onCreated} initialValues={initialValues} />
         ))}
     </>
   );
