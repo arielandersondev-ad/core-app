@@ -9,6 +9,7 @@ import { OrganizationStep } from "./forms/organization-step";
 import { RolesStep } from "./forms/roles-step";
 import { CreateOrganizationWizardActions } from "./create-organization-wizard-actions";
 import { CreateOrganizationWizardHeader } from "./create-organization-wizard-header";
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 type CreateOrganizationDialogProps = {
   open: boolean;
@@ -38,11 +39,10 @@ export function CreateOrganizationDialog({ open, onClose }: CreateOrganizationDi
     });
   }
 
-  const error = createOrganization.error instanceof Error
-    ? createOrganization.error.message
-    : createOrganization.error
-      ? "No se pudo crear la organización."
-      : null;
+  // Nunca el texto de axios: el respaldo es un mensaje en español (HAG-145).
+  const error = createOrganization.error
+    ? apiErrorMessage(createOrganization.error, "No se pudo crear la organización.")
+    : null;
 
   const canContinue = wizard.currentStep === 0
     || (wizard.currentStep === 1 && wizard.data.roles.length > 0)

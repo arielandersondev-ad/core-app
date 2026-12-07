@@ -11,6 +11,7 @@ import {
 import { CreateUserDialog } from '@/features/user/components/create-user-dialog';
 import { useUserPage, useUserTotalsByOrganization } from '@/features/user/hooks/use-users';
 import { StatCard, Card, Avatar, Badge, Icons, Separator } from '@/shared/components/ui';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 function timeAgo(iso: string): string {
   const elapsed = Math.max(0, Date.now() - new Date(iso).getTime());
@@ -62,7 +63,8 @@ export default function Dashboard() {
     ...branchQueries,
   ];
   const isPending = queries.some((query) => query.isPending);
-  const hasError = queries.some((query) => query.isError);
+  const failedQuery = queries.find((query) => query.isError);
+  const hasError = failedQuery !== undefined;
 
   function retryQueries() {
     queries.forEach((query) => void query.refetch());
@@ -93,7 +95,7 @@ export default function Dashboard() {
       {isPending && <p role="status" className="text-sm text-muted">Actualizando resumen…</p>}
       {hasError && (
         <div role="alert" className="rounded-md border border-danger p-4 text-sm text-danger">
-          No se pudo cargar todo el resumen.
+          {apiErrorMessage(failedQuery?.error, 'No se pudo cargar todo el resumen.')}
           <button type="button" onClick={retryQueries} className="ml-2 underline">Reintentar</button>
         </div>
       )}

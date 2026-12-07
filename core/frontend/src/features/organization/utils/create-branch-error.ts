@@ -1,12 +1,12 @@
 import { isAxiosError } from 'axios';
-import { TOO_MANY_REQUESTS_MESSAGE } from '@/infrastructure/http/rate-limit';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 type BackendError = { code?: unknown; message?: unknown; limit?: unknown };
 
 /** Mensaje para cada error de POST /branches/create (HAG-128). */
 export function createBranchErrorMessage(error: unknown): string {
   if (!isAxiosError<BackendError>(error)) {
-    return 'No se pudo crear la sucursal. Inténtalo de nuevo.';
+    return apiErrorMessage(error, 'No se pudo crear la sucursal. Inténtalo de nuevo.');
   }
   const data = error.response?.data;
   switch (data?.code) {
@@ -28,8 +28,5 @@ export function createBranchErrorMessage(error: unknown): string {
     const detail = Array.isArray(message) ? message.join(' · ') : typeof message === 'string' ? message : '';
     return detail ? `Revisa los datos: ${detail}` : 'Revisa los datos de la sucursal.';
   }
-  if (status === 401) return 'Tu sesión expiró. Vuelve a iniciar sesión.';
-  if (status === 403) return 'No tienes permiso para crear sucursales.';
-  if (status === 429) return TOO_MANY_REQUESTS_MESSAGE;
-  return 'No se pudo crear la sucursal. Inténtalo de nuevo.';
+  return apiErrorMessage(error, 'No se pudo crear la sucursal. Inténtalo de nuevo.');
 }

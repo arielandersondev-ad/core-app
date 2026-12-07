@@ -18,6 +18,7 @@ import { MembershipBranchesCard } from '@/features/user/components/membership-br
 import {
   formatDate,
 } from '@/shared/utils/format';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 type Tab = 'info' | 'permisos';
 
@@ -61,7 +62,7 @@ export default function UserDetail({ canResetPassword, canManageMemberships, cur
   const router = useRouter();
   const userId = params.id;
 
-  const { data: rawUser, isLoading: loadingUsers, isError, refetch } = useUser(userId);
+  const { data: rawUser, isLoading: loadingUsers, isError, error: userError, refetch } = useUser(userId);
 
   const user = useMemo(() => {
     if (!rawUser) return null;
@@ -93,7 +94,7 @@ export default function UserDetail({ canResetPassword, canManageMemberships, cur
   if (isError) {
     return (
       <div className="flex flex-col items-center justify-center h-full p-8 gap-3">
-        <p className="text-muted-foreground">No se pudo cargar el usuario.</p>
+        <p className="text-muted-foreground">{apiErrorMessage(userError, 'No se pudo cargar el usuario.')}</p>
         <Button variant="outline" onClick={() => refetch()}>Reintentar</Button>
       </div>
     );

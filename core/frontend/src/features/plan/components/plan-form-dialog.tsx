@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import { isAxiosError } from 'axios';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Button, Input, Label, Select } from '@/shared/components/ui';
@@ -10,6 +9,7 @@ import { useCreatePlan, useUpdatePlan } from '../hooks/use-plans';
 import { planFormSchema, type PlanFormInput, type PlanFormValues } from '../schemas/plan.schema';
 import { PLAN_FEATURES } from '../data/plan-features';
 import type { Plan, PlanEntitlementLimits, PlanEntitlements } from '../types/plan';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 type Props = {open: boolean; plan?: Plan | null; onClose: () => void};
 
@@ -69,8 +69,7 @@ function defaults(plan?: Plan | null): PlanFormValues {
 }
 
 function mutationMessage(error: unknown) {
-  return isAxiosError(error) && typeof error.response?.data?.message === 'string'
-    ? error.response.data.message : 'No se pudo guardar el plan.';
+  return apiErrorMessage(error, 'No se pudo guardar el plan.');
 }
 
 export function PlanFormDialog({ open, plan, onClose }: Props) {

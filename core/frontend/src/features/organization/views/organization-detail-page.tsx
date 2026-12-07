@@ -4,13 +4,13 @@ import { useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Badge, Avatar, Separator, Icons } from '@/shared/components/ui';
 import Link from 'next/link';
-import { isAxiosError } from 'axios';
 import { useOrganization, useBranches } from '../hooks/use-organizations';
 import { useUserPage, useUserTotalsByBranch } from '@/features/user/hooks/use-users';
 import { useOrganizationPlanAssignments } from '@/features/plan/hooks/use-plans';
 import type { OrganizationPlanAssignment } from '@/features/plan/types/plan';
 import { CreateUserDialog } from '@/features/user/components/create-user-dialog';
 import { formatDate } from '@/shared/utils/format';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 const VISIBLE_USERS = 5;
 
@@ -37,9 +37,9 @@ export default function OrganizationDetail() {
   const router = useRouter();
   const orgId = params.id;
 
-  const { data: org, isLoading: loadingOrgs } = useOrganization(orgId);
+  const { data: org, isLoading: loadingOrgs, error: orgError } = useOrganization(orgId);
   const planAssignmentsQuery = useOrganizationPlanAssignments(orgId);
-  const { data: rawBranches = [], isLoading: loadingBranches } = useBranches(orgId);
+  const { data: rawBranches = [], isLoading: loadingBranches, error: branchesError } = useBranches(orgId);
   // Solo se muestran 5 miembros; el total es el del filtro en el backend (HAG-141).
   const { data: usersPage } = useUserPage({ organizationId: orgId, limit: VISIBLE_USERS });
   const orgUsersTotal = usersPage?.total ?? 0;
@@ -64,9 +64,7 @@ export default function OrganizationDetail() {
     [planAssignmentsQuery.data, plansReadAt],
   );
   const planError = planAssignmentsQuery.isError
-    ? isAxiosError(planAssignmentsQuery.error) && planAssignmentsQuery.error.response?.status === 403
-      ? 'Tu cuenta no tiene permiso para ver los planes.'
-      : 'No se pudo cargar el plan.'
+    ? apiErrorMessage(planAssignmentsQuery.error, 'No se pudo cargar el plan.')
     : null;
 
   const orgUsers = useMemo(() => {
@@ -85,6 +83,14 @@ export default function OrganizationDetail() {
     return (
       <div className="flex items-center justify-center h-full p-8">
         <p className="text-sm font-mono text-muted-foreground">Cargando organización...</p>
+      </div>
+    );
+  }
+
+  if (orgError ?? branchesError) {
+    return (
+      <div className="flex items-center justify-center h-full p-8">
+        <p className="text-muted-foreground">{apiErrorMessage(orgError ?? branchesError, 'No se pudo cargar la organización.')}</p>
       </div>
     );
   }

@@ -11,6 +11,7 @@ import { useBranches } from '@/features/organization/hooks/use-organizations';
 import { useRoles } from '@/features/role/hooks/use-roles';
 import { CreateUserFormValues } from '../../chemas/create-user.schema';
 import { MultiSelectField } from './multi-select-branch';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 type UserAssignmentFieldsProps = {
   control: Control<CreateUserFormValues>;
@@ -145,7 +146,7 @@ export function UserAssignmentFields({
                 className="mt-1.5 flex items-center justify-between gap-3"
               >
                 <p className="text-xs text-danger">
-                  No se pudieron cargar las organizaciones.
+                  {apiErrorMessage(organizationsQuery.error, 'No se pudieron cargar las organizaciones.')}
                 </p>
 
                 <button
@@ -182,7 +183,7 @@ export function UserAssignmentFields({
             isLoading={Boolean(organizationId) && rolesQuery.isPending}
             error={
               rolesQuery.isError
-                ? 'No se pudieron cargar los roles.'
+                ? apiErrorMessage(rolesQuery.error, 'No se pudieron cargar los roles.')
                 : fieldState.error?.message
             }
             onRetry={
@@ -215,7 +216,7 @@ export function UserAssignmentFields({
             isLoading={ Boolean(organizationId) && branchesQuery.isPending}
             error={
               branchesQuery.isError
-                ? 'No se pudieron cargar las sucursales.'
+                ? apiErrorMessage(branchesQuery.error, 'No se pudieron cargar las sucursales.')
                 : fieldState.error?.message
             }
             onRetry={

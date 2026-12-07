@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { isAxiosError } from 'axios';
 import {
   EmptyState,
   CompactStatSummary,
@@ -24,6 +23,7 @@ import { CreateOrganizationButton } from "../components/create-organization-butt
 import { useOrganizationPage, useOrganizations } from '../hooks/use-organizations';
 import { COUNTRY_OPTIONS } from '../data/location-options';
 import type { ListOrganizationsParams } from '../types/organization-list';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 const PAGE_SIZE = 20;
 
@@ -92,9 +92,7 @@ export function OrganizationsPage() {
   const inactiveCount = inactiveCountQuery.data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(filteredTotal / PAGE_SIZE));
   const error = query.isError
-    ? (isAxiosError(query.error) && typeof query.error.response?.data?.message === 'string'
-      ? query.error.response.data.message
-      : 'No se pudo cargar el listado de organizaciones.')
+    ? apiErrorMessage(query.error, 'No se pudo cargar el listado de organizaciones.')
     : null;
 
   const changeStatus = (value: StatusFilter) => {

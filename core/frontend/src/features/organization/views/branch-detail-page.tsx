@@ -16,8 +16,8 @@ import { useOrganization, useBranches, useChangeBranchStatus } from '../hooks/us
 import { useAllUsers } from '@/features/user/hooks/use-users';
 import { CreateUserDialog } from '@/features/user/components/create-user-dialog';
 import { formatDate } from '@/shared/utils/format';
-import { TOO_MANY_REQUESTS_MESSAGE } from '@/infrastructure/http/rate-limit';
 import type { Branch, BranchStatusAction } from '../types/branch';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 const MEMBERSHIP_STATUS_LABELS: Record<string, { label: string; variant: BadgeVariant }> = {
   ACTIVE: { label: 'Activo', variant: 'active' },
@@ -63,12 +63,9 @@ function changeErrorMessage(error: unknown): string {
     if (typeof data?.code === 'string' && ERROR_MESSAGES[data.code]) return ERROR_MESSAGES[data.code];
     const status = error.response?.status;
     if (status === 400) return 'Revisa el motivo: admite hasta 500 caracteres.';
-    if (status === 401) return 'Tu sesión expiró. Vuelve a iniciar sesión.';
-    if (status === 403) return 'No tienes permiso para cambiar el estado de las sucursales.';
     if (status === 404) return ERROR_MESSAGES.BRANCH_NOT_FOUND;
-    if (status === 429) return TOO_MANY_REQUESTS_MESSAGE;
   }
-  return 'No se pudo completar el cambio. Inténtalo de nuevo.';
+  return apiErrorMessage(error, 'No se pudo completar el cambio. Inténtalo de nuevo.');
 }
 
 /** Dirección con los campos que tenga la sucursal; null si no tiene ninguno. */
@@ -108,7 +105,7 @@ export default function BranchDetail({ canChangeStatus }: BranchDetailProps) {
   const branchId = params.branchId;
 
   const { data: org, isLoading: loadingOrgs } = useOrganization(orgId);
-  const { data: rawBranches = [], isLoading: loadingBranches } = useBranches(orgId);
+  const { data: rawBranches = [], isLoading: loadingBranches, error: branchesError } = useBranches(orgId);
   // Todas las páginas de los asignados a la sucursal: la lista se muestra completa (HAG-141).
   const { data: rawUsers = [] } = useAllUsers({ organizationId: orgId, branchId });
   const statusMutation = useChangeBranchStatus();
@@ -164,6 +161,14 @@ export default function BranchDetail({ canChangeStatus }: BranchDetailProps) {
     return (
       <div className="flex items-center justify-center h-full p-8">
         <p className="text-sm font-mono text-muted-foreground">Cargando sucursal...</p>
+      </div>
+    );
+  }
+
+  if (branchesError) {
+    return (
+      <div className="flex items-center justify-center h-full p-8">
+        <p className="text-muted-foreground">{apiErrorMessage(branchesError, 'No se pudo cargar la sucursal.')}</p>
       </div>
     );
   }

@@ -11,7 +11,7 @@ import {
   passwordPolicyMessage,
   passwordPolicyViolations,
 } from '@/features/user/chemas/password-policy';
-import { TOO_MANY_REQUESTS_MESSAGE } from '@/infrastructure/http/rate-limit';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 type ResetPasswordProps = {
   /** Usuario de la sesión; null si no se pudo leer. */
@@ -32,13 +32,9 @@ function resetErrorMessage(error: unknown): string {
     const data = error.response?.data as { code?: unknown; rules?: unknown } | undefined;
     if (data?.code === 'PASSWORD_POLICY') return passwordPolicyMessage(data.rules);
     if (typeof data?.code === 'string' && ERROR_MESSAGES[data.code]) return ERROR_MESSAGES[data.code];
-    const status = error.response?.status;
-    if (status === 403) return 'No tienes permiso para restablecer contraseñas.';
-    if (status === 404) return ERROR_MESSAGES.USER_NOT_FOUND;
-    if (status === 401) return 'Tu sesión expiró. Vuelve a iniciar sesión.';
-    if (status === 429) return TOO_MANY_REQUESTS_MESSAGE;
+    if (error.response?.status === 404) return ERROR_MESSAGES.USER_NOT_FOUND;
   }
-  return 'No se pudo restablecer la contraseña. Inténtalo de nuevo.';
+  return apiErrorMessage(error, 'No se pudo restablecer la contraseña. Inténtalo de nuevo.');
 }
 
 function Notice({ tone, title, children }: { tone: 'amber' | 'emerald'; title: string; children: React.ReactNode }) {
@@ -66,7 +62,7 @@ export default function ResetPassword({ currentUserId, canResetPassword }: Reset
   const router = useRouter();
   const userId = params.id;
 
-  const { data: rawUser, isLoading, isError, refetch } = useUser(userId);
+  const { data: rawUser, isLoading, isError, error: userError, refetch } = useUser(userId);
   const mutation = useResetUserPassword();
 
   const [newPassword, setNewPassword] = useState('');
@@ -99,7 +95,7 @@ export default function ResetPassword({ currentUserId, canResetPassword }: Reset
   if (isError) {
     return (
       <div className="flex flex-col items-center justify-center h-full p-8 gap-3">
-        <p className="text-muted-foreground">No se pudo cargar el usuario.</p>
+        <p className="text-muted-foreground">{apiErrorMessage(userError, 'No se pudo cargar el usuario.')}</p>
         <Button variant="outline" onClick={() => refetch()}>Reintentar</Button>
       </div>
     );

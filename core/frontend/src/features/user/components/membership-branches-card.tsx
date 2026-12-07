@@ -6,7 +6,7 @@ import { Badge, Button, Card } from '@/shared/components/ui';
 import { useBranches } from '@/features/organization/hooks/use-organizations';
 import { useReplaceMembershipBranches } from '@/features/user/hooks/use-users';
 import type { UserListItem } from '@/features/user/types/user-list';
-import { TOO_MANY_REQUESTS_MESSAGE } from '@/infrastructure/http/rate-limit';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 type Membership = UserListItem['memberships'][number];
 
@@ -24,12 +24,8 @@ function saveErrorMessage(error: unknown): string {
   if (isAxiosError(error)) {
     const data = error.response?.data as { code?: unknown } | undefined;
     if (typeof data?.code === 'string' && ERROR_MESSAGES[data.code]) return ERROR_MESSAGES[data.code];
-    const status = error.response?.status;
-    if (status === 401) return 'Tu sesión expiró. Vuelve a iniciar sesión.';
-    if (status === 403) return 'No tienes permiso para cambiar las sucursales de los usuarios.';
-    if (status === 429) return TOO_MANY_REQUESTS_MESSAGE;
   }
-  return 'No se pudieron guardar las sucursales. Inténtalo de nuevo.';
+  return apiErrorMessage(error, 'No se pudieron guardar las sucursales. Inténtalo de nuevo.');
 }
 
 const sameIds = (a: readonly string[], b: readonly string[]) =>
@@ -97,7 +93,9 @@ export function MembershipBranchesCard({
         <p className="text-sm font-mono text-muted-foreground">Cargando sucursales…</p>
       ) : branchesQuery.isError ? (
         <div className="flex flex-col gap-2">
-          <p className="text-sm text-danger">No se pudieron cargar las sucursales de la organización.</p>
+          <p className="text-sm text-danger">
+            {apiErrorMessage(branchesQuery.error, 'No se pudieron cargar las sucursales de la organización.')}
+          </p>
           <div>
             <Button variant="outline" onClick={() => branchesQuery.refetch()}>Reintentar</Button>
           </div>

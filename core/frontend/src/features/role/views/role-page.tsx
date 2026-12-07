@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { isAxiosError } from 'axios';
 import { useRoles } from '@/features/role/hooks/use-roles';
 import { OrganizationSelect } from '../components/organization-select';
 import { RoleSelectorPanel } from '../components/role-selector-panel';
@@ -18,6 +17,7 @@ import { usePermissions, useReplaceRolePermissions, useRolePermissions } from '.
 import { CreateRoleDialog } from '../components/create-role-dialog';
 import { CreatePermissionDialog } from '../components/create-permission-dialog';
 import type { PermissionGroup, PermissionItem } from '../types/role';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 function groupPermissions(permissions: readonly PermissionItem[]): PermissionGroup[] {
   const groups = new Map<string, PermissionItem[]>();
@@ -126,20 +126,15 @@ export default function RolePage() {
     }
   }
 
-  const error = query.isError
-    ? isAxiosError(query.error) &&
-      typeof query.error.response?.data?.message === 'string'
-      ? query.error.response.data.message
-      : 'No se pudo cargar el listado de roles.'
-    : null;
+  const error = query.isError ? apiErrorMessage(query.error, 'No se pudo cargar el listado de roles.') : null;
   const permissionsError = queryPermissions.isError || queryRolePermissions.isError
-    ? 'No se pudieron cargar los permisos disponibles para este rol.'
+    ? apiErrorMessage(
+      queryPermissions.error ?? queryRolePermissions.error,
+      'No se pudieron cargar los permisos disponibles para este rol.',
+    )
     : null;
   const savePermissionsError = replaceRolePermissions.isError
-    ? isAxiosError(replaceRolePermissions.error)
-      && typeof replaceRolePermissions.error.response?.data?.message === 'string'
-      ? replaceRolePermissions.error.response.data.message
-      : 'No se pudieron guardar los permisos del rol.'
+    ? apiErrorMessage(replaceRolePermissions.error, 'No se pudieron guardar los permisos del rol.')
     : null;
 
   // Compact metrics for mobile strip (< 1024px)

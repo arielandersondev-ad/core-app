@@ -11,6 +11,7 @@ import { UserAssignmentFields } from './user-assignment-fields';
 import { createUserDefaultValues, CreateUserFormValues, createUserSchema, toCreateUserItem } from '../../chemas/create-user.schema';
 import { CredentialsFields } from './credential-fields';
 import { passwordPolicyMessage } from '../../chemas/password-policy';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 /** Accesos con los que se abre el formulario; el usuario puede cambiarlos. */
 export type CreateUserAssignment = {
@@ -135,16 +136,5 @@ function getSubmitError(error: unknown): string | null {
     return passwordPolicyMessage(error.response.data.rules);
   }
 
-  if (
-    isAxiosError<{ message?: string }>(error) &&
-    typeof error.response?.data?.message === 'string'
-  ) {
-    return error.response.data.message;
-  }
-
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-
-  return 'No se pudo crear el usuario. Inténtalo nuevamente.';
+  return apiErrorMessage(error, 'No se pudo crear el usuario. Inténtalo nuevamente.');
 }

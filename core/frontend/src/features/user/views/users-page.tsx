@@ -23,6 +23,7 @@ import { useOrganizations } from '@/features/organization/hooks/use-organization
 import { CreateUserDialog } from '@/features/user/components/create-user-dialog';
 import { useUserPage } from '@/features/user/hooks/use-users';
 import { UserMobileCard } from '@/features/user/components/user-mobile-card';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 const PAGE_SIZE = 15;
 
@@ -136,13 +137,7 @@ export default function UserList() {
         setHasMore(res.hasMore);
         setPage(res.page);
       } catch (err: unknown) {
-        const errorObj = err as { response?: { data?: { message?: string } } };
-        console.error('Error loading users:', err);
-        setError(
-          typeof errorObj?.response?.data?.message === 'string'
-            ? errorObj.response.data.message
-            : 'No se pudo cargar el listado de usuarios.'
-        );
+        setError(apiErrorMessage(err, 'No se pudo cargar el listado de usuarios.'));
         if (reset) setItems([]);
         setHasMore(false);
       } finally {

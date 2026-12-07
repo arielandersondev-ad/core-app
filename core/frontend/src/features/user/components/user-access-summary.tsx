@@ -5,6 +5,7 @@ import { Badge, Card } from '@/shared/components/ui';
 import { useMembershipRoles } from '@/features/user/hooks/use-users';
 import type { MembershipRoleItem } from '@/features/user/types/membership-roles';
 import { useRolePermissions } from '@/features/role/hooks/use-permissions';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 type Membership = {
   organizationId: string;
@@ -32,7 +33,9 @@ function RolePermissions({ role }: { role: MembershipRoleItem }) {
         )}
         {query.isError && (
           <div className="flex items-center gap-3">
-            <p className="text-xs text-destructive">No se pudieron cargar los permisos de este rol.</p>
+            <p className="text-xs text-destructive">
+              {apiErrorMessage(query.error, 'No se pudieron cargar los permisos de este rol.')}
+            </p>
             <button
               type="button"
               onClick={() => query.refetch()}
@@ -93,7 +96,9 @@ function MembershipAccessCard({
         )}
         {query.isError && (
           <div className="flex items-center gap-3">
-            <p className="text-xs text-destructive">No se pudieron cargar los roles.</p>
+            <p className="text-xs text-destructive">
+              {apiErrorMessage(query.error, 'No se pudieron cargar los roles.')}
+            </p>
             <button
               type="button"
               onClick={() => query.refetch()}

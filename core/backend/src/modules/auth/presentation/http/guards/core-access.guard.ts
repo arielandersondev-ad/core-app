@@ -4,6 +4,17 @@ import { CORE_ACCESS_KEY, type CoreAccess } from '../decorators/require-core-acc
 import type { AuthenticatedRequest } from '../types/authenticated-request.js';
 import { CorePermissionService } from '../../../infrastructure/security/core-permission.service.js';
 
+/**
+ * Rechazos con cuerpo estructurado (HAG-145) para que la interfaz explique qué falta:
+ * 403 `CORE_ACCESS_NOT_CONFIGURED` (ruta sin permiso declarado u organización administradora
+ * sin configurar), `CORE_ACCESS_DENIED` (no pertenece a la organización administradora) y
+ * `PERMISSION_DENIED` con el código del permiso que falta. Core solo lo usan los dueños de la
+ * plataforma, así que nombrar el permiso no expone nada a terceros.
+ */
+function notConfigured(message: string): ForbiddenException {
+  return new ForbiddenException({ statusCode: 403, code: 'CORE_ACCESS_NOT_CONFIGURED', message });
+}
+
 @Injectable()
 export class CoreAccessGuard implements CanActivate {
   constructor(
@@ -16,21 +27,30 @@ export class CoreAccessGuard implements CanActivate {
       CORE_ACCESS_KEY,
       [context.getHandler(), context.getClass()],
     );
-    if (!access) throw new ForbiddenException('Permiso de Core no definido');
+    if (!access) throw notConfigured('La ruta no declara el permiso de Core que exige.');
 
     const user = context.switchToHttp().getRequest<AuthenticatedRequest>().user;
     if (!user) throw new UnauthorizedException('Usuario no autenticado');
 
     const adminOrganizationId = process.env.CORE_ADMIN_ORGANIZATION_ID?.trim();
     if (!adminOrganizationId) {
-      throw new ForbiddenException('Organización administradora no configurada');
+      throw notConfigured('La organización administradora de Core no está configurada.');
     }
     if (user.organizationId !== adminOrganizationId) {
-      throw new ForbiddenException('No pertenece a la organización administradora');
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'CORE_ACCESS_DENIED',
+        message: 'Tu cuenta no pertenece a la organización administradora de Core.',
+      });
     }
 
     if (!(await this.permissions.hasPermission(user, access))) {
-      throw new ForbiddenException('No tiene permisos para realizar esta acción');
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'PERMISSION_DENIED',
+        permission: access,
+        message: `No tienes el permiso ${access}.`,
+      });
     }
 
     return true;

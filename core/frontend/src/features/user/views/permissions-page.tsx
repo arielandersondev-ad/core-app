@@ -13,6 +13,7 @@ import type {
   MembershipRetiredRole,
   MembershipRoleItem,
 } from '@/features/user/types/membership-roles';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 const ERROR_MESSAGES: Record<string, string> = {
   LAST_ORGANIZATION_OWNER: 'La organización debe conservar al menos un propietario activo.',
@@ -28,9 +29,8 @@ function errorMessage(error: unknown, fallback: string): string {
     if (typeof data?.code === 'string' && ERROR_MESSAGES[data.code]) {
       return ERROR_MESSAGES[data.code];
     }
-    if (error.response?.status === 403) return ERROR_MESSAGES.ROLE_ASSIGNMENT_FORBIDDEN;
   }
-  return fallback;
+  return apiErrorMessage(error, fallback);
 }
 
 const RETIRED_REASONS: Record<MembershipRetiredRole['reason'], string> = {
@@ -203,7 +203,7 @@ export default function Permissions() {
   const params = useParams<{ id: string }>();
   const userId = params.id;
 
-  const { data: rawUser, isLoading, isError, refetch } = useUser(userId);
+  const { data: rawUser, isLoading, isError, error: userError, refetch } = useUser(userId);
 
   if (isLoading) {
     return (
@@ -216,7 +216,7 @@ export default function Permissions() {
   if (isError) {
     return (
       <div className="flex flex-col items-center justify-center h-full p-8 gap-3">
-        <p className="text-muted-foreground">No se pudo cargar el usuario.</p>
+        <p className="text-muted-foreground">{apiErrorMessage(userError, 'No se pudo cargar el usuario.')}</p>
         <Button variant="outline" onClick={() => refetch()}>Reintentar</Button>
       </div>
     );

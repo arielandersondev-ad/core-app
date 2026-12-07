@@ -4,13 +4,14 @@ import { useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Input, Button, Card, Icons } from '@/shared/components/ui';
 import { useUser } from '@/features/user/hooks/use-users';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 export default function ChangeEmail() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const userId = params.id;
 
-  const { data: rawUser, isLoading, isError, refetch } = useUser(userId);
+  const { data: rawUser, isLoading, isError, error: userError, refetch } = useUser(userId);
 
   const user = useMemo(() => {
     if (!rawUser) return null;
@@ -32,7 +33,7 @@ export default function ChangeEmail() {
   if (isError) {
     return (
       <div className="flex flex-col items-center justify-center h-full p-8 gap-3">
-        <p className="text-muted-foreground">No se pudo cargar el usuario.</p>
+        <p className="text-muted-foreground">{apiErrorMessage(userError, 'No se pudo cargar el usuario.')}</p>
         <Button variant="outline" onClick={() => refetch()}>Reintentar</Button>
       </div>
     );

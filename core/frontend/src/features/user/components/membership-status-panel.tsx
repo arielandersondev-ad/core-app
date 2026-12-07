@@ -7,7 +7,7 @@ import { Modal } from '@/shared/components/ui/Modal';
 import { useChangeMembershipStatus } from '@/features/user/hooks/use-users';
 import type { UserListItem } from '@/features/user/types/user-list';
 import type { MembershipStatusAction } from '@/features/user/types/user';
-import { TOO_MANY_REQUESTS_MESSAGE } from '@/infrastructure/http/rate-limit';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 type Membership = UserListItem['memberships'][number];
 
@@ -65,12 +65,9 @@ function changeErrorMessage(error: unknown): string {
     if (typeof data?.code === 'string' && ERROR_MESSAGES[data.code]) return ERROR_MESSAGES[data.code];
     const status = error.response?.status;
     if (status === 400) return 'Revisa el motivo: admite hasta 500 caracteres.';
-    if (status === 401) return 'Tu sesión expiró. Vuelve a iniciar sesión.';
-    if (status === 403) return 'No tienes permiso para cambiar el acceso de los usuarios.';
     if (status === 404) return ERROR_MESSAGES.MEMBERSHIP_NOT_FOUND;
-    if (status === 429) return TOO_MANY_REQUESTS_MESSAGE;
   }
-  return 'No se pudo completar el cambio. Inténtalo de nuevo.';
+  return apiErrorMessage(error, 'No se pudo completar el cambio. Inténtalo de nuevo.');
 }
 
 function availableActions(status: string): MembershipStatusAction[] {

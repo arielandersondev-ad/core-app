@@ -16,6 +16,7 @@ import {
   TIMEZONE_OPTIONS,
 } from '../data/location-options';
 import { createBranchErrorMessage } from '../utils/create-branch-error';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 const EMPTY_VALUES: CreateBranchFormValues = {
   name: '',
@@ -37,12 +38,20 @@ const EMPTY_VALUES: CreateBranchFormValues = {
 export default function CreateBranch() {
   const params = useParams<{ id: string }>();
   const orgId = params.id;
-  const { data: org, isLoading: loadingOrgs } = useOrganization(orgId);
+  const { data: org, isLoading: loadingOrgs, error: orgError } = useOrganization(orgId);
 
   if (loadingOrgs) {
     return (
       <div className="flex items-center justify-center h-full p-8">
         <p className="text-sm font-mono text-muted-foreground">Cargando organización...</p>
+      </div>
+    );
+  }
+
+  if (orgError) {
+    return (
+      <div className="flex items-center justify-center h-full p-8">
+        <p className="text-muted-foreground">{apiErrorMessage(orgError, 'No se pudo cargar la organización.')}</p>
       </div>
     );
   }

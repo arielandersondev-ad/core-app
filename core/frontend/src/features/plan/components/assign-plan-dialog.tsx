@@ -1,12 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { isAxiosError } from 'axios';
 import { Button, Input, Select } from '@/shared/components/ui';
 import { Modal } from '@/shared/components/ui/Modal';
 import { useOrganizations } from '@/features/organization/hooks/use-organizations';
 import { useAssignPlan } from '../hooks/use-plans';
 import type { Plan, OrganizationPlanAssignment } from '../types/plan';
+import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
 type Props = {open: boolean; plans: readonly Plan[]; assignment?: OrganizationPlanAssignment | null; onClose: () => void};
 
@@ -19,8 +19,7 @@ export function AssignPlanDialog({ open, plans, assignment, onClose }: Props) {
   const [status, setStatus] = useState<'ACTIVE' | 'TRIALING'>(assignment?.status === 'TRIALING' ? 'TRIALING' : 'ACTIVE');
   const [startsAt, setStartsAt] = useState(assignment ? assignment.startsAt.slice(0, 16) : new Date().toISOString().slice(0, 16));
 
-  const error = mutation.isError && isAxiosError(mutation.error) && typeof mutation.error.response?.data?.message === 'string'
-    ? mutation.error.response.data.message : mutation.isError ? 'No se pudo asignar el plan.' : null;
+  const error = mutation.isError ? apiErrorMessage(mutation.error, 'No se pudo asignar el plan.') : null;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
