@@ -6,6 +6,7 @@ import {
 import { or } from '@prisma/orm-postgres/orm-client';
 import { hasPostgresCode } from '../../../common/infrastructure/postgres-error.js';
 import { PrismaService } from '../../../common/infrastructure/prisma.service.js';
+import { db } from '../../../prisma/db.js';
 import { startOfCivilDateIn } from '../../../common/validation/civil-date.js';
 import {
   createPaginatedResult,
@@ -18,7 +19,9 @@ import {
   PatientRepository,
   type PatientCreateData,
   type FindPatientsFilters,
+  type PatientResolveCriteria,
 } from '../domain/repositories/patient.repository.js';
+import { MAX_RESOLVE_TOKENS } from '../application/patient-resolution.js';
 import { toPatientEntity } from './patient.mapper.js';
 import { assertPatientSeatAvailable, countPatientSeats } from './patient-quota.js';
 
@@ -154,6 +157,57 @@ export class PrismaPatientRepository extends PatientRepository {
     );
   }
 
+  async resolveCandidates(criteria: PatientResolveCriteria): Promise<Patient[]> {
+    if (!criteria.organizationId?.trim()) {
+      throw new Error('organizationId es obligatorio.');
+    }
+    if (criteria.nameTokens.length > MAX_RESOLVE_TOKENS) {
+      throw new Error(`Como máximo ${MAX_RESOLVE_TOKENS} palabras.`);
+    }
+    // Ranuras fijas: las palabras no usadas valen '%' (cualquier texto).
+    const [p1, p2, p3, p4] = Array.from({ length: MAX_RESOLVE_TOKENS }, (_, index) => {
+      const token = criteria.nameTokens[index];
+      return token ? `%${token.replace(/[\\%_]/g, '\\$&')}%` : '%';
+    });
+    const documentNumber = criteria.documentNumber ?? '';
+    const limit = Math.max(1, Math.trunc(criteria.limit));
+    // El ORM no ofrece translate(): plegado de tildes en SQL parametrizado, sin
+    // extensiones (unaccent no está garantizado) ni cambios de esquema.
+    const plan = db.raw.sql`
+      SELECT p.id FROM (
+        SELECT "id"::text AS id,
+          lower(translate("firstName", ${ACCENTED}, ${UNACCENTED})) AS first,
+          lower(translate("lastName", ${ACCENTED}, ${UNACCENTED})) AS last,
+          upper(regexp_replace(coalesce("documentNumber", ''), '[^0-9A-Za-z]', '', 'g')) AS document
+        FROM "dentistry"."Patient"
+        WHERE "organizationId" = ${criteria.organizationId}::uuid
+          AND "deletedAt" IS NULL
+          AND "status" = 'ACTIVE'
+      ) p
+      WHERE (p.first LIKE ${p1} OR p.last LIKE ${p1})
+        AND (p.first LIKE ${p2} OR p.last LIKE ${p2})
+        AND (p.first LIKE ${p3} OR p.last LIKE ${p3})
+        AND (p.first LIKE ${p4} OR p.last LIKE ${p4})
+        AND (${documentNumber}::text = '' OR p.document = ${documentNumber}::text)
+      ORDER BY p.last, p.first, p.id
+      LIMIT ${String(limit)}::int`
+      .returnsRow({ id: 'pg/text@1' })
+      .build();
+    const ids = (await this.prisma.runtime().query(plan).toArray()).map((row) => row.id);
+    if (ids.length === 0) return [];
+
+    const rows = await this.prisma.orm.dentistry.Patient.where({
+      organizationId: criteria.organizationId,
+    })
+      .where((patient) => patient.id.in(ids))
+      .all();
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return ids.flatMap((id) => {
+      const row = byId.get(id);
+      return row ? [toPatientEntity(row)] : [];
+    });
+  }
+
   private async organizationTimeZone(organizationId: string): Promise<string> {
     const organization = await this.prisma.orm.core.Organization.first({
       id: organizationId,
@@ -210,6 +264,10 @@ export class PrismaPatientRepository extends PatientRepository {
     return toPatientEntity(row);
   }
 }
+
+/** Pares carácter con tilde → sin tilde para `translate()`; ambas cadenas con la misma longitud. */
+const ACCENTED = 'áàâäãéèêëíìîïóòôöõúùûüñçÁÀÂÄÃÉÈÊËÍÌÎÏÓÒÔÖÕÚÙÛÜÑÇ';
+const UNACCENTED = 'aaaaaeeeeiiiiooooouuuuncAAAAAEEEEIIIIOOOOOUUUUNC';
 
 function rethrowPatientConflict(error: unknown): never {
   if (hasPostgresCode(error, '23505')) throw new ConflictException('Ya existe un paciente con ese documento en la organización.',)

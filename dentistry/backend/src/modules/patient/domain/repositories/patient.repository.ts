@@ -15,6 +15,15 @@ export type FindPatientsFilters = {
   createdTo?: Date;
 } & Partial<PaginationInput>;
 
+export type PatientResolveCriteria = {
+  organizationId: string;
+  /** Palabras en minúsculas y sin tildes; cada una debe aparecer en `firstName` o `lastName`. */
+  nameTokens: string[];
+  /** Documento con solo letras y dígitos, en mayúsculas; null si no se filtra por documento. */
+  documentNumber: string | null;
+  limit: number;
+};
+
 export abstract class PatientRepository {
   /**
    * Crea el paciente respetando el cupo del plan (`null`: sin cupo). Lanza
@@ -30,6 +39,12 @@ export abstract class PatientRepository {
   abstract findByFilters(
     filters: FindPatientsFilters,
   ): Promise<PaginatedResult<Patient>>;
+  /**
+   * Pacientes activos y no eliminados de la organización que cumplen todos los
+   * criterios (ver `PatientResolveCriteria`), ordenados por apellido y nombre,
+   * hasta `limit` filas.
+   */
+  abstract resolveCandidates(criteria: PatientResolveCriteria): Promise<Patient[]>;
   abstract update(patient: Patient): Promise<Patient>;
   abstract softDelete(
     id: string,

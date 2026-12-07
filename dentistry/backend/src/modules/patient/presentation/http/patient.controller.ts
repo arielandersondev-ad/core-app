@@ -23,12 +23,18 @@ import { GetPatientByIdUseCase } from '../../application/use-case/get-patient-by
 import { ListPatientsUseCase } from '../../application/use-case/list-patients.use-case.js';
 import { UpdatePatientUseCase } from '../../application/use-case/update-patient.use-case.js';
 import { DeletePatientUseCase } from '../../application/use-case/delete-patient.use-case.js';
+import { ResolvePatientsUseCase } from '../../application/use-case/resolve-patients.use-case.js';
 import {
   GetPatientQuotaUseCase,
   type PatientQuota,
 } from '../../application/use-case/get-patient-quota.use-case.js';
 import { CreatePatientDto } from '../dto/create-patient.dto.js';
 import { ListPatientsQueryDto } from '../dto/list-patients.query.dto.js';
+import {
+  PatientCandidateDto,
+  type ResolvePatientsResponse,
+} from '../dto/patient-candidate.response.dto.js';
+import { ResolvePatientsQueryDto } from '../dto/resolve-patients.query.dto.js';
 import { PatientResponseDto } from '../dto/patient.response.dto.js';
 import { UpdatePatientDto } from '../dto/update-patient.dto.js';
 import { parseCivilDate } from '../../../../common/validation/civil-date.js';
@@ -45,6 +51,7 @@ export class PatientController {
     private readonly updatePatientUseCase: UpdatePatientUseCase,
     private readonly deletePatientUseCase: DeletePatientUseCase,
     private readonly getPatientQuotaUseCase: GetPatientQuotaUseCase,
+    private readonly resolvePatientsUseCase: ResolvePatientsUseCase,
   ) {}
 
   @Get()
@@ -100,6 +107,24 @@ export class PatientController {
   @RequirePermission('dentistry:patients:read')
   quota(@CurrentPrincipal() principal: DentistryPrincipal): Promise<PatientQuota> {
     return this.getPatientQuotaUseCase.execute(principal.organizationId);
+  }
+
+  // Debe declararse antes de `:id`: "resolve" no es un UUID.
+  @Get('resolve')
+  @RequirePermission('dentistry:patients:read')
+  async resolve(
+    @CurrentPrincipal() principal: DentistryPrincipal,
+    @Query() query: ResolvePatientsQueryDto,
+  ): Promise<ResolvePatientsResponse> {
+    const result = await this.resolvePatientsUseCase.execute({
+      organizationId: principal.organizationId,
+      name: query.name,
+      documentNumber: query.documentNumber,
+    });
+    return {
+      candidates: result.patients.map(PatientCandidateDto.fromEntity),
+      hasMore: result.hasMore,
+    };
   }
 
   @Get(':id')

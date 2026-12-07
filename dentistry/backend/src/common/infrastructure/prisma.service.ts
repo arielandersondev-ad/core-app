@@ -10,6 +10,10 @@ export class PrismaService implements OnModuleDestroy {
 	transaction<T>(work: (tx: TransactionContext) => Promise<T>): Promise<T> {
 		return db.transaction(work);
 	}
+	/** Ejecuta planes del carril `db.raw` fuera de una transacción. */
+	runtime() {
+		return db.runtime();
+	}
 	async ping(signal?: AbortSignal): Promise<void> {
 		const plan = db.raw.sql`SELECT 1 AS ok`
 			.returnsRow({ ok: 'pg/int4@1' })
