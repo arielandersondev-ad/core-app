@@ -7,6 +7,8 @@ type Env = Record<string, string | undefined>;
 
 /** Igual que MIN_BFF_SECRET_LENGTH de http-security.config.ts. */
 const MIN_BFF_SECRET_LENGTH = 32;
+/** Igual que MIN_INTERNAL_SERVICE_SECRET_LENGTH de internal-service.guard.ts. */
+const MIN_INTERNAL_SERVICE_SECRET_LENGTH = 32;
 
 /**
  * Modos de `sslmode` que obligan a usar TLS. `pg` (driver de @prisma/orm-postgres) trata
@@ -50,6 +52,16 @@ export function productionConfigErrors(env: Env): string[] {
     errors.push(
       'DATABASE_URL debe usar TLS en producción: añade sslmode=require (o verify-ca / verify-full) a la cadena de conexión',
     );
+  }
+
+  // HAG-146: la IA es opcional; si se activa con HF_TOKEN, su ruta interna necesita secreto.
+  if (env.HF_TOKEN?.trim()) {
+    const internalSecret = env.CORE_INTERNAL_SERVICE_SECRET?.trim() ?? '';
+    if (internalSecret.length < MIN_INTERNAL_SERVICE_SECRET_LENGTH) {
+      errors.push(
+        `CORE_INTERNAL_SERVICE_SECRET es obligatorio con HF_TOKEN en producción (al menos ${MIN_INTERNAL_SERVICE_SECRET_LENGTH} caracteres, el mismo valor en Core y en los backends de los verticales)`,
+      );
+    }
   }
   return errors;
 }
