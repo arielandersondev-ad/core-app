@@ -14,6 +14,7 @@ import { TreatmentModule } from './modules/treatment/treatment.module.js';
 import { PaymentModule } from './modules/payment/payment.module.js';
 import { PractitionerModule } from './modules/practitioner/practitioner.module.js';
 import { BranchModule } from './modules/branch/branch.module.js';
+import { CommandModule } from './modules/command/command.module.js';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { BranchModule } from './modules/branch/branch.module.js';
     PaymentModule,
     PractitionerModule,
     BranchModule,
+    CommandModule,
   ],
   controllers: [],
   // Errores de dominio → 400/409; no controlados → 500 genérico.

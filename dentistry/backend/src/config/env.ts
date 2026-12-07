@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { readFileSync } from 'node:fs';
 import { createPrivateKey, createPublicKey } from 'node:crypto';
 import { parseStorageConfig } from './storage-env.js';
+import { parseCoreInternalConfig } from './core-internal-env.js';
 
 /** Modos de `sslmode` que obligan a usar TLS. */
 const TLS_SSL_MODES = ['require', 'verify-ca', 'verify-full'];
@@ -150,6 +151,7 @@ function validateEnvironment(service: 'core' | 'dentistry') {
       frontendOrigins.map((origin) => new URL(origin).origin),
     )],
     storage: parseStorageConfig(process.env),
+    coreInternal: parseCoreInternalConfig(process.env),
   };
 }
 export const env = validateEnvironment('dentistry');
