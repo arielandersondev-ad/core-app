@@ -8,7 +8,7 @@ precargados para que el usuario confirme.
 ## Flujo
 
 1. Body `{ text }` (se recorta; 1..300 caracteres, si no 400). Requiere token de
-   Dentistry; no hay permiso propio.
+   Dentistry y el módulo de plan `commands` (ver «Extra de pago»); no hay permiso propio.
 2. Acciones permitidas (`domain/command-catalog.ts`) según permisos del token y
    módulos del plan vigente:
 
@@ -64,6 +64,7 @@ Todos pueden ser null.
 | Situación | HTTP | code |
 | --- | --- | --- |
 | Texto vacío o > 300 | 400 | — (ValidationPipe) |
+| El plan no incluye `commands` o no hay plan vigente | 403 | `MODULE_NOT_IN_PLAN` (`module: 'commands'`) |
 | Ninguna acción permitida | 403 | `COMMANDS_NOT_ALLOWED` |
 | Core 429 | 429 | `COMMAND_RATE_LIMITED` |
 | Core 503 o sin configuración | 503 | `COMMANDS_UNAVAILABLE` |
@@ -75,3 +76,46 @@ Los logs solo registran el estado HTTP y el código de Core; nunca el texto.
 
 `CORE_INTERNAL_URL` y `CORE_INTERNAL_SERVICE_SECRET` (ver `.env.example`).
 Opcionales; en producción, con URL definida, https y secreto ≥ 32 caracteres.
+
+## Extra de pago: «Comandos de voz e IA» (HAG-155)
+
+La paleta se vende aparte («Plan + IA»). La habilita la función del plan
+`voiceCommands` (`entitlements.features.voiceCommands === true`), que Dentistry
+traduce al módulo `commands` (`MODULE_FEATURES` en
+`auth/application/contracts/plan-entitlements.ts`).
+
+- `POST /commands/interpret` lleva `@RequireModule('commands')`
+  (`DentistryJwtGuard` → `DentistryModuleGuard`): sin el módulo responde 403
+  `MODULE_NOT_IN_PLAN` antes de calcular acciones y sin llamar a Core.
+  `GET /patients/resolve` no cambia: es una lectura de pacientes (módulo `patients`).
+- **Excepción a los snapshots antiguos**: un snapshot sin `features`
+  (`modules: null`) habilita todos los módulos salvo los de `EXPLICIT_ONLY_MODULES`
+  (hoy solo `commands`). `/auth/me` sigue enviando `modules: null` y el frontend
+  aplica la misma regla (`shared/plan/plan-access.ts`).
+- Frontend: sin el módulo no se muestra el botón de la barra superior, Ctrl+K /
+  Cmd+K no se intercepta y la paleta no se monta. Si la sesión está desactualizada
+  y el backend responde `MODULE_NOT_IN_PLAN`, la paleta muestra el mensaje común
+  de módulo no incluido en el plan.
+
+### Cómo habilitarlo (Core, sin SQL)
+
+1. Core → «Planes de Suscripcion» (`/plans`) → «Crear plan» (o «Editar» uno existente) y marcar
+   **Comandos de voz e IA** en las funciones, junto con las demás que incluya.
+2. En la misma pantalla, «Asignar plan» a la organización (o «Reemplazar» en su
+   asignación de Dentistry) con ese plan.
+
+Para quitarlo: desmarcar la función en el plan y volver a asignarlo/reemplazarlo,
+o asignar un plan que no la tenga.
+
+**La asignación copia las funciones del plan**: `assign` en Core
+(`prisma-plan.repository.ts`) guarda `entitlementsSnapshot` con una copia de
+`plan.entitlements` en ese momento, y editar un plan (`update`) solo cambia el
+catálogo. Por eso **editar un plan ya asignado no afecta a las organizaciones que
+lo tienen**: hay que «Reemplazar» su asignación (aunque sea con el mismo plan) para
+que tomen el snapshot nuevo. Ojo: reemplazar recalcula la vigencia desde el
+«Inicio de vigencia» elegido y reinicia el contador de renovaciones. Cambiar el
+estado (Activar/Suspender/Cancelar) no vuelve a copiar el plan.
+
+Una vez reasignado, el backend lo aplica en la siguiente petición (lee la
+asignación vigente en cada llamada); el frontend lo refleja al volver a cargar la
+página (`/auth/me` se pide con `cache: "no-store"` al renderizar el layout).

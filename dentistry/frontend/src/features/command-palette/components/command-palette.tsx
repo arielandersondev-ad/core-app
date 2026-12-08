@@ -157,7 +157,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
         return;
       }
     } catch (error) {
-      if (current === sequence.current) setStep({ kind: "message", message: interpretErrorMessage(error), tone: "error" });
+      if (current === sequence.current) setStep({ kind: "message", message: interpretErrorMessage(error, session.plan !== null), tone: "error" });
       return;
     }
 

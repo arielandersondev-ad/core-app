@@ -208,6 +208,10 @@ test("HAG-150 mensajes de error de interpretación y búsqueda", () => {
   assert.equal(interpretErrorMessage(new ApiError(502, "x", ["x"], "COMMAND_INTERPRETATION_FAILED")), "No pude interpretar la orden. Inténtalo de nuevo.");
   assert.equal(interpretErrorMessage(new ApiError(0, "x")), "No pude interpretar la orden. Inténtalo de nuevo.");
   assert.equal(interpretErrorMessage(new Error("x")), "No pude interpretar la orden. Inténtalo de nuevo.");
+  // HAG-155: sesión desactualizada tras quitar la función del plan.
+  const notInPlan = new ApiError(403, "x", ["x"], "MODULE_NOT_IN_PLAN");
+  assert.equal(interpretErrorMessage(notInPlan), "Este módulo no forma parte del plan de tu organización. Mejora tu plan para habilitarlo.");
+  assert.equal(interpretErrorMessage(notInPlan, false), "Tu organización no tiene un plan vigente. Contacta al administrador.");
   assert.equal(resolveErrorMessage(new ApiError(403, "x")), "No tienes permiso para buscar pacientes.");
   assert.equal(resolveErrorMessage(new ApiError(500, "x")), COMMAND_MESSAGES.resolveFailed);
   assert.equal(patientNotFoundMessage("Juan", null), "No encontré a «Juan».");
@@ -227,6 +231,20 @@ test("HAG-150 atajo Ctrl+K / Cmd+K en el layout de la plataforma", () => {
   assert.match(layout, /<GlobalModalHost>\s*<CommandPaletteProvider>[\s\S]*<\/CommandPaletteProvider>\s*<\/GlobalModalHost>/);
   // Acceso táctil visible en la barra superior.
   assert.match(read("src/shared/components/layout/app-navbar.tsx"), /<CommandPaletteTrigger \/>/);
+});
+
+test("HAG-155 la paleta solo existe si el plan incluye «Comandos de voz e IA»", () => {
+  const provider = read(PROVIDER);
+  assert.match(provider, /const enabled = isModuleEnabled\(plan, "commands"\)/);
+  // Sin el módulo no se escucha Ctrl+K (no se llama a preventDefault) …
+  assert.match(provider, /useEffect\(\(\) => \{\s*if \(!enabled\) return;\s*function handleKeyDown/);
+  // … el contexto es null (el disparador de la barra superior no se muestra) …
+  assert.match(provider, /enabled \? \{ open, close \} : null/);
+  // … y la paleta no se monta.
+  assert.match(provider, /\{enabled && isOpen && <CommandPalette onClose=\{close\} \/>\}/);
+  assert.match(read("src/features/command-palette/components/command-palette-trigger.tsx"), /if \(!palette\) return null;/);
+  // Un 403 MODULE_NOT_IN_PLAN con la sesión desactualizada usa el mensaje común.
+  assert.match(read(PALETTE), /interpretErrorMessage\(error, session\.plan !== null\)/);
 });
 
 test("HAG-150 paleta: campo real, etiquetado y con foco; Esc cierra y no hay micrófono", () => {

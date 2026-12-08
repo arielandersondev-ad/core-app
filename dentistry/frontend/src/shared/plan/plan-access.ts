@@ -9,19 +9,28 @@ export type DentistryModule =
   | "services"
   | "treatments"
   | "payments"
-  | "files";
+  | "files"
+  /** Paleta de comandos con IA (función `voiceCommands`, extra de pago); sin ruta propia. */
+  | "commands";
+
+/**
+ * Extras de pago (HAG-155): un plan anterior a las funciones (`modules: null`) no
+ * los habilita; exigen su función explícita. Igual que EXPLICIT_ONLY_MODULES del backend.
+ */
+export const EXPLICIT_ONLY_MODULES: ReadonlySet<DentistryModule> = new Set<DentistryModule>(["commands"]);
 
 export type SessionPlan = {
-  /** null: plan anterior a las funciones por plan; no restringe módulos. */
+  /** null: plan anterior a las funciones por plan; no restringe módulos salvo EXPLICIT_ONLY_MODULES. */
   modules: DentistryModule[] | null;
   /** null: el plan no define ese cupo. */
   limits: { patients: number | null; members: number | null; branches: number | null };
 };
 
-/** Sin plan vigente no hay módulos; con `modules: null` están todos. */
+/** Sin plan vigente no hay módulos; con `modules: null` están todos salvo los extras explícitos. */
 export function isModuleEnabled(plan: SessionPlan | null, module: DentistryModule): boolean {
   if (!plan) return false;
-  return plan.modules === null || plan.modules.includes(module);
+  if (plan.modules === null) return !EXPLICIT_ONLY_MODULES.has(module);
+  return plan.modules.includes(module);
 }
 
 /** Rutas de plataforma que pertenecen a un módulo del plan. */

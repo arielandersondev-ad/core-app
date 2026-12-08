@@ -1,4 +1,5 @@
 import { ApiError } from "@/infrastructure/http/api-error";
+import { isModuleNotInPlanError, moduleNotInPlanMessage } from "@/shared/plan/module-not-in-plan";
 
 export const COMMAND_MESSAGES = {
   notAllowed: "No tienes acciones disponibles por comando.",
@@ -25,9 +26,14 @@ export const COMMAND_EXAMPLES = [
   "Registrar paciente Ana Rojas CI 9167738",
 ] as const;
 
-/** Error de `POST /commands/interpret` → texto para el usuario. */
-export function interpretErrorMessage(error: unknown): string {
+/**
+ * Error de `POST /commands/interpret` → texto para el usuario. MODULE_NOT_IN_PLAN
+ * (HAG-155: sesión desactualizada tras quitar «Comandos de voz e IA» del plan) usa el
+ * mensaje común de módulo no incluido; `hasPlan` false: la organización no tiene plan vigente.
+ */
+export function interpretErrorMessage(error: unknown, hasPlan = true): string {
   if (!(error instanceof ApiError)) return COMMAND_MESSAGES.interpretationFailed;
+  if (isModuleNotInPlanError(error)) return moduleNotInPlanMessage(hasPlan);
   if (error.status === 403 || error.code === "COMMANDS_NOT_ALLOWED") return COMMAND_MESSAGES.notAllowed;
   if (error.status === 429 || error.code === "COMMAND_RATE_LIMITED") return COMMAND_MESSAGES.rateLimited;
   if (error.status === 503 || error.code === "COMMANDS_UNAVAILABLE") return COMMAND_MESSAGES.unavailable;

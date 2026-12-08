@@ -53,7 +53,7 @@ const { TimeZoneResolver } = await import('../dist/common/infrastructure/time-zo
 
 const FULL_PLAN = parsePlanEntitlements({
   schemaVersion: 1,
-  features: { clinicalHistory: true, appointments: true, payments: true },
+  features: { clinicalHistory: true, appointments: true, payments: true, voiceCommands: true },
 });
 const ALL_PERMISSIONS = [
   'dentistry:appointments:create',
@@ -452,7 +452,7 @@ test('POST /commands/interpret por HTTP', { timeout: 60_000 }, async (t) => {
     const noPermission = await post({ text: 'crea una cita' }, await token({ permissions: ['dentistry:treatments:read'] }));
     assert.equal(noPermission.status, 403);
     assert.equal(noPermission.body.code, 'COMMANDS_NOT_ALLOWED');
-    currentPlan = parsePlanEntitlements({ schemaVersion: 1, features: { clinicalHistory: true } });
+    currentPlan = parsePlanEntitlements({ schemaVersion: 1, features: { clinicalHistory: true, voiceCommands: true } });
     const outOfPlan = await post({ text: 'crea una cita' }, await token());
     assert.equal(outOfPlan.status, 403);
     assert.equal(outOfPlan.body.code, 'COMMANDS_NOT_ALLOWED');
@@ -460,6 +460,27 @@ test('POST /commands/interpret por HTTP', { timeout: 60_000 }, async (t) => {
     assert.equal((await post({ text: 'crea una cita' }, await token())).status, 403);
     currentPlan = FULL_PLAN;
     assert.equal(interpreted.length, 0);
+  });
+
+  await t.test('HAG-155: sin la función voiceCommands responde 403 MODULE_NOT_IN_PLAN sin llamar a Core', async () => {
+    for (const plan of [
+      parsePlanEntitlements({ schemaVersion: 1, features: { clinicalHistory: true, appointments: true, payments: true } }),
+      parsePlanEntitlements({ schemaVersion: 1, features: { appointments: true, voiceCommands: false } }),
+      parsePlanEntitlements({ schemaVersion: 1 }),
+    ]) {
+      currentPlan = plan;
+      const response = await post({ text: 'crea una cita' }, await token());
+      assert.equal(response.status, 403);
+      assert.equal(response.body.code, 'MODULE_NOT_IN_PLAN');
+      assert.equal(response.body.module, 'commands');
+    }
+    currentPlan = FULL_PLAN;
+    assert.equal(interpreted.length, 0, 'Core no se consulta');
+    nextReply = () => ({ intent: 'unknown', slots: {} });
+    const allowed = await post({ text: 'crea una cita' }, await token());
+    assert.equal(allowed.status, 200, 'con la función habilitada sí interpreta');
+    assert.equal(interpreted.length, 1);
+    interpreted.length = 0;
   });
 
   await t.test('interpreta, normaliza y resume con la fecha de la sucursal activa', async () => {
