@@ -1,16 +1,18 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { TimeZoneResolver } from '../../../../common/infrastructure/time-zone.resolver.js';
 import { CodedHttpException } from '../../../../common/presentation/http/coded-http-exception.js';
 import { civilDateIn } from '../../../../common/time/zoned-time.js';
 import type { DentistryPrincipal } from '../../../auth/application/contracts/dentistry-principal.js';
 import { PlanEntitlementsReader } from '../../../auth/application/ports/plan-entitlements.reader.js';
 import { allowedIntents } from '../../domain/command-catalog.js';
-import { buildCommandInstructions, buildCommandSchema } from '../command-prompt.js';
 import {
   normalizeCommand,
   summarizeCommand,
+  UNKNOWN_COMMAND_SUMMARY,
   type InterpretedCommand,
 } from '../command-normalization.js';
+import { passesCommandPrefilter } from '../command-prefilter.js';
+import { buildCommandInstructions, buildCommandSchema } from '../command-prompt.js';
 import {
   CommandInterpreter,
   CommandInterpreterError,
@@ -43,6 +45,8 @@ const FAILURES = {
  */
 @Injectable()
 export class InterpretCommandUseCase {
+  private readonly logger = new Logger('InterpretCommand');
+
   constructor(
     private readonly entitlements: PlanEntitlementsReader,
     private readonly timeZones: TimeZoneResolver,
@@ -62,6 +66,13 @@ export class InterpretCommandUseCase {
         'COMMANDS_NOT_ALLOWED',
         'Tu rol o tu plan no permiten ninguna acción de la paleta de comandos.',
       );
+    }
+
+    // Filtro previo (HAG-152): charla evidente → unknown sin llamar a Core.
+    // El log nunca incluye el texto.
+    if (!passesCommandPrefilter(text, allowed)) {
+      this.logger.log(`command.prefiltered allowedIntents=${allowed.length}`);
+      return { intent: 'unknown', slots: {}, summary: UNKNOWN_COMMAND_SUMMARY };
     }
 
     // Sucursal activa: la primera del token, como en GET /auth/session.

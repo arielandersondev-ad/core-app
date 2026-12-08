@@ -69,7 +69,12 @@ test('el catálogo solo ofrece acciones con permiso y módulo del plan', () => {
     'patient.create',
   ]);
   assert.deepEqual(allowedIntents(['dentistry:appointments:create'], FULL_PLAN), ['appointment.create']);
-  assert.deepEqual(allowedIntents(['dentistry:appointments:read', 'dentistry:patients:read'], FULL_PLAN), []);
+  assert.deepEqual(allowedIntents(['dentistry:treatments:read', 'dentistry:patients:update'], FULL_PLAN), []);
+  assert.deepEqual(
+    allowedIntents(['dentistry:appointments:read', 'dentistry:patients:read'], FULL_PLAN),
+    ['patient.open', 'agenda.show'],
+    'HAG-152: lectura de pacientes y citas habilita la navegación',
+  );
   const noPayments = parsePlanEntitlements({ schemaVersion: 1, features: { clinicalHistory: true, appointments: true } });
   assert.deepEqual(allowedIntents(ALL_PERMISSIONS, noPayments), ['appointment.create', 'patient.create']);
   const legacy = parsePlanEntitlements({ schemaVersion: 1 });
@@ -444,7 +449,7 @@ test('POST /commands/interpret por HTTP', { timeout: 60_000 }, async (t) => {
   });
 
   await t.test('403 COMMANDS_NOT_ALLOWED sin llamar a Core', async () => {
-    const noPermission = await post({ text: 'crea una cita' }, await token({ permissions: ['dentistry:patients:read'] }));
+    const noPermission = await post({ text: 'crea una cita' }, await token({ permissions: ['dentistry:treatments:read'] }));
     assert.equal(noPermission.status, 403);
     assert.equal(noPermission.body.code, 'COMMANDS_NOT_ALLOWED');
     currentPlan = parsePlanEntitlements({ schemaVersion: 1, features: { clinicalHistory: true } });
@@ -505,7 +510,8 @@ test('POST /commands/interpret por HTTP', { timeout: 60_000 }, async (t) => {
 
   await t.test('una acción que el usuario no tiene se devuelve como unknown', async () => {
     nextReply = () => ({ intent: 'patient.create', slots: { firstName: 'Ana' } });
-    const result = await post({ text: 'registra a Ana' }, await token());
+    // "agenda" pasa el filtro previo de appointment.create; el modelo elige otra acción.
+    const result = await post({ text: 'agenda a Ana como paciente nueva' }, await token());
     assert.equal(result.status, 200);
     assert.deepEqual({ intent: result.body.intent, slots: result.body.slots }, { intent: 'unknown', slots: {} });
     assert.match(result.body.summary, /^No entendí/);

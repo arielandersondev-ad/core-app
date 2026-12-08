@@ -4,7 +4,11 @@ import {
   type CommandIntent,
   type SlotName,
 } from '../domain/command-catalog.js';
-import { isValidCivilDate, shortDateLabel } from './civil-calendar.js';
+import {
+  PAYMENT_METHODS,
+  type PaymentMethod,
+} from '../../payment/domain/entities/payment.entity.js';
+import { addDays, isValidCivilDate, shortDateLabel } from './civil-calendar.js';
 
 /**
  * Post-proceso determinista de la salida del modelo (HAG-148). El modelo solo
@@ -13,7 +17,12 @@ import { isValidCivilDate, shortDateLabel } from './civil-calendar.js';
  */
 
 export type SlotValue = string | number | null;
-export type CommandSlots = Partial<Record<SlotName, SlotValue>>;
+/**
+ * Nombre de cada slot en la respuesta. El modelo da el importe en bolivianos
+ * (`amount`); el frontend recibe unidades menores enteras (`amountMinor`).
+ */
+export type ResponseSlotName = Exclude<SlotName, 'amount'> | 'amountMinor';
+export type CommandSlots = Partial<Record<ResponseSlotName, SlotValue>>;
 export type InterpretedCommand = { intent: CommandIntent; slots: CommandSlots };
 
 const DOCUMENT_NUMBER = /^\d{5,10}[A-Z0-9]{0,3}$/;
@@ -22,6 +31,14 @@ const EMAIL = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 const MAX_NAME_LENGTH = 100;
 const MAX_REASON_LENGTH = 200;
 const MAX_EMAIL_LENGTH = 254;
+/** Tope de un cobro dictado: 1 000 000 Bs (el backend de pagos admite más). */
+export const MAX_COMMAND_AMOUNT_MINOR = 100_000_000;
+/** Una agenda se puede consultar hasta un año antes o después de hoy. */
+const AGENDA_RANGE_DAYS = 366;
+
+export function responseSlotName(name: SlotName): ResponseSlotName {
+  return name === 'amount' ? 'amountMinor' : name;
+}
 
 function asText(value: unknown): string | null {
   if (typeof value === 'number' && Number.isFinite(value)) return String(value);
@@ -52,6 +69,65 @@ export function normalizePastDate(value: unknown, today: string): string | null 
   return isValidCivilDate(date) && date <= today ? date : null;
 }
 
+/** Fecha válida dentro de ±1 año respecto de hoy (la agenda admite días pasados). */
+export function normalizeAgendaDate(value: unknown, today: string): string | null {
+  const date = asText(value)?.trim() ?? '';
+  return isValidCivilDate(date) &&
+    date >= addDays(today, -AGENDA_RANGE_DAYS) &&
+    date <= addDays(today, AGENDA_RANGE_DAYS)
+    ? date
+    : null;
+}
+
+/**
+ * Importe en bolivianos → unidades menores enteras. Admite 200, 200.5,
+ * "200", "200,50", "Bs 1.500" o "1 500 bolivianos"; como mucho dos decimales y
+ * dentro de 1..MAX_COMMAND_AMOUNT_MINOR. Sin pasar por decimales binarios en
+ * el texto.
+ */
+export function normalizeAmountMinor(value: unknown): number | null {
+  let minor: number | null = null;
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    const scaled = Math.round(value * 100);
+    minor = Math.abs(value * 100 - scaled) < 1e-6 ? scaled : null;
+  } else if (typeof value === 'string') {
+    const compact = value
+      .toLowerCase()
+      .replace(/bolivianos?|bs\.?/g, '')
+      .replace(/\s+/g, '');
+    const decimal = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(compact);
+    const thousands = /^\d{1,3}([.,])\d{3}(?:\1\d{3})*$/.exec(compact);
+    if (decimal) {
+      minor = Number(decimal[1]) * 100 + Number((decimal[2] ?? '').padEnd(2, '0') || '0');
+    } else if (thousands) {
+      minor = Number(compact.replace(/[.,]/g, '')) * 100;
+    }
+  }
+  return minor !== null && Number.isSafeInteger(minor) && minor >= 1 && minor <= MAX_COMMAND_AMOUNT_MINOR
+    ? minor
+    : null;
+}
+
+const PAYMENT_METHOD_WORDS: ReadonlyArray<[RegExp, PaymentMethod]> = [
+  [/^(cash|efectivo|contado|billete)/, 'CASH'],
+  [/^(transfer|deposito|banco|bancari)/, 'TRANSFER'],
+  [/^(qr|codigo qr|cu ?erre)/, 'QR'],
+  [/^(card|tarjeta|debito|credito|pos\b)/, 'CARD'],
+];
+
+/** "efectivo" → CASH, "transferencia" → TRANSFER, "QR" → QR, "tarjeta" → CARD; si no, null. */
+export function normalizePaymentMethod(value: unknown): PaymentMethod | null {
+  const text = asText(value)?.trim() ?? '';
+  const upper = text.toUpperCase();
+  if ((PAYMENT_METHODS as readonly string[]).includes(upper)) return upper as PaymentMethod;
+  const plain = text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/^(en|con|por|pago|pago en|pago con)\s+/, '');
+  return PAYMENT_METHOD_WORDS.find(([pattern]) => pattern.test(plain))?.[1] ?? null;
+}
+
 export function normalizeTime(value: unknown): string | null {
   const time = asText(value)?.trim() ?? '';
   return TIME.test(time) ? time : null;
@@ -74,12 +150,18 @@ export function normalizeEmail(value: unknown): string | null {
   return email.length <= MAX_EMAIL_LENGTH && EMAIL.test(email) ? email : null;
 }
 
-export function normalizeSlot(name: SlotName, value: unknown, today: string): SlotValue {
+export function normalizeSlot(
+  name: SlotName,
+  value: unknown,
+  today: string,
+  intent?: ActionIntent,
+): SlotValue {
   switch (name) {
     case 'documentNumber':
       return normalizeDocumentNumber(value);
     case 'date':
-      return normalizeFutureDate(value, today);
+      // Ver la agenda de un día pasado es válido; una cita nueva no.
+      return intent === 'agenda.show' ? normalizeAgendaDate(value, today) : normalizeFutureDate(value, today);
     case 'birthDate':
       return normalizePastDate(value, today);
     case 'time':
@@ -92,6 +174,10 @@ export function normalizeSlot(name: SlotName, value: unknown, today: string): Sl
       return normalizeEmail(value);
     case 'reason':
       return normalizeFreeText(value, MAX_REASON_LENGTH);
+    case 'amount':
+      return normalizeAmountMinor(value);
+    case 'method':
+      return normalizePaymentMethod(value);
     case 'patientName':
     case 'practitionerName':
     case 'firstName':
@@ -120,18 +206,35 @@ export function normalizeCommand(
   const rawSlots = isRecord(output.slots) ? output.slots : {};
   const slots: CommandSlots = {};
   for (const name of COMMAND_CATALOG[intent].slots) {
-    slots[name] = normalizeSlot(name, rawSlots[name], today);
+    slots[responseSlotName(name)] = normalizeSlot(name, rawSlots[name], today, intent);
   }
   return { intent, slots };
 }
 
+export const UNKNOWN_COMMAND_SUMMARY =
+  'No entendí una acción disponible. Prueba, por ejemplo: "Crear cita para Ana mañana a las 10".';
+
+const PAYMENT_METHOD_LABELS: Readonly<Record<PaymentMethod, string>> = {
+  CASH: 'efectivo',
+  TRANSFER: 'transferencia',
+  QR: 'QR',
+  CARD: 'tarjeta',
+};
+
+/** 20000 → "Bs 200,00"; 150000050 → "Bs 1.500.000,50" (formato es-BO). */
+export function formatBolivianos(amountMinor: number): string {
+  const whole = Math.trunc(amountMinor / 100)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const cents = String(amountMinor % 100).padStart(2, '0');
+  return `Bs ${whole},${cents}`;
+}
+
 /** Resumen corto en español construido por código, nunca por el modelo. */
 export function summarizeCommand(command: InterpretedCommand): string {
-  if (command.intent === 'unknown') {
-    return 'No entendí una acción disponible. Prueba, por ejemplo: "Crear cita para Ana mañana a las 10".';
-  }
+  if (command.intent === 'unknown') return UNKNOWN_COMMAND_SUMMARY;
   const slots = command.slots;
-  const text = (name: SlotName) => {
+  const text = (name: ResponseSlotName) => {
     const value = slots[name];
     return value === null || value === undefined ? null : String(value);
   };
@@ -141,6 +244,11 @@ export function summarizeCommand(command: InterpretedCommand): string {
   const duration = text('durationMinutes');
   const practitioner = text('practitionerName');
   const document = text('documentNumber');
+  const amountMinor = slots.amountMinor;
+  const method = text('method') as PaymentMethod | null;
+  // En la cita el odontólogo es quien atiende; en la agenda, de quién es.
+  const practitionerLabel =
+    practitioner && (command.intent === 'agenda.show' ? practitioner : `con ${practitioner}`);
   const parts = [
     COMMAND_CATALOG[command.intent].label,
     text('patientName') ?? fullName,
@@ -148,11 +256,13 @@ export function summarizeCommand(command: InterpretedCommand): string {
     date && shortDateLabel(date),
     text('time'),
     duration && `${duration} min`,
-    practitioner && `con ${practitioner}`,
+    practitionerLabel,
     text('reason'),
     text('phone') && `tel. ${text('phone')}`,
     text('email'),
     birthDate && `nac. ${shortDateLabel(birthDate, true)}`,
+    typeof amountMinor === 'number' && formatBolivianos(amountMinor),
+    method && PAYMENT_METHOD_LABELS[method],
   ].filter((part): part is string => Boolean(part));
   return `Entendí: ${parts.join(' · ')}`;
 }
