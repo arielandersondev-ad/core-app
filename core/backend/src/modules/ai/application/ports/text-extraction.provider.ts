@@ -1,3 +1,5 @@
+import type { AiReasoningEffort } from '../ai-feature-registry.js';
+
 export type TextExtractionRequest = {
   model: string;
   /** Instrucciones del sistema que envía el llamador. */
@@ -8,6 +10,8 @@ export type TextExtractionRequest = {
   jsonSchema: Record<string, unknown>;
   schemaName: string;
   maxOutputTokens: number;
+  /** Solo se envía al proveedor cuando está definido. */
+  reasoningEffort?: AiReasoningEffort;
   signal?: AbortSignal;
 };
 

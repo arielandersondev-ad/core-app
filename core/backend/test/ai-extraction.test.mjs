@@ -135,7 +135,8 @@ test('aiConfig: IA opcional, modelo fijado a proveedor y timeout acotado', () =>
 test('registro de funcionalidades: claves propias con sus límites', () => {
   assert.deepEqual(findAiFeature(FEATURE), {
     maxInputChars: 300,
-    maxOutputTokens: 400,
+    maxOutputTokens: 1000,
+    reasoningEffort: 'low',
     perMembershipPerMinute: 20,
     perOrganizationPerMinute: 120,
   });
@@ -241,7 +242,8 @@ test('caso de uso: éxito con el modelo, límites de la funcionalidad y log sin 
   });
   assert.equal(calls.length, 1);
   assert.equal(calls[0].model, DEFAULT_AI_EXTRACT_MODEL);
-  assert.equal(calls[0].maxOutputTokens, 400);
+  assert.equal(calls[0].maxOutputTokens, 1000);
+  assert.equal(calls[0].reasoningEffort, 'low');
   assert.equal(calls[0].schemaName, 'command');
   assert.equal(calls[0].text, SECRET_TEXT);
   assert.equal(logs.length, 1);
@@ -428,6 +430,14 @@ test('adaptador HF: forma de la petición (modelo fijado, json_schema estricto, 
     max_tokens: 400,
     temperature: 0,
   });
+});
+
+test('adaptador HF: envía reasoning_effort solo cuando la funcionalidad lo define', async () => {
+  const { fetchImpl, requests } = stubFetch(() => completion('{"intent":"unknown","query":null}'));
+  const provider = new HuggingFaceExtractionProvider({ token: FAKE_TOKEN, timeoutMs: 1000, fetch: fetchImpl });
+  await provider.extract(providerRequest({ maxOutputTokens: 1000, reasoningEffort: 'low' }));
+  assert.equal(requests[0].body.reasoning_effort, 'low');
+  assert.equal(requests[0].body.max_tokens, 1000);
 });
 
 test('adaptador HF: sin token no llama y responde AI_DISABLED', async () => {

@@ -73,6 +73,7 @@ export class HuggingFaceExtractionProvider extends TextExtractionProvider {
               json_schema: { name: request.schemaName, schema: request.jsonSchema, strict: true },
             },
             max_tokens: request.maxOutputTokens,
+            ...(request.reasoningEffort ? { reasoning_effort: request.reasoningEffort } : {}),
             temperature: 0,
           }),
           signal: controller.signal,

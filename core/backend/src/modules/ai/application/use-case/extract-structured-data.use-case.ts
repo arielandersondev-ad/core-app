@@ -102,6 +102,7 @@ export class ExtractStructuredDataUseCase {
         jsonSchema: input.jsonSchema,
         schemaName: input.schemaName,
         maxOutputTokens: feature.maxOutputTokens,
+        ...(feature.reasoningEffort ? { reasoningEffort: feature.reasoningEffort } : {}),
       });
       usage = extraction.usage;
 
