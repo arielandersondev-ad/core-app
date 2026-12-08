@@ -40,6 +40,8 @@ test('DATABASE_URL debe usar TLS en producción', (t) => {
       JWT_PUBLIC_KEY_PATH: keyPath,
       JWT_ISSUER: 'production-config-tests',
       JWT_DENTISTRY_AUDIENCE: 'dentistry-api',
+      // dotenv/config no debe leer el .env local del desarrollador (p. ej. CORE_INTERNAL_URL http).
+      DOTENV_CONFIG_PATH: join(directory, 'sin-env.env'),
     };
     for (const key of ['PROVIDER', 'ENDPOINT', 'REGION', 'BUCKET', 'ACCESS_KEY_ID', 'SECRET_ACCESS_KEY', 'FORCE_PATH_STYLE']) {
       env[`STORAGE_${key}`] = '';

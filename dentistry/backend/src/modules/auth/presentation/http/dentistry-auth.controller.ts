@@ -44,7 +44,8 @@ export class DentistryAuthController {
         branchTimeZones: Object.fromEntries(zones.branches),
       },
       permissions: principal.permissions,
-      // null: sin plan vigente; modules null: el plan no restringe módulos.
+      // null: sin plan vigente; modules null: el plan no restringe módulos, salvo los
+      // que exigen su función explícita (EXPLICIT_ONLY_MODULES, p. ej. `commands`).
       plan,
     };
   }

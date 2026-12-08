@@ -19,6 +19,8 @@ type ProxyRule = {
   method: ProxyMethod;
   pattern: RegExp;
   query?: QueryPolicy;
+  /** 5xx que se conservan (sin el cuerpo del backend) porque el cliente los distingue. */
+  serverStatuses?: readonly number[];
 };
 
 const ROUTES: readonly ProxyRule[] = [
@@ -45,6 +47,18 @@ const ROUTES: readonly ProxyRule[] = [
   },
   { method: "POST", pattern: /^patients$/ },
   { method: "GET", pattern: /^patients\/quota$/ },
+  // HAG-147/HAG-150: identificar al paciente dictado en la paleta de comandos.
+  {
+    method: "GET",
+    pattern: /^patients\/resolve$/,
+    query: {
+      parameters: ["name", "documentNumber"],
+      maxValueLength: 100,
+      errorMessage: "Criterio de búsqueda de pacientes inválido.",
+    },
+  },
+  // HAG-148/HAG-150: interpretación de órdenes; 503 indica que los comandos no están disponibles.
+  { method: "POST", pattern: /^commands\/interpret$/, serverStatuses: [503] },
   { method: "GET", pattern: new RegExp(`^patients/${UUID}$`) },
   { method: "PATCH", pattern: new RegExp(`^patients/${UUID}$`) },
   { method: "DELETE", pattern: new RegExp(`^patients/${UUID}$`) },
@@ -224,7 +238,10 @@ export async function proxyToDentistry(request: NextRequest, segments: string[])
       cache: "no-store",
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-    if (response.status >= 500) return jsonError("Error del servicio clínico.", 502);
+    if (response.status >= 500) {
+      if (route.serverStatuses?.includes(response.status)) return jsonError("Servicio no disponible por ahora.", response.status);
+      return jsonError("Error del servicio clínico.", 502);
+    }
     if (response.status === 204) return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
     const contentType = response.headers.get("content-type") ?? "";
     if (contentType.split(";")[0].trim().toLowerCase() !== "application/json") return jsonError("Respuesta clínica inválida.", 502);

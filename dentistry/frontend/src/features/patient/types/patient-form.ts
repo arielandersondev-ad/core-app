@@ -23,3 +23,21 @@ export function patientToFormValues(patient: PatientDto): PatientFormValues {
     notes: patient.notes ?? "",
   };
 }
+
+/** Campos del alta que se pueden traer rellenados desde otra pantalla. */
+export type PatientPrefillField = "firstName" | "lastName" | "documentType" | "documentNumber" | "phone" | "email" | "birthDate";
+export type PatientPrefill = { [K in PatientPrefillField]?: string | null };
+
+const PATIENT_PREFILL_FIELDS: readonly PatientPrefillField[] = [
+  "firstName", "lastName", "documentType", "documentNumber", "phone", "email", "birthDate",
+];
+
+/** Valores iniciales del alta: los vacíos del formulario más lo indicado (recortado) en `prefill`. */
+export function patientPrefillToFormValues(prefill?: PatientPrefill): PatientFormValues {
+  const values: PatientFormValues = { ...initialPatientValues };
+  for (const field of PATIENT_PREFILL_FIELDS) {
+    const value = prefill?.[field]?.trim();
+    if (value) values[field] = value;
+  }
+  return values;
+}

@@ -81,7 +81,7 @@ export default function Dashboard() {
           Bienvenido
         </h1>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Sistema multicliente · {new Date().toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' })}
+          Sistema multicliente · {new Date().toLocaleDateString('es-BO', { weekday: 'long', day: 'numeric', month: 'long' })}
         </p>
       </div>
 

@@ -8,6 +8,7 @@ claims. `DentistryPermissionGuard` comprueba el permiso exacto de la operación.
 | --- | --- |
 | `GET /patients` | `dentistry:patients:read` |
 | `GET /patients/quota` | `dentistry:patients:read` |
+| `GET /patients/resolve` | `dentistry:patients:read` |
 | `GET /patients/:id` | `dentistry:patients:read` |
 | `POST /patients` | `dentistry:patients:create` |
 | `PATCH /patients/:id` | `dentistry:patients:update` |
@@ -42,6 +43,24 @@ requerido devuelve 403. Los cambios de permisos se reflejan al emitir un nuevo
 token; se conserva la política actual de vigencia de Dentistry.
 
 La asignación clínica por odontólogo sigue siendo una regla adicional pendiente.
+
+## Resolución de pacientes (`GET /patients/resolve`)
+
+Pensada para la paleta de comandos: identifica a un paciente a partir de lo que
+el usuario escribió o dictó. No sustituye al listado ni cambia su búsqueda.
+
+- Query: `name?` (≤100) y `documentNumber?` (≤20). Hace falta al menos un criterio
+  utilizable; si no, 400 `RESOLVE_CRITERIA_REQUIRED`.
+- `name` se divide en palabras de 2 o más caracteres (hasta 4) y **todas** deben
+  aparecer en `firstName` o `lastName`, sin distinguir mayúsculas ni tildes
+  (`translate()` en SQL parametrizado; no depende de la extensión `unaccent`).
+- `documentNumber` se compara exacto usando solo letras y dígitos, en mayúsculas
+  (`"91 67.738-lp"` equivale a `9167738LP`). Con ambos criterios deben cumplirse los dos.
+- Solo pacientes `ACTIVE` y no eliminados de la organización del token, ordenados
+  por apellido y nombre.
+- Respuesta: `{ candidates: [{ id, firstName, lastName, documentNumberMasked,
+  birthDate, phoneMasked }], hasMore }`, con hasta 5 candidatos. Documento y
+  teléfono solo muestran los 3 últimos caracteres (`****738`); nunca completos.
 
 ## Plan de la organización
 

@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
+  EXPLICIT_ONLY_MODULES,
   isModuleEnabled,
+  MODULE_FEATURES,
   parsePlanEntitlements,
 } from '../dist/modules/auth/application/contracts/plan-entitlements.js';
 import { PrismaPlanEntitlementsReader } from '../dist/modules/auth/infrastructure/prisma-plan-entitlements.reader.js';
@@ -61,6 +63,27 @@ test('un snapshot antiguo sin funciones no restringe y sin límites no aplica cu
     patients: null, members: null, branches: null, fileStorageBytes: null, filesPerPatient: null,
   });
   assert.deepEqual(parsePlanEntitlements(null).limits.patients, null);
+});
+
+test('HAG-155: la función voiceCommands habilita el módulo commands', () => {
+  assert.equal(MODULE_FEATURES.commands, 'voiceCommands');
+  assert.equal(isModuleEnabled(parsePlanEntitlements(BASIC), 'commands'), false);
+  const premium = parsePlanEntitlements({ ...BASIC, features: { ...BASIC.features, voiceCommands: true } });
+  assert.deepEqual(premium.modules, ['patients', 'agenda', 'appointments', 'procedures', 'commands']);
+  assert.equal(isModuleEnabled(premium, 'commands'), true);
+  assert.equal(
+    isModuleEnabled(parsePlanEntitlements({ features: { voiceCommands: 'true' } }), 'commands'),
+    false,
+    'solo true habilita',
+  );
+});
+
+test('HAG-155: un snapshot antiguo (modules null) no habilita los módulos de pago', () => {
+  const legacy = parsePlanEntitlements({ schemaVersion: 1 });
+  assert.equal(legacy.modules, null);
+  assert.deepEqual([...EXPLICIT_ONLY_MODULES], ['commands']);
+  assert.equal(isModuleEnabled(legacy, 'commands'), false);
+  assert.equal(isModuleEnabled(legacy, 'patients'), true, 'los demás siguen habilitados');
 });
 
 function readerWith(assignments) {
@@ -121,6 +144,16 @@ test('el guard permite módulos incluidos y rechaza los demás', async () => {
     assert.ok(error instanceof ForbiddenException);
     assert.equal(error.getResponse().code, 'MODULE_NOT_IN_PLAN');
     assert.equal(error.getResponse().module, 'inventory');
+    return true;
+  });
+});
+
+test('HAG-155: el guard rechaza commands con un snapshot antiguo', async () => {
+  const { guard } = guardWith(parsePlanEntitlements({ schemaVersion: 1 }));
+  assert.equal(await guard.canActivate(contextFor('agenda')), true);
+  await assert.rejects(guard.canActivate(contextFor('commands')), (error) => {
+    assert.equal(error.getResponse().code, 'MODULE_NOT_IN_PLAN');
+    assert.equal(error.getResponse().module, 'commands');
     return true;
   });
 });

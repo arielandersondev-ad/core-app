@@ -13,6 +13,7 @@ import { memberLabel } from "@/features/billing/utils/authors";
 import { paymentMethodLabels } from "@/features/billing/utils/forms";
 import { Panel } from "@/features/clinical-encounter/components/clinical-encounter-panel";
 import { formatDateTimeShort } from "@/features/clinical-encounter/utils/dates";
+import { useTimeZoneResolver } from "@/shared/time/use-time-zone";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 import { Button, Icons, Select } from "@/shared/components/ui";
 import { isModuleEnabled } from "@/shared/plan/plan-access";
@@ -149,6 +150,7 @@ export function EncounterCollectionPanel({
   const [manualOpen, setManualOpen] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [voiding, setVoiding] = useState(false);
+  const timeZoneOf = useTimeZoneResolver();
 
   if (!enabled || status === "VOIDED") return null;
 
@@ -187,7 +189,7 @@ export function EncounterCollectionPanel({
               <span className="ml-2 font-normal text-muted">{paymentMethodLabels[activePayment.paymentMethod]}</span>
             </p>
             <p className="text-xs text-muted">
-              {formatDateTimeShort(activePayment.paidAt)}
+              {formatDateTimeShort(activePayment.paidAt, timeZoneOf(activePayment.branchId))}
               {activePayment.reference ? ` · ${activePayment.reference}` : ""}
             </p>
             <p className="text-xs text-muted">Registrado por {memberLabel(activePayment.receivedBy)}</p>

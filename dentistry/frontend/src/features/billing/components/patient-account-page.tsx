@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { PatientContextBoundary } from "@/features/clinical-encounter/components/patient-context-boundary";
 import { PatientTabs } from "@/features/patient/components/patient-tabs";
 import { TreatmentModal } from "@/features/billing/components/treatment-modal";
@@ -15,21 +16,28 @@ import {
   treatmentAcceptsPayments,
   treatmentStatusLabels,
 } from "@/features/billing/utils/forms";
+import {
+  PAYMENT_PREFILL_MESSAGES,
+  prefilledPaymentTarget,
+  type PaymentPrefill,
+} from "@/features/billing/utils/payment-prefill";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 import { PageContainer, PageHeader } from "@/shared/components/layout";
 import { Badge, Button, Icons, StatusMessage } from "@/shared/components/ui";
 import { formatMinorCurrency } from "@/shared/utils/formatters";
 import { isModuleEnabled } from "@/shared/plan/plan-access";
+import { useTimeZone } from "@/shared/time/use-time-zone";
 
 function money(amountMinor: number | null, currency: string | null): string {
   return amountMinor === null || currency === null ? "—" : formatMinorCurrency(amountMinor, currency);
 }
 
-function formatPaidAt(value: string): string {
+/** Fecha y hora del movimiento en la zona de la sucursal donde se registró. */
+function formatPaidAt(value: string, timeZone: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? value
-    : new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" }).format(date);
+    : new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short", timeZone }).format(date);
 }
 
 function Figure({ label, value, emphasis = false }: { label: string; value: string; emphasis?: boolean }) {
@@ -53,6 +61,7 @@ function MovementRow({
   onVoid: (payment: Payment) => void;
 }) {
   const voided = movement.status === "VOIDED";
+  const timeZone = useTimeZone(movement.branchId);
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-3 first:border-t-0">
       <div className="min-w-0">
@@ -61,7 +70,7 @@ function MovementRow({
           <span className="ml-2 font-normal text-muted">{paymentMethodLabels[movement.paymentMethod]}</span>
         </p>
         <p className="text-xs text-muted">
-          {formatPaidAt(movement.paidAt)}
+          {formatPaidAt(movement.paidAt, timeZone)}
           {movement.clinicalEncounterId ? " · abono de una atención" : " · abono al tratamiento"}
           {movement.reference ? ` · ${movement.reference}` : ""}
         </p>
@@ -69,7 +78,7 @@ function MovementRow({
         {voided && (
           <p className="text-xs text-muted">
             Anulado por {memberLabel(movement.voidedBy)}
-            {movement.voidedAt ? ` el ${formatPaidAt(movement.voidedAt)}` : ""}
+            {movement.voidedAt ? ` el ${formatPaidAt(movement.voidedAt, timeZone)}` : ""}
             {movement.voidReason ? `: ${movement.voidReason}` : ""}
           </p>
         )}
@@ -189,11 +198,21 @@ function TreatmentCard({
   );
 }
 
-function PatientAccount({ patientId, patientName }: { patientId: string; patientName: string }) {
+function PatientAccount({
+  patientId,
+  patientName,
+  paymentPrefill,
+}: {
+  patientId: string;
+  patientName: string;
+  paymentPrefill: PaymentPrefill | null;
+}) {
   const session = useAuthenticatedSession();
+  const router = useRouter();
   const can = (permission: string) => session.permissions.includes(permission);
   const treatmentsEnabled = isModuleEnabled(session.plan, "treatments") && can("dentistry:treatments:read");
   const paymentsEnabled = isModuleEnabled(session.plan, "payments");
+  const canCollect = paymentsEnabled && can("dentistry:payments:create");
 
   const treatments = useTreatments(patientId, treatmentsEnabled);
 
@@ -201,6 +220,38 @@ function PatientAccount({ patientId, patientName }: { patientId: string; patient
   const [collecting, setCollecting] = useState<Treatment | null>(null);
   const [voiding, setVoiding] = useState<Payment | null>(null);
   const [notice, setNotice] = useState("");
+
+  // Abono pedido desde la paleta (`?collect=1…`, HAG-153): se guarda hasta que
+  // carguen los tratamientos y entonces abre el formulario de siempre, precargado.
+  const prefillKey = paymentPrefill ? JSON.stringify(paymentPrefill) : null;
+  const [seenPrefillKey, setSeenPrefillKey] = useState<string | null>(null);
+  const [pendingPrefill, setPendingPrefill] = useState<PaymentPrefill | null>(null);
+  const [collectPrefill, setCollectPrefill] = useState<PaymentPrefill | undefined>(undefined);
+  const [prefillHint, setPrefillHint] = useState("");
+  if (prefillKey !== seenPrefillKey) {
+    setSeenPrefillKey(prefillKey);
+    if (paymentPrefill) setPendingPrefill(paymentPrefill);
+  }
+  if (pendingPrefill && (!treatmentsEnabled || !treatments.isPending)) {
+    setPendingPrefill(null);
+    // Sin tratamientos visibles la página ya explica por qué; no se abre nada.
+    if (treatmentsEnabled && treatments.isSuccess) {
+      const target = prefilledPaymentTarget(treatments.data.items, canCollect);
+      setCollectPrefill(target.kind === "open" || target.kind === "choose" ? pendingPrefill : undefined);
+      setPrefillHint(target.kind === "open" ? "" : PAYMENT_PREFILL_MESSAGES[target.kind]);
+      if (target.kind === "open") setCollecting(target.treatment);
+    }
+  }
+  // La URL vuelve a la cuenta sin parámetros: recargar no reabre el abono.
+  useEffect(() => {
+    if (prefillKey) router.replace(`/patients/${encodeURIComponent(patientId)}/account`, { scroll: false });
+  }, [prefillKey, patientId, router]);
+
+  const closeCollecting = () => {
+    setCollecting(null);
+    setCollectPrefill(undefined);
+    setPrefillHint("");
+  };
 
   return (
     <PageContainer>
@@ -227,6 +278,7 @@ function PatientAccount({ patientId, patientName }: { patientId: string; patient
       />
       <PatientTabs patientId={patientId} active="account" />
       {notice && <p role="status" className="my-4 rounded-lg bg-success-subtle px-4 py-3 text-sm text-success">{notice}</p>}
+      {prefillHint && <p role="status" className="my-4 rounded-lg border border-border bg-surface px-4 py-3 text-sm text-foreground">{prefillHint}</p>}
 
       {!treatmentsEnabled ? (
         <StatusMessage
@@ -255,7 +307,7 @@ function PatientAccount({ patientId, patientName }: { patientId: string; patient
               key={treatment.id}
               patientId={patientId}
               treatment={treatment}
-              canCollect={paymentsEnabled && can("dentistry:payments:create")}
+              canCollect={canCollect}
               canVoid={paymentsEnabled && can("dentistry:payments:void")}
               onCollect={setCollecting}
               onVoid={setVoiding}
@@ -278,9 +330,10 @@ function PatientAccount({ patientId, patientName }: { patientId: string; patient
         <TreatmentPaymentDialog
           patientId={patientId}
           treatment={collecting}
-          onClose={() => setCollecting(null)}
+          prefill={collectPrefill}
+          onClose={closeCollecting}
           onRegistered={(payment) => {
-            setCollecting(null);
+            closeCollecting();
             setNotice(`Abono de ${formatMinorCurrency(payment.amountMinor, payment.currency)} registrado.`);
           }}
         />
@@ -300,10 +353,17 @@ function PatientAccount({ patientId, patientName }: { patientId: string; patient
   );
 }
 
-export function PatientAccountPage({ patientId }: { patientId: string }) {
+export function PatientAccountPage({
+  patientId,
+  paymentPrefill = null,
+}: {
+  patientId: string;
+  /** `?collect=1&amountMinor=…&method=…` ya validados por la ruta. */
+  paymentPrefill?: PaymentPrefill | null;
+}) {
   return (
     <PatientContextBoundary patientId={patientId}>
-      {(patient) => <PatientAccount patientId={patientId} patientName={patient.fullName} />}
+      {(patient) => <PatientAccount patientId={patientId} patientName={patient.fullName} paymentPrefill={paymentPrefill} />}
     </PatientContextBoundary>
   );
 }

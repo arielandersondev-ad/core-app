@@ -22,6 +22,18 @@ test("Plan: habilita solo los módulos incluidos", () => {
   assert.equal(isModuleEnabled(null, "agenda"), false);
 });
 
+test("HAG-155 Plan: «Comandos de voz e IA» exige su función explícita", () => {
+  assert.equal(isModuleEnabled({ ...BASIC, modules: null }, "commands"), false, "un plan antiguo no lo habilita");
+  assert.equal(isModuleEnabled({ ...BASIC, modules: null }, "patients"), true);
+  assert.equal(isModuleEnabled(BASIC, "commands"), false);
+  assert.equal(isModuleEnabled({ ...BASIC, modules: [...BASIC.modules, "commands"] }, "commands"), true);
+  assert.equal(isModuleEnabled(null, "commands"), false);
+  // No tiene ruta propia: ninguna pantalla queda bloqueada por él.
+  for (const pathname of ["/dashboard", "/patients", "/agenda", "/my-clinic", "/commands"]) {
+    assert.notEqual(moduleForPath(pathname), "commands");
+  }
+});
+
 test("Plan: asocia rutas de plataforma a su módulo", () => {
   assert.equal(moduleForPath("/dashboard"), "dashboard");
   assert.equal(moduleForPath("/patients/abc/clinical-encounters"), "patients");

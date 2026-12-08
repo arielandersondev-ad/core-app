@@ -24,11 +24,14 @@ export function isAppointmentOverdue(apt: Appointment, nowDateStr: string, nowMi
   return checkIsAppointmentOverdue(apt, nowDateStr, nowMinutes);
 }
 
-export default function Agenda({ initialCitaId }: { initialCitaId?: string }) {
+// initialDate / initialPractitionerMembershipId: `?date=` y `?practitioner=` ya validados por la página (HAG-153).
+type AgendaProps = { initialCitaId?: string; initialDate?: string; initialPractitionerMembershipId?: string };
+
+export default function Agenda({ initialCitaId, initialDate, initialPractitionerMembershipId }: AgendaProps) {
   const router = useRouter();
   // Nombre real de la organización; si falta, el generador usa un texto neutro.
   const clinicName = useAuthenticatedSession().context.organizationName?.trim() || undefined;
-  const agenda = useAgendaAppointments();
+  const agenda = useAgendaAppointments({ initialDate, initialPractitionerMembershipId });
   const doctorOf = usePractitionerLookup();
   const procedureFlow = useAppointmentProcedureFlow(() => void agenda.refetch());
   const [waContext, setWaContext] = useState<DentalWhatsAppContext | null>(null);
