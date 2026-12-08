@@ -23,6 +23,25 @@ export type ExtractStructuredDataResult = {
 };
 
 const MINUTE_MS = 60_000;
+/** Margen mínimo restante para probar un proveedor de respaldo. */
+export const MIN_FALLBACK_BUDGET_MS = 1_500;
+/** Segundos sugeridos al cliente cuando todos los proveedores están saturados. */
+const PROVIDERS_BUSY_RETRY_AFTER_SECONDS = 5;
+
+type ProviderAttempt = { model: string; outcome: AiErrorCode; providerStatus?: number };
+
+/** Fallo del proveedor que justifica probar otro: saturación (429), 5xx, red o timeout. */
+function isTransientProviderFailure(error: AiError): boolean {
+  if (error.code === 'AI_PROVIDER_TIMEOUT') return true;
+  if (error.code !== 'AI_PROVIDER_ERROR') return false;
+  const status = error.providerStatus;
+  return status === undefined || status === 429 || status >= 500;
+}
+
+function isSaturation(attempt: ProviderAttempt): boolean {
+  const status = attempt.providerStatus;
+  return status !== undefined && (status === 429 || status >= 500);
+}
 /** Tope del esquema serializado: evita prompts gigantes a costa del proveedor. */
 export const MAX_JSON_SCHEMA_CHARS = 16_000;
 
@@ -48,8 +67,11 @@ export class ExtractStructuredDataUseCase {
     now: () => number = Date.now,
   ): Promise<ExtractStructuredDataResult> {
     const startedAt = now();
-    const model = this.settings.model;
+    const models = [this.settings.model, ...(this.settings.fallbackModels ?? [])];
+    const totalBudgetMs = this.settings.totalBudgetMs ?? Number.POSITIVE_INFINITY;
+    let model = models[0];
     let usage: TextExtractionUsage | undefined;
+    const attempts: ProviderAttempt[] = [];
     const log = (outcome: 'ok' | AiErrorCode, providerStatus?: number) => {
       const entry = {
         event: 'ai.extract',
@@ -62,6 +84,8 @@ export class ExtractStructuredDataUseCase {
         outputTokens: usage?.outputTokens ?? null,
         latencyMs: now() - startedAt,
         ...(providerStatus === undefined ? {} : { providerStatus }),
+        // HAG-158: intentos fallidos por proveedor (solo metadatos), si hubo alguno.
+        ...(attempts.length > 0 ? { failedAttempts: attempts } : {}),
       };
       if (outcome === 'ok') this.logger.log(entry);
       else this.logger.warn(entry);
@@ -95,15 +119,43 @@ export class ExtractStructuredDataUseCase {
         throw new AiError('AI_RATE_LIMITED', undefined, decision.retryAfterSeconds);
       }
 
-      const extraction = await this.provider.extract({
-        model,
+      const request = {
         instructions: input.instructions,
         text: input.text,
         jsonSchema: input.jsonSchema,
         schemaName: input.schemaName,
         maxOutputTokens: feature.maxOutputTokens,
         ...(feature.reasoningEffort ? { reasoningEffort: feature.reasoningEffort } : {}),
-      });
+      };
+
+      // HAG-158: cada modelo tiene su proveedor fijado; un fallo transitorio (saturación,
+      // 5xx, red o timeout) pasa al siguiente mientras quede tiempo. Un error definitivo
+      // (credenciales, petición inválida, salida inválida) no se reintenta.
+      let extraction: Awaited<ReturnType<TextExtractionProvider['extract']>> | undefined;
+      for (const [index, candidate] of models.entries()) {
+        model = candidate;
+        try {
+          extraction = await this.provider.extract({ ...request, model: candidate });
+          break;
+        } catch (error) {
+          const aiError = error instanceof AiError ? error : new AiError('AI_PROVIDER_ERROR');
+          attempts.push(toAttempt(candidate, aiError));
+          if (!isTransientProviderFailure(aiError)) throw aiError;
+          const isLast = index === models.length - 1;
+          const remainingMs = totalBudgetMs - (now() - startedAt);
+          if (isLast || remainingMs < MIN_FALLBACK_BUDGET_MS) {
+            // Alguno saturado (429/5xx): «inténtalo en unos segundos»; si no, el último fallo.
+            if (!attempts.some(isSaturation)) throw aiError;
+            throw new AiError(
+              'AI_PROVIDER_UNAVAILABLE',
+              undefined,
+              PROVIDERS_BUSY_RETRY_AFTER_SECONDS,
+              aiError.providerStatus,
+            );
+          }
+        }
+      }
+      if (!extraction) throw new AiError('AI_PROVIDER_ERROR');
       usage = extraction.usage;
 
       if (outputSchemaViolation(extraction.json, input.jsonSchema) !== null) {
@@ -118,4 +170,12 @@ export class ExtractStructuredDataUseCase {
       throw aiError;
     }
   }
+}
+
+function toAttempt(model: string, error: AiError): ProviderAttempt {
+  return {
+    model,
+    outcome: error.code,
+    ...(error.providerStatus === undefined ? {} : { providerStatus: error.providerStatus }),
+  };
 }

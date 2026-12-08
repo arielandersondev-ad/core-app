@@ -205,6 +205,7 @@ test("HAG-150 mensajes de error de interpretación y búsqueda", () => {
   assert.equal(interpretErrorMessage(new ApiError(403, "x", ["x"], "COMMANDS_NOT_ALLOWED")), "No tienes acciones disponibles por comando.");
   assert.equal(interpretErrorMessage(new ApiError(429, "x", ["x"], "COMMAND_RATE_LIMITED")), "Demasiadas órdenes seguidas, espera un momento.");
   assert.equal(interpretErrorMessage(new ApiError(503, "x")), "Los comandos no están disponibles ahora.");
+  assert.equal(interpretErrorMessage(new ApiError(503, "x", ["x"], "COMMANDS_BUSY")), "El servicio de IA está saturado, inténtalo en unos segundos.");
   assert.equal(interpretErrorMessage(new ApiError(502, "x", ["x"], "COMMAND_INTERPRETATION_FAILED")), "No pude interpretar la orden. Inténtalo de nuevo.");
   assert.equal(interpretErrorMessage(new ApiError(0, "x")), "No pude interpretar la orden. Inténtalo de nuevo.");
   assert.equal(interpretErrorMessage(new Error("x")), "No pude interpretar la orden. Inténtalo de nuevo.");
@@ -302,6 +303,14 @@ test("HAG-150 BFF: resolve y interpret pasan por el proxy con sus restricciones"
   const unavailable = await proxyToDentistry(bffRequest("commands/interpret", "POST", { text: "cita" }), ["commands", "interpret"]);
   assert.equal(unavailable.status, 503);
   assert.doesNotMatch(await unavailable.text(), /private/);
+  // HAG-158: del cuerpo solo pasa un `code` constante, para distinguir saturación de no disponible.
+  respond = () => Response.json({ message: "private", code: "COMMANDS_BUSY" }, { status: 503 });
+  const busy = await (await proxyToDentistry(bffRequest("commands/interpret", "POST", { text: "cita" }), ["commands", "interpret"])).json();
+  assert.equal(busy.code, "COMMANDS_BUSY");
+  assert.doesNotMatch(JSON.stringify(busy), /private/);
+  respond = () => Response.json({ message: "private", code: "texto <script> privado" }, { status: 503 });
+  const unsafe = await (await proxyToDentistry(bffRequest("commands/interpret", "POST", { text: "cita" }), ["commands", "interpret"])).json();
+  assert.equal(unsafe.code, undefined);
   respond = () => Response.json({ message: "private" }, { status: 503 });
   assert.equal((await proxyToDentistry(bffRequest("patients"), ["patients"])).status, 502);
   respond = () => Response.json({ message: "x", code: "COMMAND_INTERPRETATION_FAILED" }, { status: 502 });

@@ -5,6 +5,7 @@ export const COMMAND_MESSAGES = {
   notAllowed: "No tienes acciones disponibles por comando.",
   rateLimited: "Demasiadas órdenes seguidas, espera un momento.",
   unavailable: "Los comandos no están disponibles ahora.",
+  busy: "El servicio de IA está saturado, inténtalo en unos segundos.",
   interpretationFailed: "No pude interpretar la orden. Inténtalo de nuevo.",
   resolveForbidden: "No tienes permiso para buscar pacientes.",
   resolveFailed: "No pude buscar al paciente. Inténtalo de nuevo.",
@@ -36,6 +37,8 @@ export function interpretErrorMessage(error: unknown, hasPlan = true): string {
   if (isModuleNotInPlanError(error)) return moduleNotInPlanMessage(hasPlan);
   if (error.status === 403 || error.code === "COMMANDS_NOT_ALLOWED") return COMMAND_MESSAGES.notAllowed;
   if (error.status === 429 || error.code === "COMMAND_RATE_LIMITED") return COMMAND_MESSAGES.rateLimited;
+  // HAG-158: proveedores de IA saturados (temporal) antes que «no disponible».
+  if (error.code === "COMMANDS_BUSY") return COMMAND_MESSAGES.busy;
   if (error.status === 503 || error.code === "COMMANDS_UNAVAILABLE") return COMMAND_MESSAGES.unavailable;
   return COMMAND_MESSAGES.interpretationFailed;
 }

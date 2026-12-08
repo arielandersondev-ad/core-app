@@ -19,7 +19,10 @@ type ProxyRule = {
   method: ProxyMethod;
   pattern: RegExp;
   query?: QueryPolicy;
-  /** 5xx que se conservan (sin el cuerpo del backend) porque el cliente los distingue. */
+  /**
+   * 5xx que se conservan porque el cliente los distingue. Del cuerpo del backend solo pasa
+   * `code` (constante en mayúsculas, p. ej. COMMANDS_BUSY); el mensaje se reemplaza.
+   */
   serverStatuses?: readonly number[];
 };
 
@@ -158,8 +161,15 @@ const ROUTES: readonly ProxyRule[] = [
   },
 ];
 
-function jsonError(message: string, status: number): Response {
-  return Response.json({ message }, { status, headers: { "Cache-Control": "no-store" } });
+function jsonError(message: string, status: number, code?: string): Response {
+  return Response.json(code ? { message, code } : { message }, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+/** Solo un código de error constante (`A_Z_`), nunca el resto del cuerpo del backend. */
+async function safeErrorCode(response: Response): Promise<string | undefined> {
+  const body: unknown = await response.json().catch(() => null);
+  const code = body && typeof body === "object" && "code" in body ? (body as { code: unknown }).code : undefined;
+  return typeof code === "string" && /^[A-Z][A-Z_]{0,39}$/.test(code) ? code : undefined;
 }
 
 async function limitedBody(request: NextRequest): Promise<Uint8Array<ArrayBuffer> | null> {
@@ -239,7 +249,9 @@ export async function proxyToDentistry(request: NextRequest, segments: string[])
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (response.status >= 500) {
-      if (route.serverStatuses?.includes(response.status)) return jsonError("Servicio no disponible por ahora.", response.status);
+      if (route.serverStatuses?.includes(response.status)) {
+        return jsonError("Servicio no disponible por ahora.", response.status, await safeErrorCode(response));
+      }
       return jsonError("Error del servicio clínico.", 502);
     }
     if (response.status === 204) return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });

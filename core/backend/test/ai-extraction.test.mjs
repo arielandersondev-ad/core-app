@@ -17,6 +17,7 @@ import { TextExtractionProvider } from '../dist/modules/ai/application/ports/tex
 import { ExtractStructuredDataUseCase } from '../dist/modules/ai/application/use-case/extract-structured-data.use-case.js';
 import {
   aiConfig,
+  DEFAULT_AI_EXTRACT_FALLBACK_MODELS,
   DEFAULT_AI_EXTRACT_MODEL,
   DEFAULT_AI_TIMEOUT_MS,
 } from '../dist/modules/ai/infrastructure/ai.config.js';
@@ -118,12 +119,19 @@ test('producción: con HF_TOKEN exige CORE_INTERNAL_SERVICE_SECRET >= 32; sin HF
 });
 
 test('aiConfig: IA opcional, modelo fijado a proveedor y timeout acotado', () => {
-  assert.deepEqual(aiConfig({}), { token: null, model: DEFAULT_AI_EXTRACT_MODEL, timeoutMs: DEFAULT_AI_TIMEOUT_MS });
+  assert.deepEqual(aiConfig({}), {
+    token: null,
+    model: DEFAULT_AI_EXTRACT_MODEL,
+    fallbackModels: ['openai/gpt-oss-20b:parasail'],
+    timeoutMs: DEFAULT_AI_TIMEOUT_MS,
+  });
+  assert.deepEqual(DEFAULT_AI_EXTRACT_FALLBACK_MODELS, ['openai/gpt-oss-20b:parasail']);
   assert.equal(DEFAULT_AI_EXTRACT_MODEL, 'openai/gpt-oss-20b:deepinfra');
   assert.equal(DEFAULT_AI_TIMEOUT_MS, 8000);
   assert.deepEqual(aiConfig({ HF_TOKEN: ` ${FAKE_TOKEN} `, AI_EXTRACT_MODEL: 'org/model:groq', AI_TIMEOUT_MS: '5000' }), {
     token: FAKE_TOKEN,
     model: 'org/model:groq',
+    fallbackModels: ['openai/gpt-oss-20b:parasail'],
     timeoutMs: 5000,
   });
   assert.throws(() => aiConfig({ AI_EXTRACT_MODEL: 'openai/gpt-oss-20b' }), /AI_EXTRACT_MODEL/);
@@ -302,8 +310,10 @@ test('caso de uso: errores del proveedor (timeout, error, fallo inesperado)', as
   assert.equal(timeout.logs[0].entry.outcome, 'AI_PROVIDER_TIMEOUT');
 
   const failed = useCase({ behaviour: async () => { throw new AiError('AI_PROVIDER_ERROR', undefined, undefined, 503); } });
-  await assertAiError(failed.instance.execute(input()), 'AI_PROVIDER_ERROR');
+  // HAG-158: un 5xx o 429 del único proveedor es saturación: 503 con «inténtalo en unos segundos».
+  await assertAiError(failed.instance.execute(input()), 'AI_PROVIDER_UNAVAILABLE');
   assert.equal(failed.logs[0].entry.providerStatus, 503);
+  assert.equal(failed.logs[0].entry.outcome, 'AI_PROVIDER_UNAVAILABLE');
 
   // Un fallo no tipado no se filtra tal cual (podría llevar el texto).
   const unexpected = useCase({ behaviour: async () => { throw new Error(`fallo con ${SECRET_TEXT}`); } });
@@ -349,6 +359,7 @@ test('errores HTTP: estado y código estables, Retry-After en 429', () => {
     AI_DISABLED: 503,
     AI_PROVIDER_ERROR: 502,
     AI_PROVIDER_TIMEOUT: 504,
+    AI_PROVIDER_UNAVAILABLE: 503,
     AI_INVALID_OUTPUT: 502,
   };
   for (const [code, status] of Object.entries(expected)) {
@@ -357,7 +368,8 @@ test('errores HTTP: estado y código estables, Retry-After en 429', () => {
     assert.equal(exception.getStatus(), status, code);
     assert.equal(exception.getResponse().code, code);
     assert.equal(typeof exception.getResponse().message, 'string');
-    assert.deepEqual(headers, code === 'AI_RATE_LIMITED' ? { 'Retry-After': '7' } : {});
+    const retriable = code === 'AI_RATE_LIMITED' || code === 'AI_PROVIDER_UNAVAILABLE';
+    assert.deepEqual(headers, retriable ? { 'Retry-After': '7' } : {});
   }
   const other = new Error('otro');
   assert.equal(toAiHttpException(other), other);
@@ -579,4 +591,105 @@ test('POST /internal/ai/extract: 429 con Retry-After y 504 por timeout', async (
   const body = await response.json();
   assert.equal(body.code, 'AI_PROVIDER_TIMEOUT');
   assert.ok(!JSON.stringify(body).includes(SECRET_TEXT));
+});
+
+// HAG-158: proveedores de respaldo con proveedor fijado.
+
+function fallbackUseCase(outcomes, { totalBudgetMs = 9000, clock } = {}) {
+  const queue = [...outcomes];
+  const { provider, calls } = fakeProvider(async () => {
+    const next = queue.shift();
+    if (next instanceof Error) throw next;
+    return next;
+  });
+  const settings = {
+    enabled: true,
+    model: 'openai/gpt-oss-20b:deepinfra',
+    fallbackModels: ['openai/gpt-oss-20b:parasail', 'openai/gpt-oss-20b:otro'],
+    totalBudgetMs,
+  };
+  const instance = new ExtractStructuredDataUseCase(settings, provider, new InMemoryAiRateLimiter());
+  const logs = [];
+  instance.logger = { log: (entry) => logs.push({ level: 'log', entry }), warn: (entry) => logs.push({ level: 'warn', entry }) };
+  return { run: () => instance.execute(input(), clock), calls, logs };
+}
+
+const OK = { json: { intent: 'unknown', query: null }, usage: { inputTokens: 40, outputTokens: 9 } };
+const busy = (status = 429) => new AiError('AI_PROVIDER_ERROR', undefined, undefined, status);
+
+test('respaldo: 429 del primero → responde el segundo y el log anota el intento fallido', async () => {
+  const { run, calls, logs } = fallbackUseCase([busy(429), OK]);
+  const result = await run();
+  assert.equal(result.model, 'openai/gpt-oss-20b:parasail');
+  assert.deepEqual(calls.map((c) => c.model), ['openai/gpt-oss-20b:deepinfra', 'openai/gpt-oss-20b:parasail']);
+  assert.equal(calls[1].text, SECRET_TEXT);
+  assert.equal(logs.length, 1);
+  assert.equal(logs[0].entry.outcome, 'ok');
+  assert.equal(logs[0].entry.model, 'openai/gpt-oss-20b:parasail');
+  assert.deepEqual(logs[0].entry.failedAttempts, [
+    { model: 'openai/gpt-oss-20b:deepinfra', outcome: 'AI_PROVIDER_ERROR', providerStatus: 429 },
+  ]);
+  assertLogsWithoutContent(logs);
+});
+
+test('respaldo: 5xx, error de red y timeout también pasan al siguiente', async () => {
+  const { run, calls } = fallbackUseCase([busy(502), new AiError('AI_PROVIDER_TIMEOUT'), OK]);
+  assert.equal((await run()).model, 'openai/gpt-oss-20b:otro');
+  assert.equal(calls.length, 3);
+  const network = fallbackUseCase([new AiError('AI_PROVIDER_ERROR'), OK]);
+  assert.equal((await network.run()).model, 'openai/gpt-oss-20b:parasail');
+});
+
+test('respaldo: todos saturados → AI_PROVIDER_UNAVAILABLE con Retry-After', async () => {
+  const { run, calls, logs } = fallbackUseCase([busy(429), busy(503), busy(429)]);
+  await assert.rejects(run(), (error) => {
+    assert.equal(error.code, 'AI_PROVIDER_UNAVAILABLE');
+    assert.equal(error.retryAfterSeconds, 5);
+    return true;
+  });
+  assert.equal(calls.length, 3);
+  assert.equal(logs[0].entry.outcome, 'AI_PROVIDER_UNAVAILABLE');
+  assert.equal(logs[0].entry.failedAttempts.length, 3);
+});
+
+test('respaldo: solo timeouts → AI_PROVIDER_TIMEOUT (no es saturación)', async () => {
+  const timeout = () => new AiError('AI_PROVIDER_TIMEOUT');
+  const { run } = fallbackUseCase([timeout(), timeout(), timeout()]);
+  await assertAiError(run(), 'AI_PROVIDER_TIMEOUT');
+});
+
+test('respaldo: errores definitivos no se reintentan', async () => {
+  for (const error of [busy(401), busy(400), new AiError('AI_INVALID_OUTPUT'), new AiError('AI_DISABLED')]) {
+    const { run, calls } = fallbackUseCase([error, OK]);
+    await assertAiError(run(), error.code);
+    assert.equal(calls.length, 1, `${error.code} ${error.providerStatus}`);
+  }
+  // Una salida que no cumple el esquema tampoco cambia de proveedor.
+  const invalid = fallbackUseCase([{ json: { otra: 1 }, usage: { inputTokens: 1, outputTokens: 1 } }, OK]);
+  await assertAiError(invalid.run(), 'AI_INVALID_OUTPUT');
+  assert.equal(invalid.calls.length, 1);
+});
+
+test('respaldo: sin margen de tiempo no prueba el siguiente', async () => {
+  let now = 0;
+  const clock = () => now;
+  const { run, calls } = fallbackUseCase(
+    [busy(429), OK],
+    { totalBudgetMs: 9000, clock },
+  );
+  // El primer intento "tarda" 8 s: quedan 1 s < margen mínimo.
+  const original = calls.push.bind(calls);
+  calls.push = (request) => { now += 8000; return original(request); };
+  await assert.rejects(run(), (error) => error.code === 'AI_PROVIDER_UNAVAILABLE');
+  assert.equal(calls.length, 1);
+});
+
+test('aiConfig: respaldos configurables, fijados, sin duplicados y desactivables', () => {
+  assert.deepEqual(aiConfig({ AI_EXTRACT_FALLBACK_MODELS: '' }).fallbackModels, []);
+  assert.deepEqual(
+    aiConfig({ AI_EXTRACT_FALLBACK_MODELS: ' a/b:x , a/b:y,a/b:x, openai/gpt-oss-20b:deepinfra ' }).fallbackModels,
+    ['a/b:x', 'a/b:y'],
+  );
+  assert.throws(() => aiConfig({ AI_EXTRACT_FALLBACK_MODELS: 'openai/gpt-oss-20b' }), /AI_EXTRACT_FALLBACK_MODELS/);
+  assert.throws(() => aiConfig({ AI_EXTRACT_FALLBACK_MODELS: 'a/b:1,a/b:2,a/b:3,a/b:4' }), /AI_EXTRACT_FALLBACK_MODELS/);
 });

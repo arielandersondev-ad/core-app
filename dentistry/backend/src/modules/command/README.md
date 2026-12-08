@@ -67,7 +67,8 @@ Todos pueden ser null.
 | El plan no incluye `commands` o no hay plan vigente | 403 | `MODULE_NOT_IN_PLAN` (`module: 'commands'`) |
 | Ninguna acción permitida | 403 | `COMMANDS_NOT_ALLOWED` |
 | Core 429 | 429 | `COMMAND_RATE_LIMITED` |
-| Core 503 o sin configuración | 503 | `COMMANDS_UNAVAILABLE` |
+| Core 503 `AI_PROVIDER_UNAVAILABLE` (proveedores de IA saturados, HAG-158) | 503 | `COMMANDS_BUSY` |
+| Core 503 (otro código) o sin configuración | 503 | `COMMANDS_UNAVAILABLE` |
 | Cualquier otro fallo (red, timeout, 4xx/5xx, salida inválida) | 502 | `COMMAND_INTERPRETATION_FAILED` |
 
 Los logs solo registran el estado HTTP y el código de Core; nunca el texto.

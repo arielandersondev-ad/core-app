@@ -61,6 +61,8 @@ export class CoreAiClient extends CommandInterpreter {
       const code = isRecord(body) && typeof body.code === 'string' ? body.code : 'sin código';
       this.logger.warn(`Core AI respondió ${response.status} (${code})`);
       if (response.status === 429) throw new CommandInterpreterError('rate_limited');
+      // HAG-158: proveedores saturados es temporal; distinto de IA no configurada.
+      if (response.status === 503 && code === 'AI_PROVIDER_UNAVAILABLE') throw new CommandInterpreterError('busy');
       if (response.status === 503) throw new CommandInterpreterError('unavailable');
       throw new CommandInterpreterError('failed');
     }

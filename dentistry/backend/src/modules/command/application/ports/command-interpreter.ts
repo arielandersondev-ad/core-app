@@ -11,9 +11,10 @@ export type CommandInterpretationRequest = {
 /**
  * `unavailable`: la IA no está configurada o Core la tiene deshabilitada (503).
  * `rate_limited`: Core aplicó su límite de uso (429).
+ * `busy`: todos los proveedores de IA están saturados (Core 503 AI_PROVIDER_UNAVAILABLE).
  * `failed`: cualquier otro fallo (red, timeout, error o salida inválida) (502).
  */
-export type CommandInterpreterFailure = 'unavailable' | 'rate_limited' | 'failed';
+export type CommandInterpreterFailure = 'unavailable' | 'rate_limited' | 'busy' | 'failed';
 
 export class CommandInterpreterError extends Error {
   constructor(readonly reason: CommandInterpreterFailure) {
