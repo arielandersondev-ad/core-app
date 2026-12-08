@@ -57,7 +57,18 @@ function fakeContext(overrides = {}) {
 }
 
 test("HAG-150 registro: cada intent del backend tiene manejador y unknown no", () => {
-  assert.deepEqual(Object.keys(COMMAND_REGISTRY).sort(), ["appointment.create", "patient.account", "patient.create"]);
+  // HAG-153 añadió navegación, agenda y abono.
+  assert.deepEqual(Object.keys(COMMAND_REGISTRY).sort(), [
+    "agenda.show",
+    "appointment.create",
+    "encounter.create",
+    "patient.account",
+    "patient.create",
+    "patient.encounters",
+    "patient.health-profile",
+    "patient.open",
+    "payment.register",
+  ]);
   assert.equal(handlerFor("unknown"), null);
   assert.equal(handlerFor("toString"), null);
   assert.equal(handlerFor("patient.account").patient, "required");

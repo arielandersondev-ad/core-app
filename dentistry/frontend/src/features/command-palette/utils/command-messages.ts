@@ -10,6 +10,8 @@ export const COMMAND_MESSAGES = {
   patientRequired: "Dime el nombre o el CI del paciente.",
   createPatientForbidden: "No tienes permiso para registrar pacientes.",
   createAppointmentForbidden: "No tienes permiso para agendar citas.",
+  createEncounterForbidden: "No tienes permiso para registrar atenciones.",
+  registerPaymentForbidden: "No tienes permiso para registrar pagos.",
   invalidSchedule: "La fecha u hora de la cita no es válida. Usa «Editar…» para corregirla.",
   appointmentFailed: "No se pudo agendar la cita. Inténtalo nuevamente.",
   moreCandidates: "Hay más resultados, añade el apellido o el CI",
@@ -19,6 +21,7 @@ export const COMMAND_MESSAGES = {
 export const COMMAND_EXAMPLES = [
   "Cita para Juan Pérez mañana a las 10",
   "Cuenta de María López",
+  "Historia clínica de Ana",
   "Registrar paciente Ana Rojas CI 9167738",
 ] as const;
 

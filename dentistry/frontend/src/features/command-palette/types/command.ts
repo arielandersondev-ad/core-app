@@ -1,6 +1,16 @@
-/** Contrato de `POST /commands/interpret` y `GET /patients/resolve` (HAG-147/HAG-148). */
+/** Contrato de `POST /commands/interpret` y `GET /patients/resolve` (HAG-147/HAG-148/HAG-152). */
 
-export const COMMAND_ACTION_INTENTS = ["appointment.create", "patient.account", "patient.create"] as const;
+export const COMMAND_ACTION_INTENTS = [
+  "agenda.show",
+  "appointment.create",
+  "encounter.create",
+  "patient.account",
+  "patient.create",
+  "patient.encounters",
+  "patient.health-profile",
+  "patient.open",
+  "payment.register",
+] as const;
 
 export type CommandActionIntent = (typeof COMMAND_ACTION_INTENTS)[number];
 export type CommandIntent = CommandActionIntent | "unknown";
@@ -17,7 +27,10 @@ export type CommandSlotName =
   | "lastName"
   | "phone"
   | "email"
-  | "birthDate";
+  | "birthDate"
+  /** payment.register: importe entero en centavos y medio de pago (CASH, TRANSFER, QR, CARD). */
+  | "amountMinor"
+  | "method";
 
 /** El backend devuelve exactamente los slots de la acción, con null en los ausentes. */
 export type CommandSlots = Partial<Record<CommandSlotName, string | number | null>>;

@@ -3,10 +3,12 @@
 import { useId, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { canRegisterPayments } from "@/features/billing/utils/payment-prefill";
 import { useInterpretCommand, useResolvePatients } from "@/features/command-palette/hooks/use-command-api";
 import {
   handlerFor,
   patientPrefillFromSlots,
+  type CommandCapability,
   type CommandContext,
   type CommandOutcome,
 } from "@/features/command-palette/registry";
@@ -42,7 +44,11 @@ import { listPractitioners, type Practitioner } from "@/modules/clinic/api/pract
 import { practitionerQueryKeys, useCreateAppointment } from "@/modules/clinic/hooks";
 import { Button } from "@/shared/components/ui";
 import { isModuleEnabled } from "@/shared/plan/plan-access";
-import { useTimeZoneResolver } from "@/shared/time/use-time-zone";
+import { useTimeZone, useTimeZoneResolver } from "@/shared/time/use-time-zone";
+import { todayIn } from "@/shared/time/zoned-time";
+
+/** Intents que buscan un profesional dictado en el directorio de la sucursal. */
+const PRACTITIONER_INTENTS: readonly CommandActionIntent[] = ["appointment.create", "agenda.show"];
 
 /** Máximo que acepta `POST /commands/interpret`. */
 const MAX_COMMAND_LENGTH = 300;
@@ -72,6 +78,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
   const modals = useGlobalModals();
   const timeZoneOf = useTimeZoneResolver();
+  const organizationTimeZone = useTimeZone();
   const interpret = useInterpretCommand();
   const resolve = useResolvePatients();
   const createAppointment = useCreateAppointment();
@@ -88,6 +95,10 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const branchId = session.context.branchIds[0] ?? "";
   const canCreatePatient =
     isModuleEnabled(session.plan, "patients") && session.permissions.includes("dentistry:patients:create");
+  const allows = (capability: CommandCapability) =>
+    capability === "payment.register"
+      ? canRegisterPayments((module) => isModuleEnabled(session.plan, module), session.permissions)
+      : session.permissions.includes("dentistry:encounters:create");
 
   async function loadPractitioners(): Promise<Practitioner[]> {
     if (!branchId) return [];
@@ -106,10 +117,13 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     const handler = handlerFor(command.intent);
     if (!handler) return;
     const practitioners =
-      command.intent === "appointment.create" && slotText(command.slots, "practitionerName") ? await loadPractitioners() : [];
+      PRACTITIONER_INTENTS.includes(command.intent) && slotText(command.slots, "practitionerName") ? await loadPractitioners() : [];
     if (current !== sequence.current) return;
     const context: CommandContext = {
       navigate: (href) => router.push(href),
+      allows,
+      // Misma "hoy" que la agenda: la de la zona de la organización.
+      today: () => todayIn(organizationTimeZone),
       openCreatePatient: modals.openCreatePatient,
       openCreateAppointment: modals.openCreateAppointment,
       findPractitioner: (spokenName) => matchPractitioner(spokenName, practitioners),

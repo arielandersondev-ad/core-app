@@ -21,6 +21,8 @@ export interface PaymentModalProps {
   maxMinor: number | null;
   /** Monto sugerido (p. ej. la propuesta de la atención); editable. */
   initialAmountMinor?: number | null;
+  /** Medio de pago sugerido (p. ej. dictado en la paleta); por defecto efectivo. */
+  initialMethod?: PaymentMethod;
   /** Cobro sin tratamiento con presupuesto: se pide la moneda. */
   askCurrency?: boolean;
   /** Moneda inicial cuando se pide (p. ej. la de los precios de la atención). */
@@ -46,6 +48,7 @@ export function PaymentModal({
   currency,
   maxMinor,
   initialAmountMinor,
+  initialMethod,
   askCurrency = false,
   defaultCurrency = DEFAULT_CURRENCY,
   branchOptions,
@@ -58,7 +61,7 @@ export function PaymentModal({
   const needsBranch = (branchOptions?.length ?? 0) > 1;
   const [values, setValues] = useState<PaymentFormValues>(() => ({
     amount: initialAmountMinor ? minorToInputValue(initialAmountMinor) : "",
-    method: "CASH",
+    method: initialMethod ?? "CASH",
     reference: "",
     notes: "",
     branchId: "",
