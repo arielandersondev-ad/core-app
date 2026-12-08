@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Input, Label, Select } from "@/shared/components/ui";
 import { createPatientSchema } from "@/features/patient/schemas/create-patient.schema";
-import { initialPatientValues, patientToFormValues, type PatientFormValues } from "@/features/patient/types/patient-form";
+import { patientPrefillToFormValues, patientToFormValues, type PatientFormValues, type PatientPrefill } from "@/features/patient/types/patient-form";
 import type { CreatePatientRequest } from "@/features/patient/types/patient";
 import type { PatientDto } from "@/features/patient/types/patient";
 import { isPlanLimitError, PATIENT_LIMIT_MESSAGE } from "@/features/patient/utils/patient-quota";
@@ -18,13 +18,15 @@ type Props = {
   isSubmitting: boolean;
   error: Error | null;
   patient?: PatientDto;
+  /** Solo en el alta: datos con los que se abre el formulario. */
+  initialValues?: PatientPrefill;
 };
 
-export function PatientForm({ onSubmit, onCancel, isSubmitting, error, patient }: Props) {
+export function PatientForm({ onSubmit, onCancel, isSubmitting, error, patient, initialValues }: Props) {
   const prefix = useId();
   const { register, handleSubmit, formState: { errors } } = useForm<PatientFormValues, unknown, CreatePatientRequest>({
     resolver: zodResolver(createPatientSchema),
-    defaultValues: patient ? patientToFormValues(patient) : initialPatientValues,
+    defaultValues: patient ? patientToFormValues(patient) : patientPrefillToFormValues(initialValues),
   });
   const needsLogin = error instanceof SessionContextChangedError || (error instanceof ApiError && error.status === 401);
   const message = error instanceof ApiError && error.status === 401

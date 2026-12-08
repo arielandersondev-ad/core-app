@@ -21,6 +21,19 @@ export function validPractitionerChoice(stored: string | null, knownIds: readonl
   return stored && knownIds.includes(stored) ? stored : null;
 }
 
+/**
+ * Profesional filtrado: el de la URL (`?practitioner=`) manda mientras siga en
+ * la lista; si no, el recordado. Con la lista aún cargando se conserva el pedido.
+ */
+export function resolvePractitionerChoice(
+  requested: string | null,
+  stored: string | null,
+  knownIds: readonly string[] | undefined,
+): string | null {
+  if (!knownIds) return requested ?? stored;
+  return validPractitionerChoice(requested, knownIds) ?? validPractitionerChoice(stored, knownIds);
+}
+
 const CHANGE_EVENT = "dentistry:agenda-preferences";
 
 function readStorage(key: string): string | null {

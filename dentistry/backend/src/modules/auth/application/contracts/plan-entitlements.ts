@@ -10,6 +10,7 @@ export const DENTISTRY_MODULES = [
   'treatments',
   'payments',
   'files',
+  'commands',
 ] as const;
 
 export type DentistryModule = (typeof DENTISTRY_MODULES)[number];
@@ -30,7 +31,17 @@ export const MODULE_FEATURES: Readonly<Record<DentistryModule, string>> = {
   treatments: 'treatments',
   payments: 'payments',
   files: 'files',
+  commands: 'voiceCommands',
 };
+
+/**
+ * Paid extras (HAG-155): a legacy snapshot without capability flags
+ * (`modules: null`) does not enable them; they need their feature set to `true`.
+ * `commands` is the AI command palette («Comandos de voz e IA»).
+ */
+export const EXPLICIT_ONLY_MODULES: ReadonlySet<DentistryModule> = new Set<DentistryModule>([
+  'commands',
+]);
 
 export type PlanLimits = {
   patients: number | null;
@@ -44,7 +55,8 @@ export type PlanLimits = {
 
 /**
  * Entitlements of the organization's current Dentistry plan.
- * `modules: null` means the snapshot predates capability flags: every module is enabled.
+ * `modules: null` means the snapshot predates capability flags: every module is enabled
+ * except the explicit-only ones (EXPLICIT_ONLY_MODULES).
  * A null limit means the snapshot predates that quota (not enforced).
  */
 export type PlanEntitlements = {
@@ -56,7 +68,8 @@ export function isModuleEnabled(
   entitlements: PlanEntitlements,
   module: DentistryModule,
 ): boolean {
-  return entitlements.modules === null || entitlements.modules.includes(module);
+  if (entitlements.modules === null) return !EXPLICIT_ONLY_MODULES.has(module);
+  return entitlements.modules.includes(module);
 }
 
 type JsonObject = { readonly [key: string]: unknown };

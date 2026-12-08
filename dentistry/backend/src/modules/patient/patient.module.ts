@@ -7,6 +7,7 @@ import { ListPatientsUseCase } from './application/use-case/list-patients.use-ca
 import { UpdatePatientUseCase } from './application/use-case/update-patient.use-case.js';
 import { DeletePatientUseCase } from './application/use-case/delete-patient.use-case.js';
 import { GetPatientQuotaUseCase } from './application/use-case/get-patient-quota.use-case.js';
+import { ResolvePatientsUseCase } from './application/use-case/resolve-patients.use-case.js';
 import { PatientRepository } from './domain/repositories/patient.repository.js';
 import { PrismaPatientRepository } from './infrastructure/prisma-patient.repository.js';
 import { PatientController } from './presentation/http/patient.controller.js';
@@ -25,6 +26,7 @@ import { PatientController } from './presentation/http/patient.controller.js';
     UpdatePatientUseCase,
     DeletePatientUseCase,
     GetPatientQuotaUseCase,
+    ResolvePatientsUseCase,
   ],
   exports: [
     PatientRepository,

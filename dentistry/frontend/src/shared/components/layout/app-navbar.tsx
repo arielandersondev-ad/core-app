@@ -9,6 +9,7 @@ import { logoutAction } from "@/features/auth/actions/logout-action";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 import { activeBranchLabel, organizationDisplayName } from "@/shared/session/display-names";
 import { BRANCH_SWITCH_PERMISSION } from "@/infrastructure/auth/session";
+import { CommandPaletteTrigger } from "@/features/command-palette/components/command-palette-trigger";
 
 const PILL =
   "inline-flex max-w-[11rem] shrink-0 items-center gap-1.5 truncate rounded-full border border-border/70 bg-surface/70 px-2.5 py-1 text-xs font-medium text-muted";
@@ -64,6 +65,7 @@ export function AppNavbar() {
           <span className="truncate">{branchLabel}</span>
         </span>
       ))}
+      <CommandPaletteTrigger />
       <ThemeToggle variant="icon" />
       <Link
         href="/my-profile"

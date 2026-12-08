@@ -31,6 +31,10 @@ Configurar `JWT_PUBLIC_KEY_PATH`, `JWT_ISSUER` y `JWT_DENTISTRY_AUDIENCE` según
 
 Todas las rutas de `/appointments` requieren `Authorization: Bearer <access_token>`. La API toma `organizationId` y el actor del token. Al crear una cita, el `branchId` debe pertenecer a `branchIds` del token, y `patientId`, `serviceId` y `treatmentId` deben corresponder a la misma organización. Actualmente `professionalMembershipId` solo puede ser el `membershipId` del usuario autenticado; asignar a otro profesional requiere un directorio confiable de membresías de la organización. `GET /auth/me` devuelve el identificador del usuario, el contexto y los permisos del token para la interfaz.
 
+## Paleta de comandos con IA
+
+`POST /commands/interpret` usa la IA de Core a través de `CORE_INTERNAL_URL` y `CORE_INTERNAL_SERVICE_SECRET` (el mismo secreto que en Core). Son opcionales: sin ellas la ruta responde 503 `COMMANDS_UNAVAILABLE`. En producción, si la URL está definida, debe ser https y el secreto debe tener al menos 32 caracteres. Detalles en `src/modules/command/README.md`.
+
 ## Project setup
 
 ```bash

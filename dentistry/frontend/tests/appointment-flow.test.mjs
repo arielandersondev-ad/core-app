@@ -423,11 +423,17 @@ test('HAG-45: CreateAppointmentModal permite odontólogo y servicios opcionales 
     'No debe obligar a seleccionar servicios en validate()',
   );
 
-  // 3. Duración por defecto de 30 min (ya no hay servicios que la sumen)
+  // 3. Duración por defecto de 30 min (ya no hay servicios que la sumen); desde HAG-149
+  // la constante vive en utils/appointment-prefill.ts y el modal la usa sin prefill.
   assert.match(
     content,
-    /DEFAULT_DURATION_MIN\s*=\s*30/,
+    /setDurationMinutes\(prefillDuration \?\? DEFAULT_APPOINTMENT_DURATION_MINUTES\)/,
     'Debe aplicar duración por defecto de 30 min',
+  );
+  assert.match(
+    fs.readFileSync(path.resolve(__dirname, '../src/modules/clinic/utils/appointment-prefill.ts'), 'utf8'),
+    /DEFAULT_APPOINTMENT_DURATION_MINUTES\s*=\s*30/,
+    'La duración por defecto es de 30 min',
   );
 
   // 4. TimePicker editable para Hora de Fin / Fin Estimado

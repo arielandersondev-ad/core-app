@@ -13,7 +13,7 @@ import {
 } from "@/modules/clinic/hooks";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 import { resolveHourRange } from "../agenda-layout";
-import { hourRangeStorageKey, parseHourRange, practitionerStorageKey, useStoredValue, validPractitionerChoice } from "../agenda-preferences";
+import { hourRangeStorageKey, parseHourRange, practitionerStorageKey, resolvePractitionerChoice, useStoredValue } from "../agenda-preferences";
 import type { AppointmentProcedureTarget } from "@/features/clinical-encounter/components/appointment-procedure-flow";
 import { useTimeZone, useTimeZoneResolver } from "@/shared/time/use-time-zone";
 import { civilDateIn, minutesOfDayIn, timeIn, todayIn } from "@/shared/time/zoned-time";
@@ -168,6 +168,8 @@ export function mapDtoToAppointment(dto: AppointmentDto, timeZone: string): Appo
 
 export interface UseAgendaAppointmentsOptions {
   initialDate?: string;
+  /** Profesional pedido por URL (`?practitioner=`); vale hasta que el usuario elija otro. */
+  initialPractitionerMembershipId?: string;
 }
 
 export function useAgendaAppointments(options: UseAgendaAppointmentsOptions = {}) {
@@ -193,10 +195,11 @@ export function useAgendaAppointments(options: UseAgendaAppointmentsOptions = {}
   const practitioners = practitionersQuery.data;
   const [storedPractitioner, storePractitioner] = useStoredValue(practitionerStorageKey(userId));
   const [storedRange, storeRange] = useStoredValue(hourRangeStorageKey(userId));
-  // "Todos" (undefined) salvo que el recordado siga en la lista; mientras carga se conserva el recordado.
+  const [requestedPractitioner, setRequestedPractitioner] = useState(options.initialPractitionerMembershipId ?? null);
+  // "Todos" (undefined) salvo que el pedido por URL o el recordado sigan en la lista; mientras carga se conservan.
   const practitionerMembershipId = practitionersQuery.isError
     ? undefined
-    : (practitioners ? validPractitionerChoice(storedPractitioner, practitioners.map((p) => p.membershipId)) : storedPractitioner) ?? undefined;
+    : resolvePractitionerChoice(requestedPractitioner, storedPractitioner, practitioners?.map((p) => p.membershipId)) ?? undefined;
   const preferredRange = useMemo(() => parseHourRange(storedRange), [storedRange]);
 
   // TanStack Query: Consulta reactiva declarativa de citas por fecha
@@ -362,7 +365,10 @@ export function useAgendaAppointments(options: UseAgendaAppointmentsOptions = {}
     toolbar: {
       practitioners: practitioners ?? [],
       practitionerId: practitionerMembershipId ?? null,
-      onPractitionerChange: (id: string | null) => storePractitioner(id),
+      onPractitionerChange: (id: string | null) => {
+        setRequestedPractitioner(null);
+        storePractitioner(id);
+      },
       preferredRange,
       onRangeChange: (range: { startHour: number; endHour: number }) => storeRange(JSON.stringify(range)),
       effectiveRange: hourRange,
