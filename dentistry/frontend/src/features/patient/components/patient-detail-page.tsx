@@ -22,6 +22,7 @@ import type { Treatment } from "@/features/billing/types/billing";
 import { collectableTreatments } from "@/features/billing/utils/wallet";
 import { isModuleEnabled } from "@/shared/plan/plan-access";
 import { formatMinorCurrency } from "@/shared/utils/formatters";
+import { useTimeZone } from "@/shared/time/use-time-zone";
 
 function PatientField({ label, value, wide = false }: { label: string; value: string | null; wide?: boolean }) {
   return (
@@ -42,6 +43,7 @@ export function PatientDetailPage({ patientId, tab = "summary" }: { patientId: s
   const query = useQuery(patientDetailOptions(patientId));
   const router = useRouter();
   const session = useAuthenticatedSession();
+  const timeZone = useTimeZone();
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [updatedMessage, setUpdatedMessage] = useState("");
@@ -189,7 +191,7 @@ export function PatientDetailPage({ patientId, tab = "summary" }: { patientId: s
             </dl>
           </section>
           <PatientWalletCard patientId={patient.id} onRegisterPayment={startPayment} />
-          <p className="text-xs text-muted">Registrado: {new Intl.DateTimeFormat("es", { dateStyle: "medium" }).format(new Date(patient.createdAt))} · Actualizado: {new Intl.DateTimeFormat("es", { dateStyle: "medium" }).format(new Date(patient.updatedAt))}</p>
+          <p className="text-xs text-muted">Registrado: {new Intl.DateTimeFormat("es", { dateStyle: "medium", timeZone }).format(new Date(patient.createdAt))} · Actualizado: {new Intl.DateTimeFormat("es", { dateStyle: "medium", timeZone }).format(new Date(patient.updatedAt))}</p>
         </div>
       )}
       {editing && <UpdatePatientDialog patient={patient} onClose={() => setEditing(false)} onUpdated={(updated) => { setUpdatedMessage(`${updated.fullName} se actualizó correctamente.`); }} />}

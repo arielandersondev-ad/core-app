@@ -26,16 +26,18 @@ import { PageContainer, PageHeader } from "@/shared/components/layout";
 import { Badge, Button, Icons, StatusMessage } from "@/shared/components/ui";
 import { formatMinorCurrency } from "@/shared/utils/formatters";
 import { isModuleEnabled } from "@/shared/plan/plan-access";
+import { useTimeZone } from "@/shared/time/use-time-zone";
 
 function money(amountMinor: number | null, currency: string | null): string {
   return amountMinor === null || currency === null ? "—" : formatMinorCurrency(amountMinor, currency);
 }
 
-function formatPaidAt(value: string): string {
+/** Fecha y hora del movimiento en la zona de la sucursal donde se registró. */
+function formatPaidAt(value: string, timeZone: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? value
-    : new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" }).format(date);
+    : new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short", timeZone }).format(date);
 }
 
 function Figure({ label, value, emphasis = false }: { label: string; value: string; emphasis?: boolean }) {
@@ -59,6 +61,7 @@ function MovementRow({
   onVoid: (payment: Payment) => void;
 }) {
   const voided = movement.status === "VOIDED";
+  const timeZone = useTimeZone(movement.branchId);
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-3 first:border-t-0">
       <div className="min-w-0">
@@ -67,7 +70,7 @@ function MovementRow({
           <span className="ml-2 font-normal text-muted">{paymentMethodLabels[movement.paymentMethod]}</span>
         </p>
         <p className="text-xs text-muted">
-          {formatPaidAt(movement.paidAt)}
+          {formatPaidAt(movement.paidAt, timeZone)}
           {movement.clinicalEncounterId ? " · abono de una atención" : " · abono al tratamiento"}
           {movement.reference ? ` · ${movement.reference}` : ""}
         </p>
@@ -75,7 +78,7 @@ function MovementRow({
         {voided && (
           <p className="text-xs text-muted">
             Anulado por {memberLabel(movement.voidedBy)}
-            {movement.voidedAt ? ` el ${formatPaidAt(movement.voidedAt)}` : ""}
+            {movement.voidedAt ? ` el ${formatPaidAt(movement.voidedAt, timeZone)}` : ""}
             {movement.voidReason ? `: ${movement.voidReason}` : ""}
           </p>
         )}
