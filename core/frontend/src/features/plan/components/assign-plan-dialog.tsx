@@ -7,6 +7,7 @@ import { useOrganizations } from '@/features/organization/hooks/use-organization
 import { useAssignPlan } from '../hooks/use-plans';
 import type { Plan, OrganizationPlanAssignment } from '../types/plan';
 import { apiErrorMessage } from '@/infrastructure/http/api-error';
+import { toDateTimeLocalInput } from '@/shared/utils/format';
 
 type Props = {open: boolean; plans: readonly Plan[]; assignment?: OrganizationPlanAssignment | null; onClose: () => void};
 
@@ -17,7 +18,7 @@ export function AssignPlanDialog({ open, plans, assignment, onClose }: Props) {
   const [organizationId, setOrganizationId] = useState(assignment?.organizationId ?? '');
   const [planId, setPlanId] = useState(assignment?.planId ?? available[0]?.id ?? '');
   const [status, setStatus] = useState<'ACTIVE' | 'TRIALING'>(assignment?.status === 'TRIALING' ? 'TRIALING' : 'ACTIVE');
-  const [startsAt, setStartsAt] = useState(assignment ? assignment.startsAt.slice(0, 16) : new Date().toISOString().slice(0, 16));
+  const [startsAt, setStartsAt] = useState(() => toDateTimeLocalInput(assignment ? assignment.startsAt : new Date()));
 
   const error = mutation.isError ? apiErrorMessage(mutation.error, 'No se pudo asignar el plan.') : null;
 
