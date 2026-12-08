@@ -324,6 +324,8 @@ test('cliente de Core: contrato de petición y mapeo de errores', async (t) => {
   assert.equal(await reason(new CoreAiClient(null, async () => assert.fail('no debe llamar'))), 'unavailable');
   assert.equal(await reason(new CoreAiClient(config, reply(429, { code: 'AI_RATE_LIMITED' }))), 'rate_limited');
   assert.equal(await reason(new CoreAiClient(config, reply(503, { code: 'AI_DISABLED' }))), 'unavailable');
+  // HAG-158: proveedores saturados es temporal y se distingue de IA no configurada.
+  assert.equal(await reason(new CoreAiClient(config, reply(503, { code: 'AI_PROVIDER_UNAVAILABLE' }))), 'busy');
   for (const [status, code] of [
     [400, 'AI_FEATURE_UNKNOWN'],
     [400, 'AI_INPUT_TOO_LONG'],
@@ -543,6 +545,7 @@ test('POST /commands/interpret por HTTP', { timeout: 60_000 }, async (t) => {
     for (const [failure, status, code] of [
       ['rate_limited', 429, 'COMMAND_RATE_LIMITED'],
       ['unavailable', 503, 'COMMANDS_UNAVAILABLE'],
+      ['busy', 503, 'COMMANDS_BUSY'],
       ['failed', 502, 'COMMAND_INTERPRETATION_FAILED'],
     ]) {
       nextReply = () => {

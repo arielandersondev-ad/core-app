@@ -31,6 +31,11 @@ const FAILURES = {
     code: 'COMMAND_RATE_LIMITED',
     message: 'Demasiados comandos seguidos. Espera un momento e inténtalo de nuevo.',
   },
+  busy: {
+    status: HttpStatus.SERVICE_UNAVAILABLE,
+    code: 'COMMANDS_BUSY',
+    message: 'El servicio de IA está saturado. Inténtalo en unos segundos.',
+  },
   failed: {
     status: HttpStatus.BAD_GATEWAY,
     code: 'COMMAND_INTERPRETATION_FAILED',

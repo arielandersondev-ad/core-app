@@ -9,6 +9,7 @@ const STATUS_BY_CODE: Record<AiErrorCode, HttpStatus> = {
   AI_DISABLED: HttpStatus.SERVICE_UNAVAILABLE,
   AI_PROVIDER_ERROR: HttpStatus.BAD_GATEWAY,
   AI_PROVIDER_TIMEOUT: HttpStatus.GATEWAY_TIMEOUT,
+  AI_PROVIDER_UNAVAILABLE: HttpStatus.SERVICE_UNAVAILABLE,
   AI_INVALID_OUTPUT: HttpStatus.BAD_GATEWAY,
 };
 
@@ -16,7 +17,8 @@ const STATUS_BY_CODE: Record<AiErrorCode, HttpStatus> = {
 export function toAiHttpException(error: unknown, response?: Pick<Response, 'setHeader'>): unknown {
   if (!(error instanceof AiError)) return error;
   const status = STATUS_BY_CODE[error.code];
-  if (error.code === 'AI_RATE_LIMITED' && error.retryAfterSeconds !== undefined) {
+  const retriable = error.code === 'AI_RATE_LIMITED' || error.code === 'AI_PROVIDER_UNAVAILABLE';
+  if (retriable && error.retryAfterSeconds !== undefined) {
     response?.setHeader('Retry-After', String(error.retryAfterSeconds));
   }
   return new HttpException({ statusCode: status, code: error.code, message: error.message }, status);
