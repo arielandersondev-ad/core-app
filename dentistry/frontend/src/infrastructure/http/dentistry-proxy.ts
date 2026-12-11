@@ -27,6 +27,8 @@ type ProxyRule = {
 };
 
 const ROUTES: readonly ProxyRule[] = [
+  { method: "GET", pattern: /^integrations\/google-calendar$/ },
+  { method: "POST", pattern: /^integrations\/google-calendar\/(sync|disconnect)$/ },
   {
     method: "GET",
     pattern: /^appointments$/,

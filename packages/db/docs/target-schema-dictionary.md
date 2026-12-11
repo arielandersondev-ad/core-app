@@ -1014,3 +1014,15 @@ Relación: `Treatment` 1:N `TreatmentProcedure`. La FK compuesta asegura que el 
 Representa una acción realizada durante una atención. Campos: `organizationId`, `patientId`, `clinicalEncounterId`, `treatmentProcedureId` opcional, `targetType`, `toothNumber`, `targetDescription`, `description`, `status`, autoría, fechas, `rowVersion` y datos de anulación. `description` es texto libre. Los estados son `RECORDED` y `VOIDED`; anular requiere fecha, autor y motivo. `priceMinor` y `currency` son el precio nominal opcional de la acción (entero >= 0 y moneda de tres letras mayúsculas, ambos o ninguno; restricciones `encounter_procedure_price` y `encounter_procedure_currency`). Los precios de una atención comparten moneda. La suma de los no anulados se propone como cobro al finalizar la atención; lo realizado no es lo cobrado y solo el `Payment` recibido mueve el saldo.
 
 Relaciones: `ClinicalEncounter` 1:N `ClinicalEncounterProcedure`; cada acción puede vincularse a un `TreatmentProcedure` del mismo paciente. Una atención puede contener acciones de varios tratamientos y acciones independientes. Se guarda una fila por pieza o ámbito; una selección común de varias piezas en la UI crea varias filas con la misma descripción. Las acciones de región o boca completa no requieren `toothNumber`.
+
+## Sincronización con Google Calendar
+
+### `GoogleCalendarConnection`
+
+Vincula una organización y su profesional con un calendario secundario. El índice único cubre `organizationId` y `practitionerMembershipId`, referencias a Core por id sin FK cruzadas.
+
+- `googleAccountSubject` identifica la cuenta; `googleAccountEmail` se muestra al titular. `refreshTokenCiphertext` guarda la credencial cifrada para sincronización en segundo plano.
+- `calendarReference` guarda el identificador externo del calendario; es nulo hasta que el proveedor lo crea.
+- `status` es ACTIVE, RECONNECT_REQUIRED o DISCONNECTING. `removeUpcomingEvents` indica si el titular pidió retirar las copias futuras antes de desconectar.
+- `nextSyncAt` programa el siguiente intento. `lastSyncedAt` registra la última conciliación exitosa y `lastErrorCode` guarda un código estable sin datos del proveedor.
+- `leaseId` identifica el turno del proceso que tomó el trabajo y `leaseExpiresAt` permite recuperarlo tras una interrupción. Campos de fechas comunes: `createdAt`, `updatedAt`.

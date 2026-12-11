@@ -30,9 +30,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'f31890d6c39515af4baf14fbf3ded29f19e7aa218e7fb98e0893678994174c6a'>;
+  StorageHashBase<'2071c7b7e112e5303eaaf33dc1d6214360568e1d7128652470eb99d749ea9fd8'>;
 export type ExecutionHash =
-  ExecutionHashBase<'b99603d68aa300b2f3c0f4ceea586d891c28b32bf4b170faafd1054108a65c31'>;
+  ExecutionHashBase<'d3e8b1d59bdd911a2fdc12556dc6a0448fa991611543969fbffd6f72088d1687'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -529,6 +529,24 @@ export type FieldOutputTypes = {
       readonly createdAt: CodecTypes['pg/timestamptz@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz@1']['output'];
     };
+    readonly GoogleCalendarConnection: {
+      readonly id: CodecTypes['pg/uuid@1']['output'];
+      readonly organizationId: CodecTypes['pg/uuid@1']['output'];
+      readonly practitionerMembershipId: CodecTypes['pg/uuid@1']['output'];
+      readonly googleAccountSubject: CodecTypes['pg/text@1']['output'];
+      readonly googleAccountEmail: CodecTypes['pg/text@1']['output'];
+      readonly refreshTokenCiphertext: CodecTypes['pg/text@1']['output'];
+      readonly calendarReference: CodecTypes['pg/text@1']['output'] | null;
+      readonly status: CodecTypes['pg/text@1']['output'];
+      readonly removeUpcomingEvents: CodecTypes['pg/bool@1']['output'];
+      readonly nextSyncAt: CodecTypes['pg/timestamptz@1']['output'];
+      readonly lastSyncedAt: CodecTypes['pg/timestamptz@1']['output'] | null;
+      readonly lastErrorCode: CodecTypes['pg/text@1']['output'] | null;
+      readonly leaseId: CodecTypes['pg/uuid@1']['output'] | null;
+      readonly leaseExpiresAt: CodecTypes['pg/timestamptz@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz@1']['output'];
+    };
     readonly Patient: {
       readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly organizationId: CodecTypes['pg/uuid@1']['output'];
@@ -1012,6 +1030,24 @@ export type FieldInputTypes = {
       readonly unit: CodecTypes['pg/text@1']['input'];
       readonly estimatedCostMinor: CodecTypes['pg/int4@1']['input'] | null;
       readonly notes: CodecTypes['pg/text@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz@1']['input'];
+    };
+    readonly GoogleCalendarConnection: {
+      readonly id: CodecTypes['pg/uuid@1']['input'];
+      readonly organizationId: CodecTypes['pg/uuid@1']['input'];
+      readonly practitionerMembershipId: CodecTypes['pg/uuid@1']['input'];
+      readonly googleAccountSubject: CodecTypes['pg/text@1']['input'];
+      readonly googleAccountEmail: CodecTypes['pg/text@1']['input'];
+      readonly refreshTokenCiphertext: CodecTypes['pg/text@1']['input'];
+      readonly calendarReference: CodecTypes['pg/text@1']['input'] | null;
+      readonly status: CodecTypes['pg/text@1']['input'];
+      readonly removeUpcomingEvents: CodecTypes['pg/bool@1']['input'];
+      readonly nextSyncAt: CodecTypes['pg/timestamptz@1']['input'];
+      readonly lastSyncedAt: CodecTypes['pg/timestamptz@1']['input'] | null;
+      readonly lastErrorCode: CodecTypes['pg/text@1']['input'] | null;
+      readonly leaseId: CodecTypes['pg/uuid@1']['input'] | null;
+      readonly leaseExpiresAt: CodecTypes['pg/timestamptz@1']['input'];
       readonly createdAt: CodecTypes['pg/timestamptz@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz@1']['input'];
     };
@@ -1501,6 +1537,24 @@ export type StorageColumnTypes = {
       readonly unit: CodecTypes['pg/text@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz@1']['output'];
     };
+    readonly GoogleCalendarConnection: {
+      readonly calendarReference: CodecTypes['pg/text@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz@1']['output'];
+      readonly googleAccountEmail: CodecTypes['pg/text@1']['output'];
+      readonly googleAccountSubject: CodecTypes['pg/text@1']['output'];
+      readonly id: CodecTypes['pg/uuid@1']['output'];
+      readonly lastErrorCode: CodecTypes['pg/text@1']['output'] | null;
+      readonly lastSyncedAt: CodecTypes['pg/timestamptz@1']['output'] | null;
+      readonly leaseExpiresAt: CodecTypes['pg/timestamptz@1']['output'];
+      readonly leaseId: CodecTypes['pg/uuid@1']['output'] | null;
+      readonly nextSyncAt: CodecTypes['pg/timestamptz@1']['output'];
+      readonly organizationId: CodecTypes['pg/uuid@1']['output'];
+      readonly practitionerMembershipId: CodecTypes['pg/uuid@1']['output'];
+      readonly refreshTokenCiphertext: CodecTypes['pg/text@1']['output'];
+      readonly removeUpcomingEvents: CodecTypes['pg/bool@1']['output'];
+      readonly status: CodecTypes['pg/text@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz@1']['output'];
+    };
     readonly Patient: {
       readonly address: CodecTypes['pg/text@1']['output'] | null;
       readonly birthDate: CodecTypes['pg/date@1']['output'] | null;
@@ -1986,6 +2040,24 @@ export type StorageColumnInputTypes = {
       readonly quantity: CodecTypes['pg/int4@1']['input'];
       readonly serviceId: CodecTypes['pg/uuid@1']['input'];
       readonly unit: CodecTypes['pg/text@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz@1']['input'];
+    };
+    readonly GoogleCalendarConnection: {
+      readonly calendarReference: CodecTypes['pg/text@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz@1']['input'];
+      readonly googleAccountEmail: CodecTypes['pg/text@1']['input'];
+      readonly googleAccountSubject: CodecTypes['pg/text@1']['input'];
+      readonly id: CodecTypes['pg/uuid@1']['input'];
+      readonly lastErrorCode: CodecTypes['pg/text@1']['input'] | null;
+      readonly lastSyncedAt: CodecTypes['pg/timestamptz@1']['input'] | null;
+      readonly leaseExpiresAt: CodecTypes['pg/timestamptz@1']['input'];
+      readonly leaseId: CodecTypes['pg/uuid@1']['input'] | null;
+      readonly nextSyncAt: CodecTypes['pg/timestamptz@1']['input'];
+      readonly organizationId: CodecTypes['pg/uuid@1']['input'];
+      readonly practitionerMembershipId: CodecTypes['pg/uuid@1']['input'];
+      readonly refreshTokenCiphertext: CodecTypes['pg/text@1']['input'];
+      readonly removeUpcomingEvents: CodecTypes['pg/bool@1']['input'];
+      readonly status: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz@1']['input'];
     };
     readonly Patient: {
@@ -4731,6 +4803,116 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly GoogleCalendarConnection: {
+              columns: {
+                readonly id: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                };
+                readonly organizationId: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                };
+                readonly practitionerMembershipId: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                };
+                readonly googleAccountSubject: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly googleAccountEmail: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly refreshTokenCiphertext: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly calendarReference: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly status: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'ACTIVE'>;
+                  };
+                };
+                readonly removeUpcomingEvents: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                };
+                readonly nextSyncAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz@1';
+                  readonly nullable: false;
+                };
+                readonly lastSyncedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz@1';
+                  readonly nullable: true;
+                };
+                readonly lastErrorCode: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly leaseId: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                };
+                readonly leaseExpiresAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz@1';
+                  readonly nullable: false;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'google_calendar_owner_uidx_18dfabaf';
+                  readonly prefix: 'google_calendar_owner_uidx';
+                  readonly columns: readonly ['organizationId', 'practitionerMembershipId'];
+                  readonly unique: true;
+                },
+                {
+                  readonly name: 'google_calendar_connection_due_idx_9acb3fa6';
+                  readonly prefix: 'google_calendar_connection_due_idx';
+                  readonly columns: readonly ['nextSyncAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
+            };
             readonly Patient: {
               columns: {
                 readonly id: {
@@ -5892,6 +6074,10 @@ type ContractBase = Omit<
       readonly model: 'OrganizationFeatureTrial';
     };
     readonly AuditLog: { readonly namespace: 'core' & NamespaceId; readonly model: 'AuditLog' };
+    readonly GoogleCalendarConnection: {
+      readonly namespace: 'dentistry' & NamespaceId;
+      readonly model: 'GoogleCalendarConnection';
+    };
     readonly Patient: { readonly namespace: 'dentistry' & NamespaceId; readonly model: 'Patient' };
     readonly PatientHealthProfile: {
       readonly namespace: 'dentistry' & NamespaceId;
@@ -8382,6 +8568,97 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly GoogleCalendarConnection: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly organizationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly practitionerMembershipId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly googleAccountSubject: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly googleAccountEmail: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly refreshTokenCiphertext: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly calendarReference: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly removeUpcomingEvents: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly nextSyncAt: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/timestamptz@1' };
+              };
+              readonly lastSyncedAt: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/timestamptz@1' };
+              };
+              readonly lastErrorCode: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly leaseId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly leaseExpiresAt: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/timestamptz@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/timestamptz@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/timestamptz@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'GoogleCalendarConnection';
+              readonly namespaceId: 'dentistry';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly organizationId: { readonly column: 'organizationId' };
+                readonly practitionerMembershipId: { readonly column: 'practitionerMembershipId' };
+                readonly googleAccountSubject: { readonly column: 'googleAccountSubject' };
+                readonly googleAccountEmail: { readonly column: 'googleAccountEmail' };
+                readonly refreshTokenCiphertext: { readonly column: 'refreshTokenCiphertext' };
+                readonly calendarReference: { readonly column: 'calendarReference' };
+                readonly status: { readonly column: 'status' };
+                readonly removeUpcomingEvents: { readonly column: 'removeUpcomingEvents' };
+                readonly nextSyncAt: { readonly column: 'nextSyncAt' };
+                readonly lastSyncedAt: { readonly column: 'lastSyncedAt' };
+                readonly lastErrorCode: { readonly column: 'lastErrorCode' };
+                readonly leaseId: { readonly column: 'leaseId' };
+                readonly leaseExpiresAt: { readonly column: 'leaseExpiresAt' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
           readonly Patient: {
             readonly fields: {
               readonly id: {
@@ -9625,6 +9902,23 @@ type ContractBase = Omit<
           readonly ref: {
             readonly namespace: 'dentistry';
             readonly table: 'DentalServiceSupply';
+            readonly column: 'updatedAt';
+          };
+          readonly onCreate: { readonly kind: 'generator'; readonly id: 'timestampNow' };
+          readonly onUpdate: { readonly kind: 'generator'; readonly id: 'timestampNow' };
+        },
+        {
+          readonly ref: {
+            readonly namespace: 'dentistry';
+            readonly table: 'GoogleCalendarConnection';
+            readonly column: 'id';
+          };
+          readonly onCreate: { readonly kind: 'generator'; readonly id: 'uuidv7' };
+        },
+        {
+          readonly ref: {
+            readonly namespace: 'dentistry';
+            readonly table: 'GoogleCalendarConnection';
             readonly column: 'updatedAt';
           };
           readonly onCreate: { readonly kind: 'generator'; readonly id: 'timestampNow' };

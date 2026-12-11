@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createPrivateKey, createPublicKey } from 'node:crypto';
 import { parseStorageConfig } from './storage-env.js';
 import { parseCoreInternalConfig } from './core-internal-env.js';
+import { parseGoogleCalendarConfig } from './google-calendar-env.js';
 
 /** Modos de `sslmode` que obligan a usar TLS. */
 const TLS_SSL_MODES = ['require', 'verify-ca', 'verify-full'];
@@ -152,6 +153,7 @@ function validateEnvironment(service: 'core' | 'dentistry') {
     )],
     storage: parseStorageConfig(process.env),
     coreInternal: parseCoreInternalConfig(process.env),
+    googleCalendar: parseGoogleCalendarConfig(process.env),
   };
 }
 export const env = validateEnvironment('dentistry');

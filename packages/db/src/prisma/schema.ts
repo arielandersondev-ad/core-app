@@ -767,6 +767,28 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
     },
   });
 
+  const GoogleCalendarConnection = model("GoogleCalendarConnection", {
+    namespace: DENTISTRY_NAMESPACE,
+    fields: {
+      id: field.id.uuidv7Native(),
+      organizationId: field.uuidNative(),
+      practitionerMembershipId: field.uuidNative(),
+      googleAccountSubject: field.text(),
+      googleAccountEmail: field.text(),
+      refreshTokenCiphertext: field.text(),
+      calendarReference: field.text().optional(),
+      status: field.text().default("ACTIVE"),
+      removeUpcomingEvents: field.boolean().default(false),
+      nextSyncAt: field.temporal.timestamptz(),
+      lastSyncedAt: field.temporal.timestamptz().optional(),
+      lastErrorCode: field.text().optional(),
+      leaseId: field.uuidNative().optional(),
+      leaseExpiresAt: field.temporal.timestamptz(),
+      createdAt: field.temporal.createdAt(),
+      updatedAt: field.temporal.updatedAt(),
+    },
+  });
+
   const ClinicalEncounter = model("ClinicalEncounter", {
     namespace: DENTISTRY_NAMESPACE,
     fields: {
@@ -999,6 +1021,22 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
 
   return {
     models: {
+      GoogleCalendarConnection: GoogleCalendarConnection.sql(({ cols, constraints }) => ({
+        table: "GoogleCalendarConnection",
+        indexes: [
+          constraints.index([cols.organizationId, cols.practitionerMembershipId], {
+            name: "google_calendar_owner_uidx",
+            unique: true,
+          }),
+          constraints.index([cols.nextSyncAt], { name: "google_calendar_connection_due_idx" }),
+        ],
+        checks: [
+          check({
+            name: "google_calendar_connection_status",
+            expression: "\"status\" IN ('ACTIVE', 'RECONNECT_REQUIRED', 'DISCONNECTING')",
+          }),
+        ],
+      })),
       Patient: Patient.attributes(({ fields, constraints }) => ({
         uniques: [constraints.unique([fields.organizationId, fields.id])],
       }))

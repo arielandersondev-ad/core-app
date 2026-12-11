@@ -4,9 +4,10 @@ import { PageContainer, PageHeader } from "@/shared/components/layout";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 import { activeBranchLabel, organizationDisplayName } from "@/shared/session/display-names";
 import { ChangePasswordForm } from "@/features/my-profile/components/change-password-form";
+import { GoogleCalendarCard } from "@/features/my-profile/components/google-calendar-card";
 
 /** "Mi perfil" (HAG-123): datos de la cuenta de solo lectura y cambio de contraseña. */
-export function MyProfilePage() {
+export function MyProfilePage({ calendarResult }: { calendarResult?: string }) {
   const session = useAuthenticatedSession();
   const name = [session.user.firstName, session.user.lastName].map((part) => part?.trim()).filter(Boolean).join(" ");
   const details = [
@@ -35,6 +36,11 @@ export function MyProfilePage() {
           <p className="mb-4 text-xs text-muted">Al cambiarla se cierran tus otras sesiones abiertas.</p>
           <ChangePasswordForm />
         </section>
+        <GoogleCalendarCard
+          result={calendarResult}
+          membershipId={session.context.membershipId}
+          organizationId={session.context.organizationId}
+        />
       </div>
     </PageContainer>
   );
