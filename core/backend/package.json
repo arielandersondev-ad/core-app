@@ -16,6 +16,7 @@
     "lint": "eslint \"src/**/*.ts\" --fix",
     "lint:check": "eslint \"src/**/*.ts\"",
     "test": "npm run build && node --test test/**/*.test.mjs",
+    "seed:production": "node scripts/seed-production-pilot.mjs",
     "studio": "prisma studio --config ./prisma.studio.config.ts"
   },
   "dependencies": {

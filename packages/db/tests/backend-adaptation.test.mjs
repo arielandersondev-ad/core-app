@@ -96,6 +96,65 @@ const { writeAuditLog } = await import(
 const { PrismaVerticalAccessPolicy } = await import(
   '../../../core/backend/dist/modules/auth/infrastructure/security/prisma-vertical-access-policy.js'
 );
+const { applyPilot, previewPilot, readUnoDent, UNODENT_ORGANIZATION_ID } = await import(
+  '../../../core/backend/scripts/production-pilot.mjs'
+);
+
+test('el piloto importa UnoDent con sus IDs y el snapshot original, y admite repetición', { timeout: 30_000 }, async (t) => {
+  const fixture = await Promise.all([isolatedPostgres(contract, types), isolatedPostgres(contract, types)]);
+  t.after(() => Promise.all(fixture.map((database) => database.close())));
+  const [source, dest] = fixture.map(({ client }) => postgres({
+    contractJson: contract, binding: { kind: 'pgClient', client }, verifyMarker: false,
+  }));
+  const { core, dentistry } = source.orm;
+  const scope = { organizationId: UNODENT_ORGANIZATION_ID };
+  const oldDate = new Date('2025-03-01T15:12:00.000Z');
+  await core.Organization.create({ id: scope.organizationId, name: 'UnoDent', country: 'BO', timezone: 'America/La_Paz' });
+  const owner = await core.User.create({ email: 'owner@unodent.example', firstName: 'Uno', lastName: 'Dent' });
+  const member = await core.OrganizationMembership.create({ ...scope, userId: owner.id, status: 'ACTIVE' });
+  const branch = await core.Branch.create({ ...scope, name: 'Central', country: 'BO', timezone: 'America/La_Paz' });
+  await core.OrganizationMembershipBranch.create({ membershipId: member.id, branchId: branch.id });
+  const role = await core.Role.create({ ...scope, code: 'OWNER', name: 'Propietario' });
+  const permission = await core.Permission.create({ code: 'dentistry:appointments:read', name: 'Leer citas' });
+  await core.RolePermission.create({ roleId: role.id, permissionId: permission.id });
+  await core.OrganizationMembershipRole.create({ membershipId: member.id, roleId: role.id });
+  const planRepo = new PrismaPlanRepository(source);
+  const entitlements = { features: { appointments: true }, limits: { patients: 300, members: 2, branches: 1 } };
+  const plan = await planRepo.create({
+    code: 'CANINO', name: 'Canino', vertical: 'DENTISTRY', type: 'PUBLIC', durationDays: 90,
+    isActive: true, entitlements,
+  });
+  const assignment = await planRepo.assign({ ...scope, planId: plan.id, vertical: 'DENTISTRY', status: 'ACTIVE', startsAt: oldDate });
+  await planRepo.update(plan.id, { entitlements: { ...entitlements, limits: { ...entitlements.limits, branches: 2 } } });
+  const patient = await dentistry.Patient.create({
+    ...scope, firstName: 'Paciente', lastName: 'Piloto', birthDate: new Date('1995-08-23T00:00:00Z'),
+    createdAt: oldDate, updatedAt: oldDate, createdByMembershipId: member.id,
+  });
+  await dentistry.PatientBranchAssignment.create({ ...scope, patientId: patient.id, branchId: branch.id, createdByMembershipId: member.id });
+  const outsideActor = await core.User.create({ email: 'other@outside.example', firstName: 'Otro', lastName: 'Usuario' });
+  const audit = await core.AuditLog.create({
+    ...scope, userId: outsideActor.id, action: 'ASSIGNMENT_REVIEWED', resource: 'Organization', metadata: { reason: 'fixture' },
+  });
+  const existingPermission = await dest.orm.core.Permission.create({ code: permission.code, name: permission.name });
+  const data = await readUnoDent(source.orm);
+  const settings = {
+    adminEmail: 'platform@example.test', adminPassword: 'Pilot-Safe-2026', clinicPassword: 'Clinica-Activa-2026',
+  };
+  assert.equal((await previewPilot(dest, data, settings.adminEmail)).action, 'import');
+  assert.equal(await dest.orm.core.Organization.first({ id: scope.organizationId }), null);
+  assert.equal((await applyPilot(dest, data, settings)).status, 'imported');
+  assert.deepEqual(await dest.orm.dentistry.Patient.first({ id: patient.id }), patient);
+  assert.deepEqual((await dest.orm.core.OrganizationPlanAssignment.first(scope)).entitlementsSnapshot, assignment.entitlementsSnapshot);
+  assert.equal((await dest.orm.core.RolePermission.first({ roleId: role.id })).permissionId, existingPermission.id);
+  assert.equal(await dest.orm.core.User.first({ id: outsideActor.id }), null);
+  const importedAudit = await dest.orm.core.AuditLog.first({ id: audit.id });
+  assert.equal(importedAudit.userId, null);
+  assert.equal(importedAudit.metadata.sourceAuditReferences.userId, outsideActor.id);
+  const credential = await dest.orm.core.UserCredential.first({ userId: owner.id });
+  assert.ok(credential.passwordHash.startsWith('$2'));
+  assert.equal((await applyPilot(dest, data, { adminEmail: settings.adminEmail })).status, 'already_imported');
+  assert.deepEqual(await dest.orm.core.UserCredential.first({ userId: owner.id }), credential);
+});
 
 test(
   'backends contra el schema objetivo en PostgreSQL aislado',
