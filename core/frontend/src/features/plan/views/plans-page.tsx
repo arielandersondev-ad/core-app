@@ -5,7 +5,7 @@ import { Badge, Button, MobileCardItem, ResponsiveModal } from '@/shared/compone
 
 import { PlanFormDialog } from '../components/plan-form-dialog';
 import { AssignPlanDialog } from '../components/assign-plan-dialog';
-import { useDeletePlan, usePlanAssignments, usePlans, useUpdateAssignmentStatus } from '../hooks/use-plans';
+import { useApplyGoogleCalendar, useDeletePlan, usePlanAssignments, usePlans, useUpdateAssignmentStatus } from '../hooks/use-plans';
 import type { AssignmentStatus, Plan, OrganizationPlanAssignment } from '../types/plan';
 import { apiErrorMessage } from '@/infrastructure/http/api-error';
 
@@ -17,17 +17,23 @@ function errorMessage(error: unknown, fallback: string) {
   return apiErrorMessage(error, fallback);
 }
 
+function calendarIncluded(assignment: OrganizationPlanAssignment) {
+  return assignment.entitlementsSnapshot?.features?.googleCalendar === true;
+}
+
 export default function PlansPage() {
   const plansQuery = usePlans();
   const assignmentsQuery = usePlanAssignments();
   const remove = useDeletePlan();
   const statusMutation = useUpdateAssignmentStatus();
+  const calendarMutation = useApplyGoogleCalendar();
   const [editing, setEditing] = useState<Plan | null | undefined>(undefined);
   const [assigning, setAssigning] = useState<OrganizationPlanAssignment | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<Plan | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const plans = plansQuery.data ?? [];
   const assignments = assignmentsQuery.data ?? [];
+  const plansById = new Map(plans.map((plan) => [plan.id, plan]));
 
   async function confirmDelete() {
     if (!deleting) return;
@@ -44,6 +50,35 @@ export default function PlansPage() {
     if (status === 'CANCELED' && !window.confirm(`¿Cancelar el plan de ${assignment.organizationName}? Esta acción revoca su acceso.`)) return;
     try { setActionError(null); await statusMutation.mutateAsync({ organizationId: assignment.organizationId, vertical: assignment.vertical, payload: { status, reason } }); }
     catch (error) { setActionError(errorMessage(error, 'No se pudo cambiar el estado de la asignación.')); }
+  }
+
+  function calendarAction(assignment: OrganizationPlanAssignment) {
+    const plan = plansById.get(assignment.planId);
+    if (!plan || (assignment.status !== 'ACTIVE' && assignment.status !== 'TRIALING')) return null;
+    const checkedAt = assignmentsQuery.dataUpdatedAt;
+    if (Date.parse(assignment.startsAt) > checkedAt || Date.parse(assignment.endsAt) <= checkedAt) return null;
+    const enabled = plan.entitlements?.features?.googleCalendar === true;
+    if (calendarIncluded(assignment) === enabled) return null;
+    return (
+      <Button size="sm" variant="outline" disabled={calendarMutation.isPending}
+        onClick={() => void applyCalendar(assignment, enabled)}>
+        {enabled ? 'Activar Google Calendar' : 'Quitar Google Calendar'}
+      </Button>
+    );
+  }
+
+  async function applyCalendar(assignment: OrganizationPlanAssignment, enabled: boolean) {
+    const action = enabled ? 'activar' : 'quitar';
+    if (!window.confirm(`¿Quieres ${action} Google Calendar para ${assignment.organizationName}? La vigencia del plan se mantiene.`)) return;
+    setActionError(null);
+    try {
+      await calendarMutation.mutateAsync({
+        organizationId: assignment.organizationId,
+        payload: { planId: assignment.planId, enabled },
+      });
+    } catch (error) {
+      setActionError(errorMessage(error, 'No se pudo aplicar Google Calendar a la asignación.'));
+    }
   }
 
   return (
@@ -95,9 +130,11 @@ export default function PlansPage() {
                     label: 'Vigencia hasta',
                     value: dateFormat.format(new Date(assignment.endsAt)),
                   },
+                  { label: 'Google Calendar', value: calendarIncluded(assignment) ? 'Incluido' : 'No incluido' },
                 ]}
                 actions={
                   <div className="flex flex-wrap items-center justify-end gap-2 w-full">
+                    {calendarAction(assignment)}
                     <Button size="sm" variant="ghost" onClick={() => setAssigning(assignment)}>
                       Reemplazar
                     </Button>
@@ -140,6 +177,7 @@ export default function PlansPage() {
                     <td className="px-4 py-4">
                       <span className="font-medium">{assignment.planName}</span>
                       <span className="block font-mono text-[10px] text-muted">{assignment.planCode}</span>
+                      {calendarIncluded(assignment) && <span className="block text-xs text-muted">Incluye Google Calendar</span>}
                     </td>
                     <td className="px-4 py-4">
                       <Badge variant={assignment.status === 'ACTIVE' ? 'success' : assignment.status === 'SUSPENDED' ? 'warning' : assignment.status === 'CANCELED' ? 'danger' : 'primary'}>
@@ -150,7 +188,8 @@ export default function PlansPage() {
                       {dateFormat.format(new Date(assignment.startsAt))} – {dateFormat.format(new Date(assignment.endsAt))}
                     </td>
                     <td className="px-4 py-4">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex flex-wrap justify-end gap-2">
+                        {calendarAction(assignment)}
                         <Button size="sm" variant="ghost" onClick={() => setAssigning(assignment)}>Reemplazar</Button>
                         {assignment.status === 'SUSPENDED' ? (
                           <Button size="sm" variant="outline" onClick={() => void changeStatus(assignment, 'ACTIVE')}>Activar</Button>

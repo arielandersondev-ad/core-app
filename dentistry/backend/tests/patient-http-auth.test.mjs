@@ -188,6 +188,8 @@ test(
       ],
     })(PatientHttpTestModule);
     app = await NestFactory.create(PatientHttpTestModule, { logger: false });
+    const { DentistrySessionReader } = await import('../dist/modules/auth/infrastructure/dentistry-session.reader.js');
+    app.get(DentistrySessionReader).isActive = async () => true;
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, transform: true }),
     );
@@ -196,7 +198,7 @@ test(
 
     async function token(overrides = {}, options = {}) {
       const now = Math.floor(Date.now() / 1000);
-      return new SignJWT({ ...principal, ...overrides })
+      return new SignJWT({ sid: randomUUID(), ...principal, ...overrides })
         .setProtectedHeader({
           alg: 'RS256',
           typ: 'at+jwt',

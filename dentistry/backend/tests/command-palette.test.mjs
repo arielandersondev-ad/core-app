@@ -245,6 +245,7 @@ test('el arranque en producción valida CORE_INTERNAL_URL', () => {
   const load = (extra) => {
     const env = {
       PATH: process.env.PATH,
+      DOTENV_CONFIG_PATH: '/dev/null',
       NODE_ENV: 'production',
       DATABASE_URL: 'postgresql://user:pass@127.0.0.1:1/app?sslmode=require',
       FRONTEND_URL: 'http://127.0.0.1:3000',
@@ -403,12 +404,14 @@ test('POST /commands/interpret por HTTP', { timeout: 60_000 }, async (t) => {
     ],
   })(CommandHttpTestModule);
   app = await NestFactory.create(CommandHttpTestModule, { logger: false });
+  const { DentistrySessionReader } = await import('../dist/modules/auth/infrastructure/dentistry-session.reader.js');
+  app.get(DentistrySessionReader).isActive = async () => true;
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   await app.listen(0, '127.0.0.1');
   const baseUrl = await app.getUrl();
   const token = (overrides = {}) => {
     const now = Math.floor(Date.now() / 1000);
-    return new SignJWT({ ...principal, ...overrides })
+    return new SignJWT({ sid: randomUUID(), ...principal, ...overrides })
       .setProtectedHeader({ alg: 'RS256', typ: 'at+jwt', kid: 'command-palette-test' })
       .setIssuer(process.env.JWT_ISSUER)
       .setAudience('dentistry-api')

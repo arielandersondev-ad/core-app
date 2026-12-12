@@ -38,3 +38,11 @@ export type ChangeAssignmentStatus = {
   status: Extract<AssignmentStatus, 'ACTIVE' | 'SUSPENDED' | 'CANCELED'>;
   reason?: string;
 };
+
+export type ApplyGoogleCalendarToAssignment = {
+  organizationId: string;
+  planId: string;
+  enabled: boolean;
+  actorUserId: string;
+  actorMembershipId: string;
+};

@@ -10,7 +10,7 @@ export type Plan = Readonly<{
   type: PlanType;
   vertical: PlanVertical;
   durationDays: number;
-  entitlements: Record<string, unknown>;
+  entitlements: PlanEntitlements;
   priceMinor: number | null;
   currency: string | null;
   isActive: boolean;
@@ -28,6 +28,7 @@ export type OrganizationPlanAssignment = Readonly<{
   planCode: string;
   planName: string;
   vertical: PlanVertical;
+  entitlementsSnapshot: PlanEntitlements;
   status: AssignmentStatus;
   startsAt: string;
   endsAt: string;
@@ -75,3 +76,4 @@ export type UpdatePlanPayload = Partial<Omit<CreatePlanPayload, 'code' | 'vertic
 
 export type AssignPlanPayload = {planId: string; status: 'ACTIVE' | 'TRIALING'; startsAt: string};
 export type UpdateAssignmentStatusPayload = {status: 'ACTIVE' | 'SUSPENDED' | 'CANCELED'; reason?: string};
+export type ApplyGoogleCalendarPayload = { planId: string; enabled: boolean };

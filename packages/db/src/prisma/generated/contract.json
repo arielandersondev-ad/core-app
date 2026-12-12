@@ -48,6 +48,10 @@
       "model": "DentalServiceSupply",
       "namespace": "dentistry"
     },
+    "GoogleCalendarConnection": {
+      "model": "GoogleCalendarConnection",
+      "namespace": "dentistry"
+    },
     "Organization": {
       "model": "Organization",
       "namespace": "core"
@@ -4333,6 +4337,177 @@
               },
               "namespaceId": "dentistry",
               "table": "DentalServiceSupply"
+            }
+          },
+          "GoogleCalendarConnection": {
+            "fields": {
+              "calendarReference": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz@1",
+                  "kind": "scalar"
+                }
+              },
+              "googleAccountEmail": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "googleAccountSubject": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "lastErrorCode": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lastSyncedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz@1",
+                  "kind": "scalar"
+                }
+              },
+              "leaseExpiresAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz@1",
+                  "kind": "scalar"
+                }
+              },
+              "leaseId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "nextSyncAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz@1",
+                  "kind": "scalar"
+                }
+              },
+              "organizationId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "practitionerMembershipId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "refreshTokenCiphertext": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "removeUpcomingEvents": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "calendarReference": {
+                  "column": "calendarReference"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "googleAccountEmail": {
+                  "column": "googleAccountEmail"
+                },
+                "googleAccountSubject": {
+                  "column": "googleAccountSubject"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "lastErrorCode": {
+                  "column": "lastErrorCode"
+                },
+                "lastSyncedAt": {
+                  "column": "lastSyncedAt"
+                },
+                "leaseExpiresAt": {
+                  "column": "leaseExpiresAt"
+                },
+                "leaseId": {
+                  "column": "leaseId"
+                },
+                "nextSyncAt": {
+                  "column": "nextSyncAt"
+                },
+                "organizationId": {
+                  "column": "organizationId"
+                },
+                "practitionerMembershipId": {
+                  "column": "practitionerMembershipId"
+                },
+                "refreshTokenCiphertext": {
+                  "column": "refreshTokenCiphertext"
+                },
+                "removeUpcomingEvents": {
+                  "column": "removeUpcomingEvents"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "dentistry",
+              "table": "GoogleCalendarConnection"
             }
           },
           "Patient": {
@@ -9637,6 +9812,135 @@
               },
               "uniques": []
             },
+            "GoogleCalendarConnection": {
+              "checks": [
+                {
+                  "expression": "\"status\" IN ('ACTIVE', 'RECONNECT_REQUIRED', 'DISCONNECTING')",
+                  "name": "google_calendar_connection_status_2dd61d41",
+                  "prefix": "google_calendar_connection_status"
+                }
+              ],
+              "columns": {
+                "calendarReference": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "googleAccountEmail": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "googleAccountSubject": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "lastErrorCode": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "lastSyncedAt": {
+                  "codecId": "pg/timestamptz@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "leaseExpiresAt": {
+                  "codecId": "pg/timestamptz@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "leaseId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": true
+                },
+                "nextSyncAt": {
+                  "codecId": "pg/timestamptz@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "organizationId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "practitionerMembershipId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "refreshTokenCiphertext": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "removeUpcomingEvents": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "ACTIVE"
+                  },
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "nextSyncAt"
+                  ],
+                  "name": "google_calendar_connection_due_idx_9acb3fa6",
+                  "prefix": "google_calendar_connection_due_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "organizationId",
+                    "practitionerMembershipId"
+                  ],
+                  "name": "google_calendar_owner_uidx_18dfabaf",
+                  "prefix": "google_calendar_owner_uidx",
+                  "unique": true
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "Patient": {
               "checks": [
                 {
@@ -11193,10 +11497,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "f31890d6c39515af4baf14fbf3ded29f19e7aa218e7fb98e0893678994174c6a"
+    "storageHash": "2071c7b7e112e5303eaaf33dc1d6214360568e1d7128652470eb99d749ea9fd8"
   },
   "execution": {
-    "executionHash": "b99603d68aa300b2f3c0f4ceea586d891c28b32bf4b170faafd1054108a65c31",
+    "executionHash": "d3e8b1d59bdd911a2fdc12556dc6a0448fa991611543969fbffd6f72088d1687",
     "mutations": {
       "defaults": [
         {
@@ -11468,6 +11772,32 @@
             "column": "updatedAt",
             "namespace": "dentistry",
             "table": "DentalServiceSupply"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv7",
+            "kind": "generator"
+          },
+          "ref": {
+            "column": "id",
+            "namespace": "dentistry",
+            "table": "GoogleCalendarConnection"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "column": "updatedAt",
+            "namespace": "dentistry",
+            "table": "GoogleCalendarConnection"
           }
         },
         {

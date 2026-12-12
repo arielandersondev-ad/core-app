@@ -176,7 +176,7 @@ function createInMemoryDatabase() {
 }
 
 async function createDentistryJwt(principal, lifetime = 1800) {
-  return new SignJWT(principal)
+  return new SignJWT({ ...principal, sid: randomUUID() })
     .setProtectedHeader({ alg: 'RS256', typ: 'at+jwt', kid: 'test-key' })
     .setSubject(principal.membershipId)
     .setJti(randomUUID())

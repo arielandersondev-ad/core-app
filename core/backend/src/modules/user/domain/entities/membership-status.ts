@@ -1,3 +1,5 @@
+import type { AuthenticatedPrincipal } from '../../../auth/application/contracts/authenticated-principal.js';
+
 /** Estados de OrganizationMembership (diccionario 3.6). */
 export const MEMBERSHIP_STATUSES = {
   invited: 'INVITED',
@@ -22,6 +24,7 @@ export type MembershipStatusActor = {
 };
 
 export type ChangeMembershipStatusInput = {
+  team?: AuthenticatedPrincipal;
   action: MembershipStatusAction;
   organizationId: string;
   targetUserId: string;

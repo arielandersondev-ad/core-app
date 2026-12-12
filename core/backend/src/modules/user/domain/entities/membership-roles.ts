@@ -1,3 +1,5 @@
+import type { AuthenticatedPrincipal } from '../../../auth/application/contracts/authenticated-principal.js';
+
 /**
  * Quién cambia los roles de una membresía:
  * - `platform`: un usuario de Core (organización administradora con `users:update`).
@@ -49,6 +51,7 @@ export type MembershipRoles = {
 };
 
 export type ReplaceMembershipRolesInput = {
+  team?: AuthenticatedPrincipal;
   organizationId: string;
   userId: string;
   roleIds: string[];

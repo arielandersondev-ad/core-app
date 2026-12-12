@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { planQueryKeys } from '../api/endpoints';
 import { planService } from '../services/plan.service';
-import type { AssignPlanPayload, CreatePlanPayload, UpdateAssignmentStatusPayload, UpdatePlanPayload } from '../types/plan';
+import type { ApplyGoogleCalendarPayload, AssignPlanPayload, CreatePlanPayload, UpdateAssignmentStatusPayload, UpdatePlanPayload } from '../types/plan';
 
 export function usePlans() {
   return useQuery({ queryKey: planQueryKeys.list(), queryFn: planService.list });
@@ -50,4 +50,13 @@ export function useAssignPlan() {
 export function useUpdateAssignmentStatus() {
   const invalidate = useInvalidatePlans();
   return useMutation({ mutationFn: ({ organizationId, vertical, payload }: {organizationId: string; vertical: string; payload: UpdateAssignmentStatusPayload}) => planService.updateAssignmentStatus(organizationId, vertical, payload), onSuccess: invalidate });
+}
+
+export function useApplyGoogleCalendar() {
+  const invalidate = useInvalidatePlans();
+  return useMutation({
+    mutationFn: ({ organizationId, payload }: { organizationId: string; payload: ApplyGoogleCalendarPayload }) =>
+      planService.applyGoogleCalendar(organizationId, payload),
+    onSuccess: invalidate,
+  });
 }

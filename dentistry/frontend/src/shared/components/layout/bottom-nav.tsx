@@ -25,8 +25,40 @@ const STUCK_MS = 4000;
 export function BottomNav() {
   const pathname = usePathname();
   const { plan, permissions } = useAuthenticatedSession();
-  const visibleItems = navItemsForPlan(plan, permissions).filter((item) => item.showInBottomNav !== false);
+  const visibleItems = navItemsForPlan(plan, permissions);
   const activeIndex = visibleItems.findIndex(({ href }) => isNavItemActive(pathname, href));
+
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const activeRef = useRef<HTMLAnchorElement>(null);
+
+  // El usuario puede explorar libremente. Solo revelamos el destino al navegar o rotar.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const showActive = () => {
+      const current = activeRef.current;
+      if (!current || !scroller.clientWidth) return;
+      const start = current.offsetLeft;
+      const end = start + current.offsetWidth;
+      if (start < scroller.scrollLeft || end > scroller.scrollLeft + scroller.clientWidth) {
+        scroller.scrollTo({ left: (start + end - scroller.clientWidth) / 2 });
+      }
+    };
+    const updateEdges = () => {
+      scroller.dataset.left = String(scroller.scrollLeft > 1);
+      scroller.dataset.right = String(scroller.scrollWidth - scroller.clientWidth - scroller.scrollLeft > 1);
+    };
+    const observer = new ResizeObserver(() => {
+      showActive();
+      updateEdges();
+    });
+    observer.observe(scroller);
+    scroller.addEventListener("scroll", updateEdges, { passive: true });
+    return () => {
+      observer.disconnect();
+      scroller.removeEventListener("scroll", updateEdges);
+    };
+  }, [activeIndex, visibleItems.length]);
 
   // Posición donde está (o estará) la burbuja; va por detrás de activeIndex durante la transición.
   const [shownIndex, setShownIndex] = useState(activeIndex);
@@ -47,7 +79,7 @@ export function BottomNav() {
     if (activeIndex === shownIndex) return;
     // Sin toque previo (atrás/adelante o un enlace fuera de la barra) primero se hunde.
     const wasSinking = sinkStartedAt.current !== null;
-    const remaining = wasSinking
+    const remaining = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : wasSinking
       ? Math.max(0, SINK_MS - (performance.now() - (sinkStartedAt.current ?? 0)))
       : SINK_MS;
     const sinkTimer = wasSinking ? undefined : setTimeout(() => setBubbleUp(false), 0);
@@ -96,50 +128,55 @@ export function BottomNav() {
       style={{ "--notch-x": `${notchX}%` } as CSSProperties}
       className={`${styles.nav} fixed inset-x-0 bottom-0 z-40 md:hidden`}
     >
-      <div
-        aria-hidden="true"
-        className={`${styles.surface} absolute inset-0 border-t border-border-strong/45 bg-linear-to-b from-surface-elevated/86 to-surface-elevated/96 backdrop-blur-xl backdrop-saturate-150`}
-      />
+      <div ref={scrollerRef} className={`${styles.scroller} overflow-x-auto overscroll-x-contain motion-safe:scroll-smooth`}>
+        <div className="relative" style={{ minWidth: `${visibleItems.length * 5.5}rem` }}>
+          <div
+            aria-hidden="true"
+            className={`${styles.surface} absolute inset-0 border-t border-border-strong/45 bg-linear-to-b from-surface-elevated/86 to-surface-elevated/96 backdrop-blur-xl backdrop-saturate-150`}
+          />
 
-      {shownItem && (
-        <span
-          aria-hidden="true"
-          className={`${styles.bubble} pointer-events-none grid place-items-center rounded-full bg-linear-to-br from-primary to-[color-mix(in_oklab,var(--primary)_72%,var(--primary-accent))] text-primary-foreground shadow-[0_8px_18px_-6px_color-mix(in_oklab,var(--primary)_60%,transparent)] [&_svg]:size-6`}
-        >
-          {shownItem.icon}
-        </span>
-      )}
+          {shownItem && (
+            <span
+              aria-hidden="true"
+              className={`${styles.bubble} pointer-events-none grid place-items-center rounded-full bg-linear-to-br from-primary to-[color-mix(in_oklab,var(--primary)_72%,var(--primary-accent))] text-primary-foreground shadow-[0_8px_18px_-6px_color-mix(in_oklab,var(--primary)_60%,transparent)] [&_svg]:size-6`}
+            >
+              {shownItem.icon}
+            </span>
+          )}
 
-      <ul className="relative box-content flex h-16 pb-[env(safe-area-inset-bottom)]">
-        {visibleItems.map(({ section, label, href, icon }, index) => {
-          const inBubble = index === shownIndex && bubbleUp;
-          const pending = index === pendingIndex;
-          return (
-            <li key={section} className="flex flex-1">
-              <Link
-                href={href}
-                onClick={(event) => startSinking(index, event.timeStamp)}
-                aria-current={index === activeIndex ? "page" : undefined}
-                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 active:scale-95 motion-reduce:active:scale-100 ${
-                  pending ? "text-primary" : "text-muted hover:text-foreground"
-                }`}
-              >
-                {inBubble ? (
-                  // El icono activo se pinta en la burbuja; aquí solo queda el nombre para lectores de pantalla.
-                  <span className="sr-only">{label}</span>
-                ) : (
-                  <span className="flex min-w-0 max-w-full flex-col items-center gap-1">
-                    <span aria-hidden="true" className="[&_svg]:size-[22px]">{icon}</span>
-                    <span className={`max-w-full truncate px-1 text-[11px] leading-none ${pending ? "font-semibold" : "font-medium"}`}>
-                      {label}
-                    </span>
-                  </span>
-                )}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+          <ul className="relative box-content flex h-16 pb-[env(safe-area-inset-bottom)]">
+            {visibleItems.map(({ section, label, href, icon }, index) => {
+              const inBubble = index === shownIndex && bubbleUp;
+              const pending = index === pendingIndex;
+              return (
+                <li key={section} className="flex min-w-0 flex-1">
+                  <Link
+                    ref={index === activeIndex ? activeRef : undefined}
+                    href={href}
+                    onClick={(event) => startSinking(index, event.timeStamp)}
+                    aria-current={index === activeIndex ? "page" : undefined}
+                    className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 active:scale-95 motion-reduce:active:scale-100 ${
+                      pending ? "text-primary" : "text-muted hover:text-foreground"
+                    }`}
+                  >
+                    {inBubble ? (
+                      // El icono activo se pinta en la burbuja; aquí solo queda el nombre para lectores de pantalla.
+                      <span className="sr-only">{label}</span>
+                    ) : (
+                      <span className="flex min-w-0 max-w-full flex-col items-center gap-1">
+                        <span aria-hidden="true" className="[&_svg]:size-[22px]">{icon}</span>
+                        <span className={`max-w-full truncate px-1 text-[11px] leading-none ${pending ? "font-semibold" : "font-medium"}`}>
+                          {label}
+                        </span>
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
     </nav>
   );
 }

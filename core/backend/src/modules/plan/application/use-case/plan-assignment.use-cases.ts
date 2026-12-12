@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { AssignmentStatus } from '../../domain/entities/organization-plan-assignment.entity.js';
+import type { ApplyGoogleCalendarToAssignment, AssignmentStatus } from '../../domain/entities/organization-plan-assignment.entity.js';
 import { PlanRepository } from '../../domain/repositories/plan.repository.js';
 
 @Injectable()
@@ -37,4 +37,10 @@ export class ChangePlanAssignmentStatusUseCase {
   }) {
     return this.plans.changeAssignmentStatus(input);
   }
+}
+
+@Injectable()
+export class ApplyGoogleCalendarToAssignmentUseCase {
+  constructor(private readonly plans: PlanRepository) {}
+  execute(input: ApplyGoogleCalendarToAssignment) { return this.plans.applyGoogleCalendar(input); }
 }

@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsDateString, IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
+import { IsBoolean, IsDateString, IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
 import { UUID_PATTERN } from '../../../../common/validation/uuid-pattern.js';
 
 export class ListPlanAssignmentsQueryDto {
@@ -30,6 +30,14 @@ export class ChangePlanAssignmentStatusDto {
   @IsNotEmpty()
   @MaxLength(500)
   reason?: string;
+}
+
+export class ApplyGoogleCalendarToAssignmentDto {
+  @Matches(UUID_PATTERN)
+  planId!: string;
+
+  @IsBoolean()
+  enabled!: boolean;
 }
 
 export class VerticalParamDto {

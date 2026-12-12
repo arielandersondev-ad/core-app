@@ -19,5 +19,7 @@ export const PLAN_FEATURES: Readonly<Record<PlanVertical, readonly PlanFeatureOp
     { code: 'files', label: 'Archivos clínicos' },
     // HAG-155: extra de pago; los planes antiguos sin `features` no lo incluyen.
     { code: 'voiceCommands', label: 'Comandos de voz e IA' },
+    { code: 'teamManagement', label: 'Administración del equipo de la clínica' },
+    { code: 'googleCalendar', label: 'Sincronización con Google Calendar' },
   ],
 };

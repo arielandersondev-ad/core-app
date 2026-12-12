@@ -75,6 +75,9 @@ const { PrismaPatientRepository } = await import(
 const { PrismaPlanEntitlementsReader } = await import(
   '../../../dentistry/backend/dist/modules/auth/infrastructure/prisma-plan-entitlements.reader.js'
 );
+const { isModuleEnabled } = await import(
+  '../../../dentistry/backend/dist/modules/auth/application/contracts/plan-entitlements.js'
+);
 const { CreatePatientUseCase } = await import(
   '../../../dentistry/backend/dist/modules/patient/application/use-case/create-patient.use-case.js'
 );
@@ -93,6 +96,65 @@ const { writeAuditLog } = await import(
 const { PrismaVerticalAccessPolicy } = await import(
   '../../../core/backend/dist/modules/auth/infrastructure/security/prisma-vertical-access-policy.js'
 );
+const { applyPilot, previewPilot, readUnoDent, UNODENT_ORGANIZATION_ID } = await import(
+  '../../../core/backend/scripts/production-pilot.mjs'
+);
+
+test('el piloto importa UnoDent con sus IDs y el snapshot original, y admite repetición', { timeout: 30_000 }, async (t) => {
+  const fixture = await Promise.all([isolatedPostgres(contract, types), isolatedPostgres(contract, types)]);
+  t.after(() => Promise.all(fixture.map((database) => database.close())));
+  const [source, dest] = fixture.map(({ client }) => postgres({
+    contractJson: contract, binding: { kind: 'pgClient', client }, verifyMarker: false,
+  }));
+  const { core, dentistry } = source.orm;
+  const scope = { organizationId: UNODENT_ORGANIZATION_ID };
+  const oldDate = new Date('2025-03-01T15:12:00.000Z');
+  await core.Organization.create({ id: scope.organizationId, name: 'UnoDent', country: 'BO', timezone: 'America/La_Paz' });
+  const owner = await core.User.create({ email: 'owner@unodent.example', firstName: 'Uno', lastName: 'Dent' });
+  const member = await core.OrganizationMembership.create({ ...scope, userId: owner.id, status: 'ACTIVE' });
+  const branch = await core.Branch.create({ ...scope, name: 'Central', country: 'BO', timezone: 'America/La_Paz' });
+  await core.OrganizationMembershipBranch.create({ membershipId: member.id, branchId: branch.id });
+  const role = await core.Role.create({ ...scope, code: 'OWNER', name: 'Propietario' });
+  const permission = await core.Permission.create({ code: 'dentistry:appointments:read', name: 'Leer citas' });
+  await core.RolePermission.create({ roleId: role.id, permissionId: permission.id });
+  await core.OrganizationMembershipRole.create({ membershipId: member.id, roleId: role.id });
+  const planRepo = new PrismaPlanRepository(source);
+  const entitlements = { features: { appointments: true }, limits: { patients: 300, members: 2, branches: 1 } };
+  const plan = await planRepo.create({
+    code: 'CANINO', name: 'Canino', vertical: 'DENTISTRY', type: 'PUBLIC', durationDays: 90,
+    isActive: true, entitlements,
+  });
+  const assignment = await planRepo.assign({ ...scope, planId: plan.id, vertical: 'DENTISTRY', status: 'ACTIVE', startsAt: oldDate });
+  await planRepo.update(plan.id, { entitlements: { ...entitlements, limits: { ...entitlements.limits, branches: 2 } } });
+  const patient = await dentistry.Patient.create({
+    ...scope, firstName: 'Paciente', lastName: 'Piloto', birthDate: new Date('1995-08-23T00:00:00Z'),
+    createdAt: oldDate, updatedAt: oldDate, createdByMembershipId: member.id,
+  });
+  await dentistry.PatientBranchAssignment.create({ ...scope, patientId: patient.id, branchId: branch.id, createdByMembershipId: member.id });
+  const outsideActor = await core.User.create({ email: 'other@outside.example', firstName: 'Otro', lastName: 'Usuario' });
+  const audit = await core.AuditLog.create({
+    ...scope, userId: outsideActor.id, action: 'ASSIGNMENT_REVIEWED', resource: 'Organization', metadata: { reason: 'fixture' },
+  });
+  const existingPermission = await dest.orm.core.Permission.create({ code: permission.code, name: permission.name });
+  const data = await readUnoDent(source.orm);
+  const settings = {
+    adminEmail: 'platform@example.test', adminPassword: 'Pilot-Safe-2026', clinicPassword: 'Clinica-Activa-2026',
+  };
+  assert.equal((await previewPilot(dest, data, settings.adminEmail)).action, 'import');
+  assert.equal(await dest.orm.core.Organization.first({ id: scope.organizationId }), null);
+  assert.equal((await applyPilot(dest, data, settings)).status, 'imported');
+  assert.deepEqual(await dest.orm.dentistry.Patient.first({ id: patient.id }), patient);
+  assert.deepEqual((await dest.orm.core.OrganizationPlanAssignment.first(scope)).entitlementsSnapshot, assignment.entitlementsSnapshot);
+  assert.equal((await dest.orm.core.RolePermission.first({ roleId: role.id })).permissionId, existingPermission.id);
+  assert.equal(await dest.orm.core.User.first({ id: outsideActor.id }), null);
+  const importedAudit = await dest.orm.core.AuditLog.first({ id: audit.id });
+  assert.equal(importedAudit.userId, null);
+  assert.equal(importedAudit.metadata.sourceAuditReferences.userId, outsideActor.id);
+  const credential = await dest.orm.core.UserCredential.first({ userId: owner.id });
+  assert.ok(credential.passwordHash.startsWith('$2'));
+  assert.equal((await applyPilot(dest, data, { adminEmail: settings.adminEmail })).status, 'already_imported');
+  assert.deepEqual(await dest.orm.core.UserCredential.first({ userId: owner.id }), credential);
+});
 
 test(
   'backends contra el schema objetivo en PostgreSQL aislado',
@@ -176,6 +238,62 @@ test(
         },
       );
       const plans = new PrismaPlanRepository(db);
+      await t.test('Google Calendar se aplica a una sola asignación sin cambiar vigencia ni cupos', async () => {
+        const clinic = (name) => core.Organization.create({ name, country: 'BO', timezone: 'America/La_Paz' });
+        const first = await clinic('Piloto Calendar A');
+        const second = await clinic('Piloto Calendar B');
+        const entitlements = {
+          features: { appointments: true, clinicalHistory: true, voiceCommands: true },
+          limits: { patients: 200, branches: 2, members: 5 },
+        };
+        const plan = await plans.create({
+          code: 'CALENDAR_PILOT', name: 'Piloto', vertical: 'DENTISTRY', type: 'PUBLIC',
+          durationDays: 30, description: null, priceMinor: null, currency: null, isActive: true, entitlements,
+        });
+        const assign = (org) => plans.assign({
+          organizationId: org.id, vertical: 'DENTISTRY', planId: plan.id, status: 'ACTIVE',
+          startsAt: new Date(Date.now() - 60_000),
+        });
+        const assignment = await assign(first);
+        await assign(second);
+        const lastRenewedAt = new Date(Date.now() - 120_000);
+        await core.OrganizationPlanAssignment.where({ id: assignment.id }).update({
+          renewalCount: 2, renewalPreference: 'WANTS_RENEWAL', lastRenewedAt,
+        });
+        await plans.update(plan.id, {
+          entitlements: { ...entitlements, features: { ...entitlements.features, googleCalendar: true } },
+        });
+        const reader = new PrismaPlanEntitlementsReader(dentistryDb);
+        const enabledFor = async (org) => isModuleEnabled(await reader.read(org.id), 'googleCalendar');
+        assert.equal(await enabledFor(first), false);
+        const input = {
+          organizationId: first.id, planId: plan.id, enabled: true,
+          actorUserId: account.user.id, actorMembershipId: actor,
+        };
+        await assert.rejects(plans.applyGoogleCalendar({ ...input, enabled: false }), { status: 409 });
+        const enabled = await plans.applyGoogleCalendar(input);
+        assert.deepEqual(enabled.entitlementsSnapshot, {
+          schemaVersion: 1, ...entitlements, features: { ...entitlements.features, googleCalendar: true },
+        });
+        assert.deepEqual(enabled.startsAt, assignment.startsAt);
+        assert.deepEqual(enabled.endsAt, assignment.endsAt);
+        assert.equal(enabled.renewalCount, 2);
+        assert.equal(enabled.renewalPreference, 'WANTS_RENEWAL');
+        assert.deepEqual(enabled.lastRenewedAt, lastRenewedAt);
+        assert.equal(await enabledFor(first), true);
+        assert.equal(await enabledFor(second), false);
+        await plans.applyGoogleCalendar(input);
+        const notes = await core.AuditLog.where({
+          organizationId: first.id, action: 'ORGANIZATION_PLAN_GOOGLE_CALENDAR_APPLIED',
+        }).all();
+        assert.equal(notes.length, 1);
+        assert.equal(notes[0].actorMembershipId, actor);
+        assert.equal(notes[0].userId, account.user.id);
+        await plans.update(plan.id, { entitlements });
+        await plans.applyGoogleCalendar({ ...input, enabled: false });
+        assert.equal(await enabledFor(first), false);
+        assert.equal(isModuleEnabled(await reader.read(first.id), 'appointments'), true);
+      });
       await t.test(
         'crea plan, captura snapshot y conserva acceso tras retirar el catálogo',
         async () => {
@@ -623,3 +741,98 @@ test(
     }
   },
 );
+
+test('Equipo de Dentistry valida el plan, las membresías y los roles en la transacción de Core', { timeout: 60_000 }, async (t) => {
+  const { readClinicTeam } = await import('../../../core/backend/dist/modules/user/infrastructure/clinic-team.js');
+  const { PrismaMembershipRoleRepository } = await import('../../../core/backend/dist/modules/user/infrastructure/prisma-membership-role.repository.js');
+  const { PrismaMembershipStatusRepository } = await import('../../../core/backend/dist/modules/user/infrastructure/prisma-membership-status.repository.js');
+  const { DentistrySessionReader } = await import('../../../dentistry/backend/dist/modules/auth/infrastructure/dentistry-session.reader.js');
+  const database = await isolatedPostgres(contract, types);
+  t.after(() => database.close());
+  const db = postgres({ contractJson: contract, binding: { kind: 'pgClient', client: database.client }, verifyMarker: false });
+  const core = db.orm.core;
+  const clinic = (name) => core.Organization.create({ name, country: 'BO', timezone: 'America/La_Paz' });
+  const { id: organizationId } = await clinic('Centro');
+  const other = await clinic('Otra');
+  const member = async (name, org = organizationId) => {
+    const user = await core.User.create({ email: name + '@example.test', firstName: name, lastName: 'Test' });
+    return core.OrganizationMembership.create({ userId: user.id, organizationId: org, status: 'ACTIVE' });
+  };
+  const owner = await member('Ana');
+  const target = await member('Luis');
+  const foreign = await member('Leo', other.id);
+  const session = (userId) => core.AuthSession.create({
+    userId, refreshTokenHash: randomUUID(), expiresAt: new Date(Date.now() + 3_600_000),
+  });
+  const actor = { membershipId: owner.id, userId: owner.userId, organizationId, scope: 'organization' };
+  const team = {
+    organizationId, membershipId: owner.id, sub: owner.userId, sessionId: (await session(owner.userId)).id,
+    permissions: ['dentistry:team:read', 'dentistry:team:roles', 'dentistry:team:status'],
+  };
+  const role = (code, org = organizationId) => core.Role.create({ code, name: code, organizationId: org });
+  const admin = await role('ADMIN');
+  const dentist = await role('DENTIST');
+  const global = await role('GLOBAL', null);
+  const reception = await role('RECEPTION');
+  const elevated = await role('ELEVATED');
+  const outsider = await role('OTHER', other.id);
+  const link = (membershipId, roleId) => core.OrganizationMembershipRole.create({ membershipId, roleId });
+  await link(owner.id, admin.id);
+  await link(target.id, dentist.id);
+  await link(target.id, global.id);
+  const grant = async (roleId, code) => {
+    const permission = await core.Permission.create({ code, name: code });
+    return core.RolePermission.create({ roleId, permissionId: permission.id });
+  };
+  await grant(elevated.id, 'dentistry:payments:read');
+  for (const permission of team.permissions) await grant(admin.id, permission);
+  const roles = new PrismaMembershipRoleRepository(db);
+  const status = new PrismaMembershipStatusRepository(db);
+  const changeRoles = (userId, roleIds) => roles.replaceMembershipRoles({ actor, team, userId, organizationId, roleIds });
+  const changeStatus = (action, targetUserId = target.userId) => status.changeMembershipStatus({
+    actor, team, targetUserId, organizationId, action, now: new Date(), reason: null, client: {},
+  });
+  const forbidden = (error) => error.getStatus?.() === 403;
+  await assert.rejects(changeStatus('suspend'), forbidden);
+  const plans = new PrismaPlanRepository(db);
+  const plan = await plans.create({
+    code: 'TEAM', name: 'Equipo', type: 'PUBLIC', vertical: 'DENTISTRY', isActive: true, durationDays: 30,
+    entitlements: { features: { teamManagement: true }, limits: { members: 5, branches: 2, patients: 30 } },
+  });
+  await plans.assign({ organizationId, planId: plan.id, vertical: 'DENTISTRY', status: 'ACTIVE', startsAt: new Date(Date.now() - 10000) });
+  const view = await readClinicTeam(db.orm, team);
+  assert.deepEqual(view.members.map((m) => m.userId), [owner.userId, target.userId]);
+  assert.equal(view.members[0].canChangeRoles, false);
+  assert.equal(view.members[1].canChangeStatus, true);
+  await assert.rejects(changeRoles(owner.userId, []), forbidden);
+  await assert.rejects(changeStatus('suspend', owner.userId), forbidden);
+  await assert.rejects(changeStatus('remove'), forbidden);
+  await assert.rejects(changeStatus('suspend', foreign.userId), (error) => error.getStatus?.() === 404);
+  for (const invalid of [global, elevated, outsider]) {
+    await assert.rejects(changeRoles(target.userId, [invalid.id]), forbidden);
+  }
+
+  const sessions = new DentistrySessionReader(db);
+  const principal = { sub: target.userId, membershipId: target.id, organizationId };
+  const before = await session(target.userId);
+  assert.equal(await sessions.isActive(before.id, principal), true);
+  const changed = await changeRoles(target.userId, [reception.id]);
+  assert.deepEqual(changed.roles.map((r) => r.id).sort(), [global.id, reception.id].sort());
+  assert.equal(await sessions.isActive(before.id, principal), false);
+  const renewed = await session(target.userId);
+  await changeStatus('suspend');
+  assert.equal(await sessions.isActive(renewed.id, principal), false);
+  await changeStatus('reactivate');
+  assert.equal(await sessions.isActive(renewed.id, principal), false);
+  assert.equal((await core.AuditLog.where({ resourceId: target.id }).all()).length, 3);
+  const readOnly = await role('READONLY');
+  const permission = await core.Permission.first({ code: 'dentistry:team:read' });
+  await core.RolePermission.create({ roleId: readOnly.id, permissionId: permission.id });
+  await link(owner.id, readOnly.id);
+  await core.OrganizationMembershipRole.where({ membershipId: owner.id, roleId: admin.id }).update({ deletedAt: new Date() });
+  // El JWT todavía afirma que puede gestionar ambos, pero la base de datos tiene prioridad.
+  await assert.rejects(changeStatus('suspend'), forbidden);
+  await assert.rejects(changeRoles(target.userId, []), forbidden);
+  await core.AuthSession.where({ id: team.sessionId }).update({ revokedAt: new Date() });
+  await assert.rejects(readClinicTeam(db.orm, team), (error) => error.getStatus?.() === 401);
+});

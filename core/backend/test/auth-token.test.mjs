@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { permissionsForAudience } from '../dist/modules/auth/application/services/audience-permission-filter.js';
 import { TOKEN_AUDIENCES } from '../dist/modules/auth/application/contracts/token-audience.js';
 import { JoseAccessTokenIssuer } from '../dist/modules/auth/infrastructure/security/jwt/jose-access-token-issuer.js';
-import { JoseAccessTokenVerifier } from '../dist/modules/auth/infrastructure/security/jwt/jose-access-token-verifier.js';
+import { ClinicTeamTokenVerifier, JoseAccessTokenVerifier } from '../dist/modules/auth/infrastructure/security/jwt/jose-access-token-verifier.js';
 import { PrismaVerticalAccessPolicy } from '../dist/modules/auth/infrastructure/security/prisma-vertical-access-policy.js';
 import { accessTokenLifetimeSeconds } from '../dist/modules/auth/application/contracts/access-token-lifetime.js';
 import { CorePermissionService } from '../dist/modules/auth/infrastructure/security/core-permission.service.js';
@@ -127,6 +127,9 @@ test('Core acepta su token y rechaza Dentistry con la misma clave pública', asy
     assert.deepEqual((await verifier.verify(core)).permissions, ['users:read']);
     assert.equal((await verifier.verify(core)).sessionId, base.sessionId);
     await assert.rejects(verifier.verify(dentistry));
+    const teamVerifier = new ClinicTeamTokenVerifier();
+    assert.equal((await teamVerifier.verify(dentistry)).sessionId, base.sessionId);
+    await assert.rejects(teamVerifier.verify(core));
     const signSpecial = (audience, ttl, extra = { sid: base.sessionId }) => new SignJWT({
       ...extra,
       membershipId: base.membershipId,
@@ -144,6 +147,8 @@ test('Core acepta su token y rechaza Dentistry con la misma clave pública', asy
       .sign(privateKey);
     const multiAudience = await signSpecial(['core-api', 'dentistry-api'], '900s');
     await assert.rejects(verifier.verify(multiAudience));
+    await assert.rejects(teamVerifier.verify(multiAudience));
+    await assert.rejects(teamVerifier.verify(await signSpecial('dentistry-api', '900s')));
     const withoutSession = await signSpecial('core-api', '900s', {});
     await assert.rejects(verifier.verify(withoutSession));
     const overlong = await signSpecial('core-api', '1801s');

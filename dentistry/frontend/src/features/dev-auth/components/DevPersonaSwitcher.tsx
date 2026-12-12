@@ -16,6 +16,7 @@ interface DevPersonaSwitcherProps {
 
 export function DevPersonaSwitcher({ currentPersonaId, currentUserId = null, realSession = false }: DevPersonaSwitcherProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [activePersonaId, setActivePersonaId] = useState<string | null>(currentPersonaId ?? null);
   const pathname = usePathname();
@@ -42,7 +43,13 @@ export function DevPersonaSwitcher({ currentPersonaId, currentUserId = null, rea
   const handleSelect = (personaId: string) => {
     setActivePersonaId(personaId === "logout" ? null : personaId);
     startTransition(async () => {
-      await switchPersonaAction(personaId, pathname);
+      setError(null);
+      const result = await switchPersonaAction(personaId, pathname);
+      if (result?.error) {
+        setActivePersonaId(currentPersonaId ?? null);
+        setError(result.error);
+        return;
+      }
       setIsOpen(false);
     });
   };
@@ -168,6 +175,7 @@ export function DevPersonaSwitcher({ currentPersonaId, currentUserId = null, rea
             </button>
           </div>
 
+          {error && <p role="alert" className="mb-2 text-xs text-danger">{error}</p>}
           {/* Lista de Personas */}
           <div className="flex flex-col gap-1.5 max-h-72 overflow-y-auto pr-0.5">
             {Object.values(DEV_PERSONAS).map((persona) => {

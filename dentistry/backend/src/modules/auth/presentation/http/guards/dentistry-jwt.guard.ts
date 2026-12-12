@@ -1,11 +1,15 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { Request } from 'express';
+import { DentistrySessionReader } from '../../../infrastructure/dentistry-session.reader.js';
 import { DentistryTokenVerifier } from '../../../infrastructure/jwt/dentistry-token.verifier.js';
 import type { AuthenticatedRequest } from '../decorators/current-principal.decorator.js';
 
 @Injectable()
 export class DentistryJwtGuard implements CanActivate {
-  constructor(private readonly verifier: DentistryTokenVerifier) {}
+  constructor(
+    private readonly verifier: DentistryTokenVerifier,
+    private readonly sessions: DentistrySessionReader,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request>();
@@ -13,12 +17,17 @@ export class DentistryJwtGuard implements CanActivate {
     if (!authorization || !/^Bearer \S+$/.test(authorization)) {
       throw new UnauthorizedException('Access token requerido');
     }
+    let verified;
     try {
-      const principal = await this.verifier.verify(authorization.slice(7));
-      (request as AuthenticatedRequest).user = principal;
-      return true;
+      verified = await this.verifier.verify(authorization.slice(7));
     } catch {
       throw new UnauthorizedException('Access token inválido o expirado');
     }
+    const { sessionId, ...principal } = verified;
+    if (!(await this.sessions.isActive(sessionId, principal))) {
+      throw new UnauthorizedException('Sesión revocada o expirada');
+    }
+    (request as AuthenticatedRequest).user = principal;
+    return true;
   }
 }

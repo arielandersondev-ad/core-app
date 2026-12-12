@@ -1,6 +1,7 @@
 # mamaguevo
 .vscode
 .codex/
+.codex-attachments
 .agents/
 # ============================================================
 # Dependencies
@@ -23,6 +24,7 @@
 .env
 .env.*
 !.env.example
+/pilot.env
 
 
 # ============================================================

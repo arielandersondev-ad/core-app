@@ -11,6 +11,8 @@ export const DENTISTRY_MODULES = [
   'payments',
   'files',
   'commands',
+  'googleCalendar',
+  'teamManagement',
 ] as const;
 
 export type DentistryModule = (typeof DENTISTRY_MODULES)[number];
@@ -32,15 +34,18 @@ export const MODULE_FEATURES: Readonly<Record<DentistryModule, string>> = {
   payments: 'payments',
   files: 'files',
   commands: 'voiceCommands',
+  googleCalendar: 'googleCalendar',
+  teamManagement: 'teamManagement',
 };
 
 /**
  * Paid extras (HAG-155): a legacy snapshot without capability flags
  * (`modules: null`) does not enable them; they need their feature set to `true`.
- * `commands` is the AI command palette («Comandos de voz e IA»).
  */
 export const EXPLICIT_ONLY_MODULES: ReadonlySet<DentistryModule> = new Set<DentistryModule>([
   'commands',
+  'googleCalendar',
+  'teamManagement',
 ]);
 
 export type PlanLimits = {

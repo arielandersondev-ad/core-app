@@ -1,0 +1,119 @@
+[
+  {
+    "id": "table.GoogleCalendarConnection",
+    "label": "Create table \"GoogleCalendarConnection\"",
+    "summary": "Creates table \"GoogleCalendarConnection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "table",
+        "name": "GoogleCalendarConnection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"GoogleCalendarConnection\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"GoogleCalendarConnection\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"GoogleCalendarConnection\"",
+        "sql": "CREATE TABLE \"dentistry\".\"GoogleCalendarConnection\" (\n  \"calendarReference\" text,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"googleAccountEmail\" text NOT NULL,\n  \"googleAccountSubject\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"lastErrorCode\" text,\n  \"lastSyncedAt\" timestamptz,\n  \"leaseExpiresAt\" timestamptz NOT NULL,\n  \"leaseId\" uuid,\n  \"nextSyncAt\" timestamptz NOT NULL,\n  \"organizationId\" uuid NOT NULL,\n  \"practitionerMembershipId\" uuid NOT NULL,\n  \"refreshTokenCiphertext\" text NOT NULL,\n  \"removeUpcomingEvents\" bool DEFAULT false NOT NULL,\n  \"status\" text DEFAULT 'ACTIVE' NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"google_calendar_connection_status_2dd61d41\" CHECK (\"status\" IN ('ACTIVE', 'RECONNECT_REQUIRED', 'DISCONNECTING'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"GoogleCalendarConnection\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"GoogleCalendarConnection\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.GoogleCalendarConnection.google_calendar_connection_due_idx_9acb3fa6",
+    "label": "Create index \"google_calendar_connection_due_idx_9acb3fa6\" on \"GoogleCalendarConnection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "index",
+        "name": "google_calendar_connection_due_idx_9acb3fa6",
+        "table": "GoogleCalendarConnection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"google_calendar_connection_due_idx_9acb3fa6\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"google_calendar_connection_due_idx_9acb3fa6\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"google_calendar_connection_due_idx_9acb3fa6\"",
+        "sql": "CREATE INDEX \"google_calendar_connection_due_idx_9acb3fa6\" ON \"dentistry\".\"GoogleCalendarConnection\" (\"nextSyncAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"google_calendar_connection_due_idx_9acb3fa6\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"google_calendar_connection_due_idx_9acb3fa6\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.GoogleCalendarConnection.google_calendar_owner_uidx_18dfabaf",
+    "label": "Create index \"google_calendar_owner_uidx_18dfabaf\" on \"GoogleCalendarConnection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "index",
+        "name": "google_calendar_owner_uidx_18dfabaf",
+        "table": "GoogleCalendarConnection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"google_calendar_owner_uidx_18dfabaf\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"google_calendar_owner_uidx_18dfabaf\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"google_calendar_owner_uidx_18dfabaf\"",
+        "sql": "CREATE UNIQUE INDEX \"google_calendar_owner_uidx_18dfabaf\" ON \"dentistry\".\"GoogleCalendarConnection\" (\"organizationId\", \"practitionerMembershipId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"google_calendar_owner_uidx_18dfabaf\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"google_calendar_owner_uidx_18dfabaf\""
+        ]
+      }
+    ]
+  }
+]

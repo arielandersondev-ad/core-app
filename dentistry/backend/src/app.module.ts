@@ -15,6 +15,7 @@ import { PaymentModule } from './modules/payment/payment.module.js';
 import { PractitionerModule } from './modules/practitioner/practitioner.module.js';
 import { BranchModule } from './modules/branch/branch.module.js';
 import { CommandModule } from './modules/command/command.module.js';
+import { GoogleCalendarModule } from './modules/google-calendar/google-calendar.module.js';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { CommandModule } from './modules/command/command.module.js';
     PractitionerModule,
     BranchModule,
     CommandModule,
+    GoogleCalendarModule,
   ],
   controllers: [],
   // Errores de dominio → 400/409; no controlados → 500 genérico.

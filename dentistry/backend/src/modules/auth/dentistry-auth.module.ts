@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../common/infrastructure/prisma.module.js';
 import { PlanEntitlementsReader } from './application/ports/plan-entitlements.reader.js';
 import { SessionProfileReader } from './application/ports/session-profile.reader.js';
+import { DentistrySessionReader } from './infrastructure/dentistry-session.reader.js';
 import { DentistryTokenVerifier } from './infrastructure/jwt/dentistry-token.verifier.js';
 import { PrismaPlanEntitlementsReader } from './infrastructure/prisma-plan-entitlements.reader.js';
 import { PrismaSessionProfileReader } from './infrastructure/prisma-session-profile.reader.js';
@@ -15,6 +16,7 @@ import { DentistryPermissionGuard } from './presentation/http/guards/dentistry-p
   controllers: [DentistryAuthController],
   providers: [
     DentistryTokenVerifier,
+    DentistrySessionReader,
     DentistryJwtGuard,
     DentistryPermissionGuard,
     DentistryModuleGuard,
@@ -23,6 +25,7 @@ import { DentistryPermissionGuard } from './presentation/http/guards/dentistry-p
   ],
   exports: [
     DentistryTokenVerifier,
+    DentistrySessionReader,
     DentistryJwtGuard,
     DentistryPermissionGuard,
     DentistryModuleGuard,

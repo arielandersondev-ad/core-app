@@ -53,7 +53,7 @@ function failure(error: unknown): DevExchangeError {
 
 export async function listDevUsers(search?: string): Promise<DevUserOption[]> {
   const secret = exchangeSecret();
-  if (!secret) throw new DevExchangeError("El canje de desarrollo no está configurado.");
+  if (!secret) throw new DevExchangeError("El canje de desarrollo no está configurado. Define DEV_TOKEN_EXCHANGE_SECRET en Core y Dentistry para usar perfiles locales.");
   try {
     const response = await axios.get<DevUserOption[]>(new URL("/dev/auth/users", serverEnv.authApiUrl).toString(), {
       headers: headers(secret),
@@ -69,7 +69,7 @@ export async function listDevUsers(search?: string): Promise<DevUserOption[]> {
 /** Sesión real de Dentistry (access + refresh) emitida por Core para ese usuario. */
 export async function exchangeDevUser(userId: string, preferredBranchId?: string): Promise<SessionTokens> {
   const secret = exchangeSecret();
-  if (!secret) throw new DevExchangeError("El canje de desarrollo no está configurado.");
+  if (!secret) throw new DevExchangeError("El canje de desarrollo no está configurado. Define DEV_TOKEN_EXCHANGE_SECRET en Core y Dentistry para usar perfiles locales.");
   try {
     const response = await axios.post<unknown>(
       new URL("/dev/auth/dentistry-token", serverEnv.authApiUrl).toString(),

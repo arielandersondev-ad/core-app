@@ -5,7 +5,7 @@ import { AccessTokenVerifier } from '../../../application/ports/access-token-ver
 import type { AuthenticatedPrincipal } from '../../../application/contracts/authenticated-principal.js';
 import { loadJwtKey } from './jwt-key.loader.js';
 import { UUID_PATTERN } from '../../../../../common/validation/uuid-pattern.js';
-import { TOKEN_AUDIENCES } from '../../../application/contracts/token-audience.js';
+import { TOKEN_AUDIENCES, type TokenAudience } from '../../../application/contracts/token-audience.js';
 import { accessTokenLifetimeSeconds } from '../../../application/contracts/access-token-lifetime.js';
 
 function requiredString(payload: JWTPayload, claim: string): string {
@@ -39,11 +39,10 @@ function requiredStringArray(
   return [...new Set(value)];
 }
 
-@Injectable()
-export class JoseAccessTokenVerifier extends AccessTokenVerifier {
+abstract class SingleAudienceVerifier extends AccessTokenVerifier {
   private readonly publicKey: KeyObject;
   private readonly issuer: string;
-  private readonly audience: string;
+  protected abstract readonly audience: TokenAudience;
 
   constructor() {
     super();
@@ -53,10 +52,6 @@ export class JoseAccessTokenVerifier extends AccessTokenVerifier {
       (pem) => createPublicKey(pem),
     );
     this.issuer = process.env['JWT_ISSUER'] ?? 'core-auth';
-    this.audience = process.env['JWT_CORE_AUDIENCE'] ?? 'core-api';
-    if (this.audience !== TOKEN_AUDIENCES.core) {
-      throw new Error('JWT_CORE_AUDIENCE debe ser core-api');
-    }
   }
 
   async verify(token: string): Promise<AuthenticatedPrincipal> {
@@ -70,8 +65,8 @@ export class JoseAccessTokenVerifier extends AccessTokenVerifier {
       throw new Error('Tipo de token inválido');
     }
 
-    if (payload.aud !== TOKEN_AUDIENCES.core) {
-      throw new Error('El token debe tener una única audiencia core-api');
+    if (payload.aud !== this.audience) {
+      throw new Error(`El token debe tener una única audiencia ${this.audience}`);
     }
 
     const issuedAt = payload.iat;
@@ -94,7 +89,27 @@ export class JoseAccessTokenVerifier extends AccessTokenVerifier {
       membershipId: requiredUuid(payload, 'membershipId'),
       organizationId: requiredUuid(payload, 'organizationId'),
       branchIds: requiredStringArray(payload, 'branchIds', UUID_PATTERN),
-      permissions: requiredStringArray(payload, 'permissions', /^(?!dentistry:)[a-z][a-z0-9-]*(?::[a-z][a-z0-9-]*)+$/),
+      permissions: requiredStringArray(payload, 'permissions', this.audience === TOKEN_AUDIENCES.dentistry
+        ? /^dentistry:[a-z][a-z0-9-]*(?::[a-z][a-z0-9-]*)+$/
+        : /^(?!dentistry:)[a-z][a-z0-9-]*(?::[a-z][a-z0-9-]*)+$/),
     };
   }
+}
+
+@Injectable()
+export class JoseAccessTokenVerifier extends SingleAudienceVerifier {
+  protected readonly audience = TOKEN_AUDIENCES.core;
+
+  constructor() {
+    super();
+    if ((process.env['JWT_CORE_AUDIENCE'] ?? this.audience) !== this.audience) {
+      throw new Error('JWT_CORE_AUDIENCE debe ser core-api');
+    }
+  }
+}
+
+/** Solo para el controlador de Equipo, nunca se registra como AccessTokenVerifier de Core. */
+@Injectable()
+export class ClinicTeamTokenVerifier extends SingleAudienceVerifier {
+  protected readonly audience = TOKEN_AUDIENCES.dentistry;
 }

@@ -7,8 +7,10 @@ import {
 import { PrismaService } from '../../../common/infrastructure/prisma.service.js';
 import { writeAuditLog } from '../../../common/infrastructure/prisma-audit.writer.js';
 import { isPostgresUniqueViolation } from '../../../common/infrastructure/postgres-error.js';
+import { db } from '../../../prisma/db.js';
 import type { CreatePlan, Plan, UpdatePlan } from '../domain/entities/plan.entity.js';
 import type {
+  ApplyGoogleCalendarToAssignment,
   AssignPlan,
   AssignmentStatus,
   ChangeAssignmentStatus,
@@ -16,7 +18,7 @@ import type {
 } from '../domain/entities/organization-plan-assignment.entity.js';
 import { PlanRepository } from '../domain/repositories/plan.repository.js';
 import { toPlanEntity } from './plan.mapper.js';
-import { normalizeCatalogEntitlements, normalizeEntitlements } from '../domain/entitlements.js';
+import { hasGoogleCalendar, normalizeCatalogEntitlements, normalizeEntitlements, withGoogleCalendar } from '../domain/entitlements.js';
 
 const PLAN_CODE_UNIQUE_CONSTRAINT = 'Plan_code_key';
 const ASSIGNMENT_UNIQUE_CONSTRAINT = 'organization_plan_vertical_uidx_1e389c18';
@@ -195,6 +197,54 @@ export class PrismaPlanRepository extends PlanRepository {
         metadata: { vertical: input.vertical, status: input.status, reason: input.reason ?? null },
       });
       return this.enrichAssignment(tx.orm.core, updated);
+    });
+  }
+
+  async applyGoogleCalendar(input: ApplyGoogleCalendarToAssignment): Promise<OrganizationPlanAssignment> {
+    return this.prisma.transaction(async (tx) => {
+      const core = tx.orm.core;
+      // Serializa la edición del snapshot con un reemplazo o cambio de estado de la misma fila.
+      await tx.execute(db.raw.sql`
+        SELECT "id"::text AS id FROM "core"."OrganizationPlanAssignment"
+        WHERE "organizationId" = ${input.organizationId}::uuid AND "vertical" = 'DENTISTRY'
+        FOR UPDATE
+      `.returnsRow({ id: 'pg/text@1' }).build());
+      const row = await core.OrganizationPlanAssignment.where({
+        organizationId: input.organizationId, vertical: 'DENTISTRY',
+      }).first();
+      if (!row) throw new NotFoundException('Asignación de plan no encontrada');
+      const now = new Date();
+      if (row.planId !== input.planId) {
+        throw new ConflictException('El plan asignado cambió. Actualiza la lista antes de continuar.');
+      }
+      if ((row.status !== 'ACTIVE' && row.status !== 'TRIALING') || row.startsAt > now || row.endsAt <= now) {
+        throw new ConflictException('La asignación de Dentistry debe estar vigente.');
+      }
+      const [organization, plan] = await Promise.all([
+        core.Organization.first({ id: input.organizationId, status: 'ACTIVE', deletedAt: null }),
+        core.Plan.first({ id: row.planId, vertical: 'DENTISTRY', deletedAt: null }),
+      ]);
+      if (!organization) throw new ConflictException('La organización debe estar activa.');
+      if (!plan) throw new NotFoundException('Plan no encontrado');
+      const enabled = hasGoogleCalendar(plan.entitlements);
+      if (enabled !== input.enabled) {
+        throw new ConflictException('La función del catálogo cambió. Actualiza la lista antes de continuar.');
+      }
+      const snapshot = withGoogleCalendar(row.entitlementsSnapshot, enabled);
+      if (snapshot === row.entitlementsSnapshot) return this.toAssignment(row, organization.name, plan.code, plan.name);
+
+      const updated = await core.OrganizationPlanAssignment.where({ id: row.id }).update({ entitlementsSnapshot: snapshot });
+      if (!updated) throw new ConflictException('La asignación cambió. Actualiza la lista antes de continuar.');
+      await writeAuditLog(tx, {
+        organizationId: organization.id,
+        userId: input.actorUserId,
+        actorMembershipId: input.actorMembershipId,
+        action: 'ORGANIZATION_PLAN_GOOGLE_CALENDAR_APPLIED',
+        resource: 'OrganizationPlanAssignment',
+        resourceId: row.id,
+        metadata: { planId: plan.id, before: !enabled, after: enabled },
+      });
+      return this.toAssignment(updated, organization.name, plan.code, plan.name);
     });
   }
 

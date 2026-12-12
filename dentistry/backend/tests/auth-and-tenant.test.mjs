@@ -53,7 +53,7 @@ async function token(
   audience = 'dentistry-api',
   lifetime = 1800,
 ) {
-  return new SignJWT({ ...principal, ...overrides })
+  return new SignJWT({ sid: randomUUID(), ...principal, ...overrides })
     .setProtectedHeader({ alg: 'RS256', typ: 'at+jwt', kid: 'test-key' })
     .setSubject(randomUUID())
     .setJti(randomUUID())

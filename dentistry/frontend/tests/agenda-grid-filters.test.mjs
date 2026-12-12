@@ -113,3 +113,24 @@ test("el cambio de estado fallido se muestra en línea y sin texto crudo del ser
   assert.doesNotMatch(sheet, /\balert\(/);
   assert.match(sheet, /role="alert"[^>]*>\s*\{statusError\}/);
 });
+
+test("HAG-159: la última cita cabe completa sin un scroll vertical interno al cruzar medianoche", () => {
+  const { gridHeightPx, HOUR_ROW_PX, offsetPx, appointmentSpan } = layout;
+  const hours = { startHour: 8, endHour: 24 };
+  const last = apt("last", "23:55", "00:05");
+  assert.equal(gridHeightPx(hours, []), 16 * HOUR_ROW_PX);
+  assert.equal(gridHeightPx(hours, [last]), offsetPx(appointmentSpan(last).end, hours));
+  assert.ok(gridHeightPx(hours, [last]) >= offsetPx(23 * 60 + 55, hours) + 44);
+});
+
+test("HAG-159: Feed y Grilla crecen dentro del único scroll vertical de AppShell", () => {
+  const page = read("src/app/(platform)/agenda/page.tsx");
+  const agenda = read("src/modules/clinic/views/Agenda.tsx");
+  const timeline = read("src/modules/clinic/views/agenda/AgendaTimeline.tsx");
+  const shell = read("src/shared/components/layout/app-shell.tsx");
+  assert.match(shell, /<main[\s\S]*?overflow-y-auto/);
+  assert.doesNotMatch(page + agenda + timeline, /\bh-full\b|overflow-y-auto/);
+  assert.match(agenda, /<PullToRefresh[^>]*h-auto! shrink-0 overflow-visible!/);
+  assert.match(timeline, /overflow-x-auto/);
+  assert.match(timeline, /gridHeightPx\(hourRange, dayAppts\)/);
+});

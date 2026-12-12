@@ -27,15 +27,11 @@ export default async function AgendaPage({
   const { date, practitionerMembershipId } = parseAgendaSearchParams(params);
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex-1 overflow-y-auto">
-        <Agenda
-          key={`${citaId ?? "agenda"}|${date ?? ""}|${practitionerMembershipId ?? ""}`}
-          initialCitaId={citaId}
-          initialDate={date}
-          initialPractitionerMembershipId={practitionerMembershipId}
-        />
-      </div>
-    </div>
+    <Agenda
+      key={`${citaId ?? "agenda"}|${date ?? ""}|${practitionerMembershipId ?? ""}`}
+      initialCitaId={citaId}
+      initialDate={date}
+      initialPractitionerMembershipId={practitionerMembershipId}
+    />
   );
 }

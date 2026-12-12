@@ -66,9 +66,9 @@ export function AgendaHeader({
   return (
     <div className="bg-[var(--surface-elevated)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 shadow-2xs space-y-3">
       {/* Fila Superior: Navegación de Mes/Año + Controles de Modo y Hoy (Sin botón +) */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         {/* Mes actual con chevrons flotantes */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center justify-between gap-1 max-sm:w-full">
           <button
             type="button"
             onClick={() => onDateChange(addDaysIso(date, -1))}
@@ -112,14 +112,14 @@ export function AgendaHeader({
           </button>
         </div>
 
-        {/* Acciones de la cabecera: Toggle de vista desktop + Botón Hoy + Botón Nueva Cita */}
-        <div className="flex items-center gap-2">
-          {/* Toggle Feed / Grid en desktop */}
-          <div className="hidden sm:flex bg-[var(--background)] border border-[var(--border)] rounded-full p-0.5 text-xs">
+        {/* Vista y acciones de la agenda */}
+        <div className="flex items-center justify-between gap-2 max-sm:w-full">
+          <div role="group" aria-label="Vista de agenda" className="flex bg-[var(--background)] border border-[var(--border)] rounded-full p-0.5 text-xs">
             <button
               type="button"
               onClick={() => onViewModeChange("feed")}
-              className={`px-3 py-1 rounded-full font-medium transition-all ${
+              aria-pressed={viewMode === "feed"}
+              className={`px-3 py-1 max-sm:min-h-10 rounded-full font-medium transition-all ${
                 viewMode === "feed"
                   ? "bg-[var(--surface-elevated)] text-[var(--foreground)] shadow-xs font-semibold"
                   : "text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -130,7 +130,8 @@ export function AgendaHeader({
             <button
               type="button"
               onClick={() => onViewModeChange("grid")}
-              className={`px-3 py-1 rounded-full font-medium transition-all ${
+              aria-pressed={viewMode === "grid"}
+              className={`px-3 py-1 max-sm:min-h-10 rounded-full font-medium transition-all ${
                 viewMode === "grid"
                   ? "bg-[var(--surface-elevated)] text-[var(--foreground)] shadow-xs font-semibold"
                   : "text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -143,7 +144,7 @@ export function AgendaHeader({
           <button
             type="button"
             onClick={() => onDateChange(today)}
-            className={`px-3.5 h-8 text-xs font-semibold rounded-full border transition-all active:scale-95 shadow-2xs ${
+            className={`px-3.5 h-10 sm:h-8 text-xs font-semibold rounded-full border transition-all active:scale-95 shadow-2xs ${
               date === today
                 ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]"
                 : "border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--background)]"

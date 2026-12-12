@@ -3,7 +3,7 @@ import test from "node:test";
 import { createSourceLoader } from "./support/load-source.mjs";
 
 const load = createSourceLoader();
-const { organizationDisplayName, userFirstName, FALLBACK_ORGANIZATION_NAME } = load(
+const { branchInitials, organizationDisplayName, userFirstName, FALLBACK_ORGANIZATION_NAME } = load(
   "src/shared/session/display-names.ts",
 );
 
@@ -19,4 +19,10 @@ test("el saludo usa solo el primer nombre del usuario", () => {
   assert.equal(userFirstName({ user: { id: "u", firstName: " Ana " } }), "Ana");
   assert.equal(userFirstName({ user: { id: "u", firstName: null } }), null);
   assert.equal(userFirstName({ user: { id: "u" } }), null);
+});
+
+test("HAG-159: las iniciales móviles ocupan como máximo dos letras", () => {
+  assert.equal(branchInitials("  clínica   ángeles centro "), "CÁ");
+  assert.equal(branchInitials("Norte"), "N");
+  assert.equal(branchInitials("Sucursal 2"), "S2");
 });

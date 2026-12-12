@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import { ClinicTeam } from "@/features/my-clinic/components/clinic-team";
+import { canViewTeam } from "@/shared/plan/plan-access";
 import { PageContainer, PageHeader } from "@/shared/components/layout";
 import { Button } from "@/shared/components/ui";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
@@ -15,17 +18,18 @@ const DESCRIPTION = "Trabajas en una sucursal a la vez. Elige en cuál quieres t
 export function MyClinicPage() {
   const session = useAuthenticatedSession();
   const canSwitch = session.permissions.includes(BRANCH_SWITCH_PERMISSION);
-  const branchesQuery = useMyBranches(canSwitch);
-  const { switchTo, isPending, pendingBranchId, error } = useSwitchBranch();
+  const canManage = canViewTeam(session.plan, session.permissions);
+  const [section, setSection] = useState<"branches" | "team">("branches");
+  const showTeam = canManage && (!canSwitch || section === "team");
 
-  if (!canSwitch) {
+  if (!canSwitch && !canManage) {
     return (
       <PageContainer>
         <PageHeader title="Mi clínica" />
         <div role="alert" className="rounded-xl border border-border bg-surface p-8 text-center">
-          <p className="text-sm text-foreground">No tienes permiso para cambiar de sucursal.</p>
+          <p className="text-sm text-foreground">No tienes acceso a las secciones de Mi clínica.</p>
           <p className="mt-1 text-xs text-muted">
-            Solicita el permiso <code>{BRANCH_SWITCH_PERMISSION}</code> a un administrador.
+            Consulta con la persona que administra tu clínica.
           </p>
         </div>
       </PageContainer>
@@ -34,7 +38,28 @@ export function MyClinicPage() {
 
   return (
     <PageContainer>
-      <PageHeader title="Mi clínica" description={DESCRIPTION} />
+      <PageHeader title="Mi clínica" />
+      {canSwitch && canManage && (
+        <div role="group" aria-label="Sección de Mi clínica" className="mb-5 flex gap-1 rounded-xl border border-border bg-surface p-1 sm:w-fit">
+          {(["branches", "team"] as const).map((value) => (
+            <Button key={value} className="min-h-11 flex-1 sm:flex-none" aria-pressed={section === value}
+              variant={section === value ? "primary" : "ghost"} onClick={() => setSection(value)}>
+              {value === "team" ? "Equipo" : "Sucursales"}
+            </Button>
+          ))}
+        </div>
+      )}
+      {showTeam ? <ClinicTeam /> : <Branches />}
+    </PageContainer>
+  );
+}
+
+function Branches() {
+  const branchesQuery = useMyBranches();
+  const { switchTo, isPending, pendingBranchId, error } = useSwitchBranch();
+  return (
+    <section aria-label="Sucursales">
+      <p className="mb-4 text-sm text-muted">{DESCRIPTION}</p>
       {error && (
         <p role="alert" className="mb-4 rounded-lg bg-[var(--danger-subtle)] p-3 text-sm text-[var(--danger)]">
           {error}
@@ -67,6 +92,6 @@ export function MyClinicPage() {
           onSwitch={switchTo}
         />
       )}
-    </PageContainer>
+    </section>
   );
 }
