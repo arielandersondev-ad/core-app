@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import type { JsonValue } from './entities/plan.entity.js';
 
 export type VersionedEntitlements = { [key: string]: JsonValue } & {
@@ -84,6 +84,9 @@ export function normalizeCatalogEntitlements(value: unknown): VersionedEntitleme
   if (!isJsonObject(entitlements.features)) {
     throw new BadRequestException('entitlements.features es obligatorio');
   }
+  if (entitlements.features.googleCalendar === true && entitlements.features.appointments !== true) {
+    throw new BadRequestException('Google Calendar requiere que el plan incluya Agenda y citas.');
+  }
   const limits = isJsonObject(entitlements.limits) ? entitlements.limits : {};
   const required = entitlements.features.files === true
     ? [...ENTITLEMENT_LIMIT_KEYS, ...FILE_LIMIT_KEYS]
@@ -94,6 +97,21 @@ export function normalizeCatalogEntitlements(value: unknown): VersionedEntitleme
     }
   }
   return entitlements;
+}
+
+export function hasGoogleCalendar(entitlements: JsonValue): boolean {
+  return isJsonObject(entitlements) && isJsonObject(entitlements.features) &&
+    entitlements.features.googleCalendar === true;
+}
+
+/** Preserva todas las otras funciones, incluidos los derechos implícitos de planes antiguos. */
+export function withGoogleCalendar(snapshot: JsonValue, enabled: boolean): JsonValue {
+  if (hasGoogleCalendar(snapshot) === enabled) return snapshot;
+  if (!isJsonObject(snapshot) || !isJsonObject(snapshot.features) ||
+      (enabled && snapshot.features.appointments !== true)) {
+    throw new ConflictException('La asignación vigente debe incluir Agenda y citas de forma explícita.');
+  }
+  return { ...snapshot, features: { ...snapshot.features, googleCalendar: enabled } };
 }
 
 /** Reads a quota from a stored snapshot; null means unlimited. */

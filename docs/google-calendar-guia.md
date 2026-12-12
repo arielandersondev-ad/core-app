@@ -40,7 +40,13 @@ npm --prefix dentistry/backend run build
 npm --prefix dentistry/frontend run build
 ```
 
-En Core, confirma que la organización tiene agenda habilitada y que cada odontólogo tiene una membresía activa, sucursal asignada y permisos `dentistry:appointments:read` y `dentistry:encounters:create`.
+## Habilitar una organización desde Core
+
+1. En **Planes de suscripción**, edita el plan de Dentistry y marca **Agenda y citas** y **Sincronización con Google Calendar**. Guarda el plan.
+2. Para una organización con una asignación vigente que ya incluye Agenda, ve a **Asignaciones por organización** y pulsa **Activar Google Calendar** en su fila. La acción copia solo esa función del catálogo y conserva vigencia, renovaciones, cupos y las demás funciones. Las nuevas asignaciones ya toman la configuración del catálogo.
+3. Comprueba que cada odontólogo tenga una membresía activa, sucursal asignada y los permisos `dentistry:appointments:read` y `dentistry:encounters:create`. La cuenta de Google se vincula individualmente por organización, desde **Mi perfil**.
+
+Para retirar la función de una asignación vigente, desmárcala en el catálogo y pulsa **Quitar Google Calendar** en la fila correspondiente. Al faltar la función o vencer el plan, la sincronización se pausa; las copias ya publicadas permanecen en Google. Si la persona aún tiene acceso a **Mi perfil**, puede desconectar y pedir que se retiren sus citas futuras. También puede revocar el acceso desde su cuenta de Google. Si se reactiva el acceso y la autorización de Google sigue vigente, Dentistry retoma la sincronización sin exigir una conexión nueva.
 
 ## Probar la conexión
 
@@ -56,7 +62,7 @@ En Core, confirma que la organización tiene agenda habilitada y que cada odont�
 | --- | --- |
 | `redirect_uri_mismatch` | La URI de Google Cloud coincide con `GOOGLE_CALENDAR_REDIRECT_URI` y con el origen desde el que abriste Dentistry. |
 | Google rechaza una cuenta de prueba | La dirección figura en **Audience → Test users** del proyecto correcto y el administrador de Workspace permite la aplicación. |
-| No aparece Google Calendar en Mi perfil | Revisa las cuatro variables del backend, el plan de agenda, los permisos del profesional y su vínculo a la sucursal. |
+| No aparece Google Calendar en Mi perfil | Revisa las cuatro variables del backend, que la asignación vigente incluya Agenda y Google Calendar, los permisos del profesional y su vínculo a la sucursal. |
 | Aparece «Reconectar Google Calendar» | Autoriza otra vez con la misma cuenta. En un piloto externo, comprueba si venció el plazo de siete días. |
 | No aparece una cita | Confirma que es futura, está vigente y asignada al odontólogo vinculado. Comprueba también la hora de la última sincronización en Mi perfil. |
 

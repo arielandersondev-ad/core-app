@@ -11,6 +11,12 @@ import type { CalendarOwner } from './google-calendar-oauth.js';
 const IDLE = new Date(0);
 const LEASE_MS = 120_000;
 
+export type CalendarAccess =
+  | { allowed: true; branchIds: string[] }
+  | { allowed: false; reason: 'PLAN_NOT_INCLUDED' | 'PRACTITIONER_INELIGIBLE' };
+
+const ineligible: CalendarAccess = { allowed: false, reason: 'PRACTITIONER_INELIGIBLE' };
+
 @Injectable()
 export class GoogleCalendarStore {
   constructor(
@@ -24,28 +30,32 @@ export class GoogleCalendarStore {
     return this.prisma.orm.dentistry.GoogleCalendarConnection.first(owner);
   }
 
-  async branches(owner: CalendarOwner) {
+  async access(owner: CalendarOwner): Promise<CalendarAccess> {
+    const plan = await this.entitlements.read(owner.organizationId);
+    if (!plan || !isModuleEnabled(plan, 'appointments') || !isModuleEnabled(plan, 'googleCalendar')) {
+      return { allowed: false, reason: 'PLAN_NOT_INCLUDED' };
+    }
     const { core } = this.prisma.orm;
-    const [org, plan, branches, roles, permission] = await Promise.all([
+    const [org, branches, roles, permission] = await Promise.all([
       core.Organization.first({ id: owner.organizationId, status: 'ACTIVE', deletedAt: null }),
-      this.entitlements.read(owner.organizationId),
       core.OrganizationMembershipBranch.where({ membershipId: owner.practitionerMembershipId, deletedAt: null }).all(),
       core.OrganizationMembershipRole.where({ membershipId: owner.practitionerMembershipId, deletedAt: null }).all(),
       core.Permission.first({ code: 'dentistry:appointments:read' }),
     ]);
-    if (!org || !plan || !isModuleEnabled(plan, 'appointments') || !permission || !branches.length || !roles.length) return [];
+    if (!org || !permission || !branches.length || !roles.length) return ineligible;
     const roleIds = roles.map((role) => String(role.roleId));
     const matching = await core.RolePermission.where({ permissionId: permission.id })
       .where((grant) => grant.roleId.in(roleIds)).all();
-    if (!matching.length) return [];
+    if (!matching.length) return ineligible;
     const validRoles = await core.Role.where({ deletedAt: null })
       .where((role) => role.id.in(matching.map((grant) => String(grant.roleId)))).all();
-    if (!validRoles.some((role) => role.organizationId === null || role.organizationId === owner.organizationId)) return [];
+    if (!validRoles.some((role) => role.organizationId === null || role.organizationId === owner.organizationId)) return ineligible;
     const practitioners = await this.practitioners.list({
       organizationId: owner.organizationId,
       branchIds: branches.map((row) => String(row.branchId)),
     });
-    return practitioners.find((p) => p.membershipId === owner.practitionerMembershipId)?.branchIds ?? [];
+    const branchIds = practitioners.find((p) => p.membershipId === owner.practitionerMembershipId)?.branchIds ?? [];
+    return branchIds.length ? { allowed: true, branchIds } : ineligible;
   }
 
   async upcoming(owner: CalendarOwner, branchIds: string[], now: Date) {
@@ -62,27 +72,32 @@ export class GoogleCalendarStore {
     return { appointments, branchZones: zones.branches };
   }
 
-  save(owner: CalendarOwner, account: { subject: string; email: string; ciphertext?: string }) {
+  save(owner: CalendarOwner, account: { subject: string; email: string; ciphertext?: string }, cleanupConnectionId?: string) {
     return this.prisma.transaction(async (tx) => {
       const key = ['dentistry', 'google-calendar', owner.organizationId, owner.practitionerMembershipId].join(':');
       await tx.execute(db.raw.sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0)) AS locked`
         .returnsRow({ locked: 'pg/text@1' }).build());
       const table = tx.orm.dentistry.GoogleCalendarConnection;
       const existing = await table.first(owner);
+      if (cleanupConnectionId && (!existing || existing.id !== cleanupConnectionId ||
+          existing.status !== 'RECONNECT_REQUIRED' || !existing.removeUpcomingEvents)) return 'busy';
+      if (existing?.removeUpcomingEvents && !cleanupConnectionId) return 'busy';
       if (existing && existing.googleAccountSubject !== account.subject) return 'different-account';
       if (!account.ciphertext) return 'missing-refresh-token';
       const now = new Date();
       const data = {
         googleAccountEmail: account.email,
         refreshTokenCiphertext: account.ciphertext,
-        status: existing?.removeUpcomingEvents ? 'DISCONNECTING' : 'ACTIVE',
+        status: cleanupConnectionId ? 'DISCONNECTING' : 'ACTIVE',
         lastErrorCode: null,
         nextSyncAt: now,
         leaseExpiresAt: IDLE,
         leaseId: null,
       };
       if (existing) {
-        const updated = await table.where({ id: existing.id, status: existing.status })
+        const updated = await table.where({
+          id: existing.id, status: existing.status, removeUpcomingEvents: existing.removeUpcomingEvents,
+        })
           .where((row) => row.leaseExpiresAt.lte(now))
           .where((row) => row.status.neq('DISCONNECTING'))
           .update(data);

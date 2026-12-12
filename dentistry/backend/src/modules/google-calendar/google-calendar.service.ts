@@ -4,11 +4,15 @@ import {
 import { env } from '../../config/env.js';
 import type { DentistryPrincipal } from '../auth/application/contracts/dentistry-principal.js';
 import { GoogleCalendarClient, GoogleCalendarError } from './google-calendar-client.js';
-import { calendarAuthorization, oauthVerifier, sealGoogleValue } from './google-calendar-oauth.js';
-import { GoogleCalendarStore } from './google-calendar-store.js';
+import { calendarAuthorization, readCalendarAuthorizationState, sealGoogleValue, type CalendarOwner } from './google-calendar-oauth.js';
+import { GoogleCalendarStore, type CalendarConnection } from './google-calendar-store.js';
 
 function ownerOf(principal: DentistryPrincipal) {
   return { organizationId: principal.organizationId, practitionerMembershipId: principal.membershipId };
+}
+
+function pendingCleanup(connection: CalendarConnection | null) {
+  return connection?.status === 'RECONNECT_REQUIRED' && connection.removeUpcomingEvents ? connection.id : undefined;
 }
 
 @Injectable()
@@ -18,14 +22,15 @@ export class GoogleCalendarService {
   async status(principal: DentistryPrincipal) {
     if (!env.googleCalendar) return { available: false };
     const owner = ownerOf(principal);
-    const connection = await this.store.connection(owner);
+    const [connection, access] = await Promise.all([this.store.connection(owner), this.store.access(owner)]);
     return {
-      available: Boolean(connection || await this.store.branches(owner).then((ids) => ids.length)),
+      available: Boolean(connection || access.allowed),
       status: connection?.status ?? 'DISCONNECTED',
       accountEmail: connection?.googleAccountEmail ?? null,
       lastSyncedAt: connection?.lastSyncedAt?.toISOString() ?? null,
       errorCode: connection?.lastErrorCode ?? null,
       cleanupPending: connection?.removeUpcomingEvents ?? false,
+      pauseReason: connection && !access.allowed && connection.status !== 'DISCONNECTING' ? access.reason : null,
     };
   }
 
@@ -33,17 +38,21 @@ export class GoogleCalendarService {
     const config = this.config();
     const owner = ownerOf(principal);
     const existing = await this.store.connection(owner);
-    if (!existing?.removeUpcomingEvents) await this.requirePractitioner(principal);
     if (existing?.status === 'DISCONNECTING') throw new ConflictException('La desconexión está en curso.');
-    return calendarAuthorization(config, owner, Date.now());
+    const cleanupConnectionId = pendingCleanup(existing);
+    if (!cleanupConnectionId) await this.requireAccess(owner);
+    return calendarAuthorization(config, owner, Date.now(), cleanupConnectionId);
   }
 
   async complete(principal: DentistryPrincipal, code: string, state: string) {
     const config = this.config();
     const owner = ownerOf(principal);
-    const verifier = oauthVerifier(config, owner, state, Date.now());
+    const { verifier, cleanupConnectionId } = readCalendarAuthorizationState(config, owner, state, Date.now());
     const existing = await this.store.connection(owner);
-    if (!existing?.removeUpcomingEvents) await this.requirePractitioner(principal);
+    if (existing?.status === 'DISCONNECTING' || cleanupConnectionId !== pendingCleanup(existing)) {
+      throw new ConflictException('El estado de la conexión cambió. Vuelve a intentarlo desde Mi perfil.');
+    }
+    if (!cleanupConnectionId) await this.requireAccess(owner);
     let account;
     try {
       account = await new GoogleCalendarClient(config).authorize(code, verifier);
@@ -53,11 +62,12 @@ export class GoogleCalendarService {
       }
       throw new ServiceUnavailableException('Google no completó la conexión. Vuelve a intentarlo.');
     }
+    if (!cleanupConnectionId) await this.requireAccess(owner);
     const result = await this.store.save(owner, {
       subject: account.subject,
       email: account.email,
       ciphertext: account.refreshToken ? sealGoogleValue(config, owner, 'refresh', account.refreshToken) : undefined,
-    });
+    }, cleanupConnectionId);
     if (result === 'different-account') {
       throw new ConflictException({ code: 'GOOGLE_CALENDAR_ACCOUNT_MISMATCH', message: 'Selecciona la cuenta ya vinculada.' });
     }
@@ -67,8 +77,9 @@ export class GoogleCalendarService {
 
   async resync(principal: DentistryPrincipal) {
     this.config();
-    await this.requirePractitioner(principal);
-    if (!await this.store.requestSync(ownerOf(principal))) {
+    const owner = ownerOf(principal);
+    await this.requireAccess(owner);
+    if (!await this.store.requestSync(owner)) {
       throw new ConflictException('Conecta Google Calendar antes de sincronizar.');
     }
   }
@@ -83,9 +94,17 @@ export class GoogleCalendarService {
     return env.googleCalendar;
   }
 
-  private async requirePractitioner(principal: DentistryPrincipal) {
-    if (!(await this.store.branches(ownerOf(principal))).length) {
-      throw new ForbiddenException('Solo los profesionales con acceso a la agenda pueden conectar Google Calendar.');
+  private async requireAccess(owner: CalendarOwner) {
+    const access = await this.store.access(owner);
+    if (access.allowed) return;
+    if (access.reason === 'PLAN_NOT_INCLUDED') {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'MODULE_NOT_IN_PLAN',
+        module: 'googleCalendar',
+        message: 'El plan vigente de tu organización no incluye la sincronización con Google Calendar.',
+      });
     }
+    throw new ForbiddenException('Solo los profesionales con acceso a la agenda pueden conectar Google Calendar.');
   }
 }

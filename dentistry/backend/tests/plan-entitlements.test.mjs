@@ -81,8 +81,9 @@ test('HAG-155: la función voiceCommands habilita el módulo commands', () => {
 test('HAG-155: un snapshot antiguo (modules null) no habilita los módulos de pago', () => {
   const legacy = parsePlanEntitlements({ schemaVersion: 1 });
   assert.equal(legacy.modules, null);
-  assert.deepEqual([...EXPLICIT_ONLY_MODULES], ['commands']);
+  assert.deepEqual([...EXPLICIT_ONLY_MODULES], ['commands', 'googleCalendar']);
   assert.equal(isModuleEnabled(legacy, 'commands'), false);
+  assert.equal(isModuleEnabled(legacy, 'googleCalendar'), false);
   assert.equal(isModuleEnabled(legacy, 'patients'), true, 'los demás siguen habilitados');
 });
 

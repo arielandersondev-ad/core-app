@@ -1,5 +1,6 @@
 import type { CreatePlan, Plan, UpdatePlan } from '../entities/plan.entity.js';
 import type {
+  ApplyGoogleCalendarToAssignment,
   AssignPlan,
   ChangeAssignmentStatus,
   OrganizationPlanAssignment,
@@ -14,4 +15,5 @@ export abstract class PlanRepository {
   abstract listAssignments(organizationId?: string): Promise<OrganizationPlanAssignment[]>;
   abstract assign(input: AssignPlan): Promise<OrganizationPlanAssignment>;
   abstract changeAssignmentStatus(input: ChangeAssignmentStatus): Promise<OrganizationPlanAssignment>;
+  abstract applyGoogleCalendar(input: ApplyGoogleCalendarToAssignment): Promise<OrganizationPlanAssignment>;
 }

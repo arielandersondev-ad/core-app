@@ -245,6 +245,7 @@ test('el arranque en producción valida CORE_INTERNAL_URL', () => {
   const load = (extra) => {
     const env = {
       PATH: process.env.PATH,
+      DOTENV_CONFIG_PATH: '/dev/null',
       NODE_ENV: 'production',
       DATABASE_URL: 'postgresql://user:pass@127.0.0.1:1/app?sslmode=require',
       FRONTEND_URL: 'http://127.0.0.1:3000',

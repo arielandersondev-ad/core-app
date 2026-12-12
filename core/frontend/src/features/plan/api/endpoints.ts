@@ -7,6 +7,8 @@ export const PLAN_ENDPOINTS = {
     `/organizations/${organizationId}/plans/${vertical}`,
   organizationVerticalStatus: (organizationId: string, vertical: string) =>
     `/organizations/${organizationId}/plans/${vertical}/status`,
+  organizationGoogleCalendar: (organizationId: string) =>
+    `/organizations/${organizationId}/plans/DENTISTRY/google-calendar`,
 } as const;
 
 export const planQueryKeys = {

@@ -19,9 +19,10 @@ export async function GET(request: NextRequest) {
         const response = await sendCalendarOAuth("callback", { code, state });
         if (response.ok) result = "connected";
         else if (response.status === 401) result = "session-ended";
-        else if (response.status === 409) {
+        else if (response.status === 409 || response.status === 403) {
           const body = await response.json().catch(() => null) as { code?: string } | null;
           if (body?.code === "GOOGLE_CALENDAR_ACCOUNT_MISMATCH") result = "different-account";
+          if (body?.code === "MODULE_NOT_IN_PLAN") result = "plan-unavailable";
         }
       } catch {
         result = "error";

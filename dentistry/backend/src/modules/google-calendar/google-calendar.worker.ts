@@ -47,6 +47,10 @@ export class GoogleCalendarWorker implements OnApplicationBootstrap, OnModuleDes
         await this.store.remove(connection);
         return;
       }
+      if (connection.status !== 'DISCONNECTING' && !(await this.store.access(connection)).allowed) {
+        await this.store.finish(connection, next(), { lastErrorCode: null });
+        return;
+      }
       const secret = openGoogleValue(config, connection, 'refresh', connection.refreshTokenCiphertext);
       const token = await client.refresh(secret, signal);
       if (connection.status === 'DISCONNECTING') {
@@ -56,12 +60,15 @@ export class GoogleCalendarWorker implements OnApplicationBootstrap, OnModuleDes
       }
 
       let calendar = connection.calendarReference;
-      if (!calendar && (await this.store.branches(connection)).length) {
+      if (!calendar) {
         calendar = await client.createCalendar(token, signal);
         if (!await this.store.setCalendar(connection, calendar)) return;
       }
-      if (calendar) await this.reconcile(client, token, connection, calendar, signal, false);
-      await this.store.finish(connection, next(), { lastSyncedAt: new Date(), lastErrorCode: null });
+      const synced = await this.reconcile(client, token, connection, calendar, signal, false);
+      await this.store.finish(connection, next(), {
+        lastSyncedAt: synced ? new Date() : undefined,
+        lastErrorCode: null,
+      });
     } catch (error) {
       const missing = error instanceof GoogleCalendarError && error.calendarMissing;
       if (missing && connection.status === 'DISCONNECTING') {
@@ -83,9 +90,15 @@ export class GoogleCalendarWorker implements OnApplicationBootstrap, OnModuleDes
   ) {
     const existing = await client.listEvents(token, calendar, connection.id, signal);
     const now = new Date();
-    const branchIds = removeOnly ? [] : await this.store.branches(connection);
-    const { appointments, branchZones } = await this.store.upcoming(connection, branchIds, now);
+    if (removeOnly) {
+      await reconcileCalendar(client, token, calendar, connection.id, existing, new Map(), now, signal);
+      return true;
+    }
+    const access = await this.store.access(connection);
+    if (!access.allowed) return false;
+    const { appointments, branchZones } = await this.store.upcoming(connection, access.branchIds, now);
     const desired = calendarProjection(connection, appointments, branchZones, now);
     await reconcileCalendar(client, token, calendar, connection.id, existing, desired, now, signal);
+    return true;
   }
 }

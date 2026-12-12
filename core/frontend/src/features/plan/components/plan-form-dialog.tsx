@@ -132,7 +132,7 @@ export function PlanFormDialog({ open, plan, onClose }: Props) {
             <Input id="plan-limit-file-storage" inputMode="numeric" label="Almacenamiento de archivos (MB)" placeholder="2048" error={form.formState.errors.fileStorageMbLimit?.message} {...form.register('fileStorageMbLimit')} />
             <Input id="plan-limit-files-per-patient" inputMode="numeric" label="Máx. archivos por paciente" placeholder="50" error={form.formState.errors.filesPerPatientLimit?.message} {...form.register('filesPerPatientLimit')} />
           </div>
-          {plan && <p className="sm:col-span-2 text-xs text-muted-foreground">Los cambios de funciones y límites aplican a nuevas asignaciones; las vigentes conservan su configuración hasta reasignarse.</p>}
+          {plan && <p className="sm:col-span-2 text-xs text-muted-foreground">Los cambios aplican a nuevas asignaciones. Para actualizar Google Calendar en una asignación vigente, aplica el cambio desde la lista de asignaciones.</p>}
           {plan && <label className="sm:col-span-2 flex items-center gap-3 rounded-md border border-border p-4 text-sm"><input type="checkbox" className="size-4 accent-primary" {...form.register('isActive')} /> Disponible para nuevas asignaciones</label>}
           {mutation.isError && <p role="alert" className="sm:col-span-2 rounded-md border border-danger/30 bg-danger-subtle p-3 text-sm text-danger">{mutationMessage(mutation.error)}</p>}
         </div>

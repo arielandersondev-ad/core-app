@@ -32,9 +32,13 @@ export function openGoogleValue(
   return Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString('utf8');
 }
 
-export function calendarAuthorization(config: GoogleCalendarConfig, owner: CalendarOwner, now: number) {
+export function calendarAuthorization(
+  config: GoogleCalendarConfig, owner: CalendarOwner, now: number, cleanupConnectionId?: string,
+) {
   const verifier = randomBytes(32).toString('base64url');
-  const state = sealGoogleValue(config, owner, 'oauth', JSON.stringify({ verifier, expiresAt: now + STATE_TTL_MS }));
+  const state = sealGoogleValue(config, owner, 'oauth', JSON.stringify({
+    verifier, expiresAt: now + STATE_TTL_MS, cleanupConnectionId,
+  }));
   const url = new URL(GOOGLE_ACCOUNT_URL);
   url.search = new URLSearchParams({
     client_id: config.clientId,
@@ -50,16 +54,19 @@ export function calendarAuthorization(config: GoogleCalendarConfig, owner: Calen
   return { authorizationUrl: url.toString(), state };
 }
 
-export function oauthVerifier(config: GoogleCalendarConfig, owner: CalendarOwner, state: string, now: number) {
+export function readCalendarAuthorizationState(config: GoogleCalendarConfig, owner: CalendarOwner, state: string, now: number) {
   try {
     const payload = JSON.parse(openGoogleValue(config, owner, 'oauth', state)) as {
       verifier: string;
       expiresAt: number;
+      cleanupConnectionId?: string;
     };
-    if (!/^[\w-]{43}$/.test(payload.verifier) || !Number.isFinite(payload.expiresAt) || payload.expiresAt <= now) {
+    if (typeof payload.verifier !== 'string' || !/^[\w-]{43}$/.test(payload.verifier) ||
+        !Number.isFinite(payload.expiresAt) || payload.expiresAt <= now ||
+        (payload.cleanupConnectionId !== undefined && typeof payload.cleanupConnectionId !== 'string')) {
       throw new Error();
     }
-    return payload.verifier;
+    return { verifier: payload.verifier, cleanupConnectionId: payload.cleanupConnectionId };
   } catch {
     throw new BadRequestException('La autorización de Google venció o pertenece a otra sesión.');
   }

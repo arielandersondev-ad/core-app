@@ -10,6 +10,7 @@ import {
   UpdatePlanUseCase,
 } from './application/use-case/plan-catalog.use-cases.js';
 import {
+  ApplyGoogleCalendarToAssignmentUseCase,
   AssignPlanUseCase,
   ChangePlanAssignmentStatusUseCase,
   ListPlanAssignmentsUseCase,
@@ -29,6 +30,7 @@ import { OrganizationPlanAssignmentController } from './presentation/http/organi
     DeletePlanUseCase,
     ListPlanAssignmentsUseCase,
     AssignPlanUseCase,
+    ApplyGoogleCalendarToAssignmentUseCase,
     ChangePlanAssignmentStatusUseCase,
   ],
 })

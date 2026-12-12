@@ -20,6 +20,9 @@ test("Plan: habilita solo los módulos incluidos", () => {
   assert.equal(isModuleEnabled(BASIC, "payments"), false);
   assert.equal(isModuleEnabled({ ...BASIC, modules: null }, "payments"), true);
   assert.equal(isModuleEnabled(null, "agenda"), false);
+  assert.equal(isModuleEnabled({ ...BASIC, modules: null }, "googleCalendar"), false);
+  assert.equal(isModuleEnabled(BASIC, "googleCalendar"), false);
+  assert.equal(isModuleEnabled({ ...BASIC, modules: [...BASIC.modules, "googleCalendar"] }, "googleCalendar"), true);
 });
 
 test("HAG-155 Plan: «Comandos de voz e IA» exige su función explícita", () => {

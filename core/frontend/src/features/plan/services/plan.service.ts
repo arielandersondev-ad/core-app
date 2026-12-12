@@ -1,7 +1,7 @@
 import { api } from '@/infrastructure/http/api';
 import { PLAN_ENDPOINTS } from '../api/endpoints';
 import type {
-  AssignPlanPayload, CreatePlanPayload, Plan, OrganizationPlanAssignment, UpdateAssignmentStatusPayload, UpdatePlanPayload,
+  ApplyGoogleCalendarPayload, AssignPlanPayload, CreatePlanPayload, Plan, OrganizationPlanAssignment, UpdateAssignmentStatusPayload, UpdatePlanPayload,
 } from '../types/plan';
 
 export const planService = {
@@ -36,6 +36,10 @@ export const planService = {
   },
   async updateAssignmentStatus(organizationId: string, vertical: string, payload: UpdateAssignmentStatusPayload): Promise<OrganizationPlanAssignment> {
     const { data } = await api.patch<OrganizationPlanAssignment>(PLAN_ENDPOINTS.organizationVerticalStatus(organizationId, vertical), payload);
+    return data;
+  },
+  async applyGoogleCalendar(organizationId: string, payload: ApplyGoogleCalendarPayload): Promise<OrganizationPlanAssignment> {
+    const { data } = await api.patch<OrganizationPlanAssignment>(PLAN_ENDPOINTS.organizationGoogleCalendar(organizationId), payload);
     return data;
   },
 };

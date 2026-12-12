@@ -8,12 +8,15 @@ import { isolatedPostgres } from '../../../packages/db/tests/support/isolated-po
 import { parseGoogleCalendarConfig } from '../dist/config/google-calendar-env.js';
 import { GoogleCalendarError } from '../dist/modules/google-calendar/google-calendar-client.js';
 import {
-  CALENDAR_SCOPE, calendarAuthorization, oauthVerifier, openGoogleValue, sealGoogleValue,
+  CALENDAR_SCOPE, calendarAuthorization, readCalendarAuthorizationState, openGoogleValue, sealGoogleValue,
 } from '../dist/modules/google-calendar/google-calendar-oauth.js';
 import {
   calendarProjection, reconcileCalendar,
 } from '../dist/modules/google-calendar/google-calendar-reconciliation.js';
 import { GoogleCalendarStore } from '../dist/modules/google-calendar/google-calendar-store.js';
+import { GoogleCalendarService } from '../dist/modules/google-calendar/google-calendar.service.js';
+import { GoogleCalendarWorker } from '../dist/modules/google-calendar/google-calendar.worker.js';
+import { env } from '../dist/config/env.js';
 import { TimeZoneResolver } from '../dist/common/infrastructure/time-zone.resolver.js';
 import { PrismaPractitionerDirectory } from '../dist/modules/practitioner/infrastructure/prisma-practitioner.directory.js';
 
@@ -42,10 +45,10 @@ test('OAuth vincula PKCE y la credencial cifrada a la organización y al profesi
   assert.equal(searchParams.get('state'), state);
   assert.equal(searchParams.get('access_type'), 'offline');
   assert.deepEqual(searchParams.get('scope').split(' '), ['openid', 'email', CALENDAR_SCOPE]);
-  const verifier = oauthVerifier(config, ana, state, instant);
+  const { verifier } = readCalendarAuthorizationState(config, ana, state, instant);
   assert.equal(searchParams.get('code_challenge'), createHash('sha256').update(verifier).digest('base64url'));
-  assert.throws(() => oauthVerifier(config, luis, state, instant));
-  assert.throws(() => oauthVerifier(config, ana, state, instant + 600_000));
+  assert.throws(() => readCalendarAuthorizationState(config, luis, state, instant));
+  assert.throws(() => readCalendarAuthorizationState(config, ana, state, instant + 600_000));
   const ciphertext = sealGoogleValue(config, ana, 'refresh', 'refresh secreto');
   assert.ok(!ciphertext.includes('refresh secreto'));
   assert.equal(openGoogleValue(config, ana, 'refresh', ciphertext), 'refresh secreto');
@@ -106,11 +109,17 @@ test('migración y repositorio aislados limitan la exportación al profesional y
   await book(luis.practitionerMembershipId);
   await book(null);
 
+  let modules = ['appointments'];
   const store = new GoogleCalendarStore(db, new PrismaPractitionerDirectory(db), {
-    read: async () => ({ modules: ['appointments'] }),
+    read: async () => ({ modules }),
   }, new TimeZoneResolver(db));
-  const branches = await store.branches(ana);
-  assert.deepEqual(branches, [branch.id]);
+  assert.deepEqual(await store.access(ana), { allowed: false, reason: 'PLAN_NOT_INCLUDED' });
+  modules = ['googleCalendar'];
+  assert.deepEqual(await store.access(ana), { allowed: false, reason: 'PLAN_NOT_INCLUDED' });
+  modules = ['appointments', 'googleCalendar'];
+  const access = await store.access(ana);
+  assert.deepEqual(access, { allowed: true, branchIds: [branch.id] });
+  const branches = access.branchIds;
   const confirmed = await store.upcoming(ana, branches, now);
   assert.deepEqual(confirmed.appointments.map(({ id }) => id), [anaAppointment.id]);
   assert.equal(confirmed.branchZones.get(branch.id), 'America/Lima');
@@ -129,8 +138,77 @@ test('migración y repositorio aislados limitan la exportación al profesional y
   await store.finish(lease, new Date(now.getTime() + 120_000), { lastErrorCode: null });
   const cleanup = await store.claim(now);
   assert.equal(cleanup.status, 'DISCONNECTING');
-  await store.remove(cleanup);
+  await store.finish(cleanup, now, { lastErrorCode: 'GOOGLE_RECONNECT_REQUIRED', reconnect: true });
+  const account = { subject: 'ana', email: 'ana@example.test', ciphertext: 'replacement' };
+  assert.equal(await store.save(ana, account), 'busy');
+  assert.equal(await store.save(ana, account, randomUUID()), 'busy');
+  assert.equal(await store.save(ana, { ...account, subject: 'other' }, cleanup.id), 'different-account');
+  assert.equal(await store.save(ana, account, cleanup.id), 'saved');
+  const renewedCleanup = await store.claim(now);
+  assert.equal(renewedCleanup.status, 'DISCONNECTING');
+  await store.remove(renewedCleanup);
   assert.equal(await store.connection(ana), null);
+});
+
+test('al perder el plan se bloquean OAuth y resync, se pausa el worker y aún se puede desconectar', async (t) => {
+  const owner = { organizationId: randomUUID(), practitionerMembershipId: randomUUID() };
+  const principal = { organizationId: owner.organizationId, membershipId: owner.practitionerMembershipId };
+  const googleCalendar = {
+    clientId: 'test', clientSecret: 'test', redirectUri: 'http://localhost:3001/api/integrations/google-calendar/callback',
+    encryptionKey: Buffer.alloc(32, 1),
+  };
+  t.mock.property(env, 'googleCalendar', googleCalendar);
+  const connection = {
+    ...owner, id: randomUUID(), status: 'ACTIVE', calendarReference: 'calendar-test',
+    refreshTokenCiphertext: sealGoogleValue(googleCalendar, owner, 'refresh', 'fake-token'),
+  };
+  let allowed = true;
+  let disconnect;
+  const finishes = [];
+  const store = {
+    access: async () => allowed ? { allowed, branchIds: [] } : { allowed, reason: 'PLAN_NOT_INCLUDED' },
+    connection: async () => connection,
+    claim: async () => connection,
+    finish: async (_connection, _next, result) => { finishes.push(result); },
+    upcoming: async () => ({ appointments: [], branchZones: new Map() }),
+    requestDisconnect: async (scope, removeUpcoming) => { disconnect = [scope, removeUpcoming]; },
+  };
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    requests.push(new URL(url).hostname);
+    return requests.length === 1 ? Response.json({ access_token: 'fake-access' }) : Response.json({ items: [] });
+  });
+  const calendar = new GoogleCalendarService(store);
+  const worker = new GoogleCalendarWorker(store);
+  const { state } = await calendar.start(principal);
+  allowed = false;
+  const blocked = (error) => error.getResponse().code === 'MODULE_NOT_IN_PLAN';
+  await assert.rejects(calendar.start(principal), blocked);
+  await assert.rejects(calendar.complete(principal, 'fake-code', state), blocked);
+  await assert.rejects(calendar.resync(principal), blocked);
+  assert.equal((await calendar.status(principal)).pauseReason, 'PLAN_NOT_INCLUDED');
+  await worker.tick();
+  assert.equal(requests.length, 0);
+  assert.equal(finishes[0].lastSyncedAt, undefined);
+  await calendar.disconnect(principal, true);
+  assert.deepEqual(disconnect, [owner, true]);
+
+  allowed = true;
+  await worker.tick();
+  assert.deepEqual(requests, ['oauth2.googleapis.com', 'www.googleapis.com']);
+  assert.ok(finishes[1].lastSyncedAt instanceof Date);
+  assert.equal((await calendar.status(principal)).pauseReason, null);
+
+  allowed = false;
+  connection.status = 'RECONNECT_REQUIRED';
+  connection.removeUpcomingEvents = true;
+  const cleanupAuth = await calendar.start(principal);
+  assert.equal(readCalendarAuthorizationState(googleCalendar, owner, cleanupAuth.state, Date.now()).cleanupConnectionId, connection.id);
+  await assert.rejects(calendar.complete(principal, 'fake-code', state), { status: 409 });
+  allowed = true;
+  connection.removeUpcomingEvents = false;
+  await assert.rejects(calendar.complete(principal, 'fake-code', cleanupAuth.state), { status: 409 });
+  assert.equal(requests.length, 2);
 });
 
 test('el espejo retira la cita reasignada, repara un borrado y reconoce una respuesta perdida', async () => {

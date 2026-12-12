@@ -24,6 +24,9 @@ export const planFormSchema = z.object({
   fileStorageMbLimit: optionalLimit,
   filesPerPatientLimit: optionalLimit,
 }).superRefine((values, context) => {
+  if (values.features.includes('googleCalendar') && !values.features.includes('appointments')) {
+    context.addIssue({ code: 'custom', path: ['features'], message: 'Google Calendar requiere Agenda y citas.' });
+  }
   // Con archivos habilitados ambos cupos son obligatorios: ausente no es ilimitado.
   if (!values.features.includes('files')) return;
   if (values.fileStorageMbLimit === '') {

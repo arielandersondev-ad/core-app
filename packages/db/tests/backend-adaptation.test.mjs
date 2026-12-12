@@ -75,6 +75,9 @@ const { PrismaPatientRepository } = await import(
 const { PrismaPlanEntitlementsReader } = await import(
   '../../../dentistry/backend/dist/modules/auth/infrastructure/prisma-plan-entitlements.reader.js'
 );
+const { isModuleEnabled } = await import(
+  '../../../dentistry/backend/dist/modules/auth/application/contracts/plan-entitlements.js'
+);
 const { CreatePatientUseCase } = await import(
   '../../../dentistry/backend/dist/modules/patient/application/use-case/create-patient.use-case.js'
 );
@@ -176,6 +179,62 @@ test(
         },
       );
       const plans = new PrismaPlanRepository(db);
+      await t.test('Google Calendar se aplica a una sola asignación sin cambiar vigencia ni cupos', async () => {
+        const clinic = (name) => core.Organization.create({ name, country: 'BO', timezone: 'America/La_Paz' });
+        const first = await clinic('Piloto Calendar A');
+        const second = await clinic('Piloto Calendar B');
+        const entitlements = {
+          features: { appointments: true, clinicalHistory: true, voiceCommands: true },
+          limits: { patients: 200, branches: 2, members: 5 },
+        };
+        const plan = await plans.create({
+          code: 'CALENDAR_PILOT', name: 'Piloto', vertical: 'DENTISTRY', type: 'PUBLIC',
+          durationDays: 30, description: null, priceMinor: null, currency: null, isActive: true, entitlements,
+        });
+        const assign = (org) => plans.assign({
+          organizationId: org.id, vertical: 'DENTISTRY', planId: plan.id, status: 'ACTIVE',
+          startsAt: new Date(Date.now() - 60_000),
+        });
+        const assignment = await assign(first);
+        await assign(second);
+        const lastRenewedAt = new Date(Date.now() - 120_000);
+        await core.OrganizationPlanAssignment.where({ id: assignment.id }).update({
+          renewalCount: 2, renewalPreference: 'WANTS_RENEWAL', lastRenewedAt,
+        });
+        await plans.update(plan.id, {
+          entitlements: { ...entitlements, features: { ...entitlements.features, googleCalendar: true } },
+        });
+        const reader = new PrismaPlanEntitlementsReader(dentistryDb);
+        const enabledFor = async (org) => isModuleEnabled(await reader.read(org.id), 'googleCalendar');
+        assert.equal(await enabledFor(first), false);
+        const input = {
+          organizationId: first.id, planId: plan.id, enabled: true,
+          actorUserId: account.user.id, actorMembershipId: actor,
+        };
+        await assert.rejects(plans.applyGoogleCalendar({ ...input, enabled: false }), { status: 409 });
+        const enabled = await plans.applyGoogleCalendar(input);
+        assert.deepEqual(enabled.entitlementsSnapshot, {
+          schemaVersion: 1, ...entitlements, features: { ...entitlements.features, googleCalendar: true },
+        });
+        assert.deepEqual(enabled.startsAt, assignment.startsAt);
+        assert.deepEqual(enabled.endsAt, assignment.endsAt);
+        assert.equal(enabled.renewalCount, 2);
+        assert.equal(enabled.renewalPreference, 'WANTS_RENEWAL');
+        assert.deepEqual(enabled.lastRenewedAt, lastRenewedAt);
+        assert.equal(await enabledFor(first), true);
+        assert.equal(await enabledFor(second), false);
+        await plans.applyGoogleCalendar(input);
+        const notes = await core.AuditLog.where({
+          organizationId: first.id, action: 'ORGANIZATION_PLAN_GOOGLE_CALENDAR_APPLIED',
+        }).all();
+        assert.equal(notes.length, 1);
+        assert.equal(notes[0].actorMembershipId, actor);
+        assert.equal(notes[0].userId, account.user.id);
+        await plans.update(plan.id, { entitlements });
+        await plans.applyGoogleCalendar({ ...input, enabled: false });
+        assert.equal(await enabledFor(first), false);
+        assert.equal(isModuleEnabled(await reader.read(first.id), 'appointments'), true);
+      });
       await t.test(
         'crea plan, captura snapshot y conserva acceso tras retirar el catálogo',
         async () => {

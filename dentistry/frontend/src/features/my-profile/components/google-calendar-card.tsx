@@ -12,6 +12,7 @@ type CalendarStatus = {
   lastSyncedAt?: string | null;
   errorCode?: string | null;
   cleanupPending?: boolean;
+  pauseReason?: "PLAN_NOT_INCLUDED" | "PRACTITIONER_INELIGIBLE" | null;
 };
 
 const endpoint = "/api/dentistry/integrations/google-calendar";
@@ -21,6 +22,7 @@ const redirectMessages: Record<string, string> = {
   error: "No se pudo vincular Google Calendar. Inténtalo otra vez.",
   "session-ended": "Vuelve a iniciar sesión y conecta Google Calendar otra vez.",
   "different-account": "Selecciona la misma cuenta de Google que ya estaba vinculada.",
+  "plan-unavailable": "El plan vigente de tu organización no incluye Google Calendar.",
 };
 const buttonClass = "min-h-10 rounded-md border border-border px-3 py-2 text-sm font-medium disabled:opacity-50";
 
@@ -68,6 +70,8 @@ export function GoogleCalendarCard({ result, membershipId, organizationId }: {
   const reconnect = connection?.status === "RECONNECT_REQUIRED";
   const disconnecting = connection?.status === "DISCONNECTING";
   const busy = connect.isPending || operation.isPending;
+  const paused = Boolean(connection?.pauseReason);
+  const canConnect = connection?.status === "DISCONNECTED" || (reconnect && (!paused || connection.cleanupPending));
 
   return (
     <section aria-labelledby="google-calendar-heading" className="rounded-xl border border-border bg-surface p-4 sm:p-6">
@@ -80,19 +84,22 @@ export function GoogleCalendarCard({ result, membershipId, organizationId }: {
           Última sincronización: {new Date(connection.lastSyncedAt).toLocaleString("es-BO")}
         </p>
       )}
-      {active && !connection.lastSyncedAt && <p className="mb-2 text-sm">Primera sincronización pendiente.</p>}
-      {connection?.errorCode === "SYNC_RETRYING" && <p className="mb-2 text-sm">Google Calendar no respondió. Volveremos a intentarlo.</p>}
-      {reconnect && <p className="mb-2 text-sm">{connection.cleanupPending
+      {paused && <p role="status" className="mb-2 text-sm">{connection?.pauseReason === "PLAN_NOT_INCLUDED"
+        ? "Sincronización pausada. El plan vigente de tu organización no incluye Google Calendar."
+        : "Sincronización pausada. Tu membresía ya no tiene acceso a la agenda."}</p>}
+      {active && !paused && !connection.lastSyncedAt && <p className="mb-2 text-sm">Primera sincronización pendiente.</p>}
+      {!paused && connection?.errorCode === "SYNC_RETRYING" && <p className="mb-2 text-sm">Google Calendar no respondió. Volveremos a intentarlo.</p>}
+      {reconnect && (!paused || connection.cleanupPending) && <p className="mb-2 text-sm">{connection.cleanupPending
         ? "Reconecta la misma cuenta para retirar las citas futuras, o desconecta conservándolas."
         : "Reconecta tu cuenta para reanudar la sincronización."}</p>}
       {disconnecting && <p className="mb-2 text-sm" role="status">Desconexión en curso.</p>}
       <div className="mt-3 flex flex-wrap gap-2">
-        {(connection?.status === "DISCONNECTED" || reconnect) && (
+        {canConnect && (
           <button type="button" className={buttonClass} disabled={busy} onClick={() => connect.mutate()}>
             {reconnect ? "Reconectar Google Calendar" : "Conectar Google Calendar"}
           </button>
         )}
-        {active && <button type="button" className={buttonClass} disabled={busy} onClick={() => operation.mutate("sync")}>Volver a sincronizar</button>}
+        {active && !paused && <button type="button" className={buttonClass} disabled={busy} onClick={() => operation.mutate("sync")}>Volver a sincronizar</button>}
         {(active || reconnect) && !confirmDisconnect && (
           <button type="button" className={buttonClass} disabled={busy} onClick={() => {
             setRemoveUpcomingEvents(!reconnect);

@@ -52,6 +52,12 @@ const proxyRules: readonly ProxyRule[] = [
     pattern: new RegExp(`^organizations/(${UUID_SEGMENT})/plans/([A-Z][A-Z0-9_]*)/status$`),
     backendPath: (match) => `/organizations/${match[1]}/plans/${match[2]}/status`,
   },
+  {
+    methods: ['PATCH'],
+    pattern: new RegExp(`^organizations/(${UUID_SEGMENT})/plans/DENTISTRY/google-calendar$`),
+    backendPath: (match) => `/organizations/${match[1]}/plans/DENTISTRY/google-calendar`,
+    forwardQuery: false,
+  },
 
   //organizasiones
   {

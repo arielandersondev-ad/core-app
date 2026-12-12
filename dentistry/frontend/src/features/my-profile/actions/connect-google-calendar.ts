@@ -10,7 +10,15 @@ import {
 export async function connectGoogleCalendar() {
   try {
     const response = await sendCalendarOAuth("authorize", {});
-    if (!response.ok) return { error: "No se pudo iniciar la conexión con Google Calendar." };
+    if (!response.ok) {
+      if (response.status === 403) {
+        const body = await response.json().catch(() => null) as { code?: string } | null;
+        if (body?.code === "MODULE_NOT_IN_PLAN") {
+          return { error: "El plan vigente de tu organización no incluye Google Calendar." };
+        }
+      }
+      return { error: "No se pudo iniciar la conexión con Google Calendar." };
+    }
     const data = await response.json() as { authorizationUrl: string; state: string };
     const destination = URL.parse(data.authorizationUrl);
     if (!destination || destination.origin !== "https://accounts.google.com" ||

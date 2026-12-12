@@ -91,7 +91,7 @@ traduce al módulo `commands` (`MODULE_FEATURES` en
   `GET /patients/resolve` no cambia: es una lectura de pacientes (módulo `patients`).
 - **Excepción a los snapshots antiguos**: un snapshot sin `features`
   (`modules: null`) habilita todos los módulos salvo los de `EXPLICIT_ONLY_MODULES`
-  (hoy solo `commands`). `/auth/me` sigue enviando `modules: null` y el frontend
+  (incluidos `commands` y `googleCalendar`). `/auth/me` sigue enviando `modules: null` y el frontend
   aplica la misma regla (`shared/plan/plan-access.ts`).
 - Frontend: sin el módulo no se muestra el botón de la barra superior, Ctrl+K /
   Cmd+K no se intercepta y la paleta no se monta. Si la sesión está desactualizada
