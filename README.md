@@ -217,6 +217,15 @@ describe la función de reenviar solicitudes y **middleware** identifica una
 pieza interna del procesamiento. Un middleware puede formar parte del BFF, pero
 no son términos equivalentes.
 
+### Selector de perfiles de desarrollo de Dentistry
+
+`DEV_TOKEN_EXCHANGE_SECRET` se usa exclusivamente para el selector de perfiles
+de Dentistry en desarrollo. Si usas el selector, configura el mismo valor de al
+menos 24 caracteres en `core/backend/.env` y `dentistry/frontend/.env`. Core
+valida ese secreto antes de emitir una sesión para el perfil elegido. En
+producción, deja la variable sin configurar. Consulta la
+[configuración del selector](dentistry/frontend/README.md#perfiles-de-desarrollo).
+
 ### `config`
 
 Centraliza configuración estable de la aplicación, como los elementos y rutas
