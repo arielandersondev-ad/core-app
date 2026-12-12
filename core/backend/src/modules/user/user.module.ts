@@ -1,3 +1,7 @@
+import { ClinicTeamTokenVerifier } from '../auth/infrastructure/security/jwt/jose-access-token-verifier.js';
+import { ClinicTeamReader } from './infrastructure/clinic-team.js';
+import { ClinicTeamController } from './presentation/http/clinic-team.controller.js';
+import { ClinicTeamGuard } from './presentation/http/guards/clinic-team.guard.js';
 import { Module } from "@nestjs/common";
 import { PrismaUserRepository } from "./infrastructure/prisma-user.repository.js";
 import { BcryptPasswordHasher } from "./infrastructure/bcrypt-password-hasher.js";
@@ -29,10 +33,14 @@ import { PrismaMembershipStatusRepository } from './infrastructure/prisma-member
   imports: [AuthSecurityModule],
   controllers: [
     UserController,
+    ClinicTeamController,
     OrganizationUserController,
     MembershipRoleController,
   ],
   providers: [
+    ClinicTeamTokenVerifier,
+    ClinicTeamReader,
+    ClinicTeamGuard,
     {
       provide: UserRepository,
       useClass: PrismaUserRepository,

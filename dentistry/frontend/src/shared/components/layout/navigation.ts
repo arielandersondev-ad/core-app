@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Icons } from "../icons/icons";
-import { isModuleEnabled, type DentistryModule, type SessionPlan } from "@/shared/plan/plan-access";
+import { canViewTeam, isModuleEnabled, type DentistryModule, type SessionPlan } from "@/shared/plan/plan-access";
 import { BRANCH_SWITCH_PERMISSION } from "@/infrastructure/auth/session";
 
 export type AppSection =
@@ -91,7 +91,8 @@ export function navItemsForPlan(plan: SessionPlan | null, permissions: readonly 
   return NAV_ITEMS.filter(
     (item) =>
       (item.module === null || isModuleEnabled(plan, item.module)) &&
-      (!item.permission || permissions.includes(item.permission)),
+      (!item.permission || permissions.includes(item.permission) ||
+        (item.section === "mi-clinica" && canViewTeam(plan, permissions))),
   );
 }
 

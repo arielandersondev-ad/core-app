@@ -12,13 +12,14 @@ export type DentistryModule =
   | "files"
   /** Paleta de comandos con IA (función `voiceCommands`, extra de pago); sin ruta propia. */
   | "commands"
-  | "googleCalendar";
+  | "googleCalendar"
+  | "teamManagement";
 
 /**
  * Extras de pago (HAG-155): un plan anterior a las funciones (`modules: null`) no
  * los habilita; exigen su función explícita. Igual que EXPLICIT_ONLY_MODULES del backend.
  */
-export const EXPLICIT_ONLY_MODULES: ReadonlySet<DentistryModule> = new Set<DentistryModule>(["commands", "googleCalendar"]);
+export const EXPLICIT_ONLY_MODULES: ReadonlySet<DentistryModule> = new Set<DentistryModule>(["commands", "googleCalendar", "teamManagement"]);
 
 export type SessionPlan = {
   /** null: plan anterior a las funciones por plan; no restringe módulos salvo EXPLICIT_ONLY_MODULES. */
@@ -32,6 +33,10 @@ export function isModuleEnabled(plan: SessionPlan | null, module: DentistryModul
   if (!plan) return false;
   if (plan.modules === null) return !EXPLICIT_ONLY_MODULES.has(module);
   return plan.modules.includes(module);
+}
+
+export function canViewTeam(plan: SessionPlan | null, permissions: readonly string[]) {
+  return isModuleEnabled(plan, "teamManagement") && permissions.includes("dentistry:team:read");
 }
 
 /** Rutas de plataforma que pertenecen a un módulo del plan. */

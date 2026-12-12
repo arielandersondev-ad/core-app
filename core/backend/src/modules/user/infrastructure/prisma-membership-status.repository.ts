@@ -9,6 +9,7 @@ import {
   type ChangeMembershipStatusResult,
 } from '../domain/entities/membership-status.js';
 import { MembershipStatusRepository } from '../domain/repositories/membership-status.repository.js';
+import { assertClinicTeamChange } from './clinic-team.js';
 import { countRoleManagers, lockOrganizationRoles } from './organization-role-managers.js';
 
 /** Versión del payload `metadata` de MEMBERSHIP_SUSPENDED/REACTIVATED/REMOVED. */
@@ -44,6 +45,9 @@ export class PrismaMembershipStatusRepository extends MembershipStatusRepository
       // Mismo bloqueo que el cambio de roles: ambos pueden dejar a la organización sin
       // propietario y deben verse uno al otro.
       await lockOrganizationRoles(tx, organizationId);
+      if (input.team) {
+        await assertClinicTeamChange(tx.orm, input.team, organizationId, userId, action);
+      }
 
       const organization = await tx.orm.core.Organization.first({ id: organizationId });
       const membership = organization && !organization.deletedAt
@@ -136,6 +140,7 @@ export class PrismaMembershipStatusRepository extends MembershipStatusRepository
         metadata: {
           schemaVersion: MEMBERSHIP_STATUS_AUDIT_SCHEMA_VERSION,
           targetUserId: userId,
+          ...(input.team ? { source: 'dentistry' } : {}),
           previousStatus,
           status,
           reason: input.reason,

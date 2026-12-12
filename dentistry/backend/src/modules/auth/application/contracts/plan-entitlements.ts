@@ -12,6 +12,7 @@ export const DENTISTRY_MODULES = [
   'files',
   'commands',
   'googleCalendar',
+  'teamManagement',
 ] as const;
 
 export type DentistryModule = (typeof DENTISTRY_MODULES)[number];
@@ -34,6 +35,7 @@ export const MODULE_FEATURES: Readonly<Record<DentistryModule, string>> = {
   files: 'files',
   commands: 'voiceCommands',
   googleCalendar: 'googleCalendar',
+  teamManagement: 'teamManagement',
 };
 
 /**
@@ -43,6 +45,7 @@ export const MODULE_FEATURES: Readonly<Record<DentistryModule, string>> = {
 export const EXPLICIT_ONLY_MODULES: ReadonlySet<DentistryModule> = new Set<DentistryModule>([
   'commands',
   'googleCalendar',
+  'teamManagement',
 ]);
 
 export type PlanLimits = {

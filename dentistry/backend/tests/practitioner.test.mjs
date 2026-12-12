@@ -224,13 +224,15 @@ test(
       ],
     })(PractitionerHttpTestModule);
     app = await NestFactory.create(PractitionerHttpTestModule, { logger: false });
+    const { DentistrySessionReader } = await import('../dist/modules/auth/infrastructure/dentistry-session.reader.js');
+    app.get(DentistrySessionReader).isActive = async () => true;
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
     await app.listen(0, '127.0.0.1');
     const baseUrl = await app.getUrl();
 
     const token = (overrides = {}) => {
       const now = Math.floor(Date.now() / 1000);
-      return new SignJWT({ ...principal, ...overrides })
+      return new SignJWT({ sid: randomUUID(), ...principal, ...overrides })
         .setProtectedHeader({ alg: 'RS256', typ: 'at+jwt', kid: 'practitioner-http-test' })
         .setSubject(principal.sub)
         .setIssuer('practitioner-http-tests')

@@ -49,7 +49,7 @@ export function createBffLoader(session = { token: "core-issued-dentistry-token"
       }),
     },
     "@/infrastructure/config/server-env": {
-      serverEnv: { dentistryApiUrl: new URL("http://dentistry.test:3004") },
+      serverEnv: { authApiUrl: new URL("http://core.test:3002"), dentistryApiUrl: new URL("http://dentistry.test:3004") },
     },
   });
 }

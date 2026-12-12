@@ -184,13 +184,24 @@ test('GET /branches exige JWT y el permiso dentistry:branches:switch', { timeout
     ),
   })(BranchHttpTestModule);
   app = await NestFactory.create(BranchHttpTestModule, { logger: false });
+  const { DentistrySessionReader } = await import('../dist/modules/auth/infrastructure/dentistry-session.reader.js');
+  const sid = randomUUID();
+  const session = { userId: principal.sub, revokedAt: null, expiresAt: new Date(Date.now() + 60_000) };
+  let activeMembership = true;
+  const sessions = new DentistrySessionReader({ orm: { core: {
+    AuthSession: { first: async ({ id }) => id === sid ? session : null },
+    OrganizationMembership: { where: (args) => ({ first: async () =>
+      activeMembership && args.userId === principal.sub && args.organizationId === principal.organizationId &&
+      args.id === principal.membershipId && args.status === 'ACTIVE' && args.deletedAt === null ? args : null }) },
+  } } });
+  app.get(DentistrySessionReader).isActive = sessions.isActive.bind(sessions);
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   await app.listen(0, '127.0.0.1');
   const baseUrl = await app.getUrl();
 
   const token = (overrides = {}) => {
     const now = Math.floor(Date.now() / 1000);
-    return new SignJWT({ ...principal, ...overrides })
+    return new SignJWT({ sid, ...principal, ...overrides })
       .setProtectedHeader({ alg: 'RS256', typ: 'at+jwt', kid: 'branch-http-test' })
       .setSubject(principal.sub)
       .setIssuer('branch-http-tests')
@@ -220,4 +231,18 @@ test('GET /branches exige JWT y el permiso dentistry:branches:switch', { timeout
   ]);
   // Siempre la organización y la membresía del token.
   assert.deepEqual(calls, [[principal.organizationId, principal.membershipId]]);
+
+  const jwt = await token();
+  for (const overrides of [{ sid: undefined }, { sid: randomUUID() }, { organizationId: randomUUID() }]) {
+    assert.equal((await get(await token(overrides))).status, 401);
+  }
+  activeMembership = false;
+  assert.equal((await get(jwt)).status, 401);
+  session.revokedAt = new Date();
+  activeMembership = true;
+  assert.equal((await get(jwt)).status, 401, 'reactivar no revive una sesión revocada');
+  session.revokedAt = null;
+  session.expiresAt = new Date(0);
+  assert.equal((await get(jwt)).status, 401);
+  assert.equal(calls.length, 1);
 });
