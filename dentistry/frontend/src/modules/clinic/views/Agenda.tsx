@@ -58,7 +58,7 @@ export default function Agenda({ initialCitaId, initialDate, initialPractitioner
   const handleRefreshAppointments = () => agenda.handleRefreshAppointments();
 
   return (
-    <div className="w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-4 pb-24 h-full">
+    <div className="w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-4 pb-24">
       <AgendaHeader
         date={agenda.date} today={agenda.today} dayCounts={agenda.weekCounts} onDateChange={agenda.changeDate} viewMode={agenda.viewMode} onViewModeChange={agenda.setViewMode}
         totalCount={agenda.counters.totalCount} onOpenCreateModal={() => setIsCreateApptOpen(true)} toolbar={agenda.toolbar}
@@ -72,7 +72,8 @@ export default function Agenda({ initialCitaId, initialDate, initialPractitioner
         confirmedCount={agenda.counters.confirmedCount} noShowCount={agenda.counters.noShowCount}
       />
 
-      <PullToRefresh onRefresh={handleRefreshAppointments}>
+      {/* El contenido crece con las citas. El único scroll vertical es el de AppShell. */}
+      <PullToRefresh onRefresh={handleRefreshAppointments} className="h-auto! shrink-0 overflow-visible!">
         <AgendaTimeline
           viewMode={agenda.viewMode} hourRange={agenda.hourRange} isLoading={agenda.isLoading} isError={agenda.isError} isNotInPlan={isModuleNotInPlanError(agenda.error)} onRetry={() => void agenda.refetch()}
           dayAppts={agenda.dayAppts} expandedId={agenda.expandedId} onToggleExpand={agenda.handleToggleExpand}

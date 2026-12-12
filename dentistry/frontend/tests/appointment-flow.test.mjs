@@ -470,32 +470,12 @@ const readAgendaBundle = () => {
   return files.map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
 };
 
-test('HAG-45: Agenda.tsx enriquece tarjetas en Feed y Grilla con badges Paciente/Persona, teléfono y píldora Por asignar', () => {
+test('HAG-159: Feed y Grilla usan el motivo de cita y omiten insignias de persona', () => {
   const content = readAgendaBundle();
-
-  // 1. Badge sutil de Paciente y Persona
-  assert.match(content, />\s*Persona\s*<\/span>/, 'Debe renderizar badge para Persona');
-  assert.match(content, />\s*Paciente\s*<\/span>/, 'Debe renderizar badge para Paciente');
-
-  // 2. Teléfono legible directo
-  assert.match(content, /displayPhone/, 'Debe calcular teléfono legible para visualización directa');
-
-  // 3. Píldora discreta 'Por asignar' para doctor no asignado
-  assert.match(content, /Por asignar/, 'Debe renderizar píldora Por asignar cuando no hay doctor');
-
-  // 4. Servicio o Consulta / Evaluación general
-  assert.match(
-    content,
-    /Consulta \/ Evaluación general/,
-    'Debe usar fallback Consulta / Evaluación general si no hay servicio',
-  );
-
-  // 5. Motivo o nota rápida truncada con icono
-  assert.match(
-    content,
-    /cleanedNote/,
-    'Debe renderizar cleanedNote truncada cuando existe motivo o nota clínica',
-  );
+  assert.doesNotMatch(content, />\s*(Persona|Paciente)\s*<\/span>/);
+  assert.match(content, /displayPhone/);
+  assert.match(content, /Por asignar/);
+  assert.match(content, /apt\.reasonLabel \|\| DEFAULT_APPOINTMENT_LABEL/);
 });
 
 // ============================================================================
@@ -637,12 +617,9 @@ test('HAG-52: Agenda.tsx implementa timeline vertical en 2 columnas, tarjetas de
     'Tarjeta debe tener rounded-2xl, border, surface-elevated y p-4',
   );
 
-  // 3. Vista colapsada: Servicio y duración
-  assert.match(
-    content,
-    /\{svcName\}\s*·\s*\{durationMin\}\s*min/,
-    'Vista colapsada debe desplegar `${svcName} · ${durationMin} min`',
-  );
+  // 3. La duración solo acompaña a las acciones de la cita desplegada.
+  assert.doesNotMatch(content, /\{svcName\}\s*·\s*\{durationMin\}\s*min/);
+  assert.match(content, /aria-expanded=\{isExpanded\}/);
 
   // 4. Botón táctil WhatsApp y botón táctil de llamada
   assert.match(
@@ -855,7 +832,7 @@ test('HAG-66 Frontend: Ordenamiento en Agenda.tsx prioriza citas actuales/poster
   );
 });
 
-test('HAG-66 Frontend: Agenda.tsx contiene divider de citas vencidas, badge y estilos visuales', () => {
+test('HAG-159: el orden y los indicadores de vencimiento permanecen sin la etiqueta visible', () => {
   const agendaContent = readAgendaBundle();
 
   // 1. Definición y export de isAppointmentOverdue
@@ -888,12 +865,6 @@ test('HAG-66 Frontend: Agenda.tsx contiene divider de citas vencidas, badge y es
     /data-testid="overdue-appointments-divider"/,
     'Debe incluir testid del divider de citas vencidas',
   );
-  assert.match(
-    agendaContent,
-    /⏰ Citas vencidas \(hora pasada\)/,
-    'Divider debe mostrar etiqueta de citas vencidas',
-  );
-
   // 4. Efecto visual columna izquierda (Timeline)
   assert.match(
     agendaContent,
@@ -911,22 +882,14 @@ test('HAG-66 Frontend: Agenda.tsx contiene divider de citas vencidas, badge y es
     'Línea de Timeline debe ser discontinua para citas vencidas',
   );
 
-  // 5. Efecto visual tarjeta y badge
+  // 5. Efecto visual y estado accesible
   assert.match(
     agendaContent,
     /border-dashed\s+border-rose-500\/35[\s\S]*?bg-rose-500\/\[0\.03\]/,
     'Tarjeta debe tener borde discontinuo y fondo sutil rose para citas vencidas',
   );
-  assert.match(
-    agendaContent,
-    /data-testid="appointment-overdue-badge"/,
-    'Debe incluir testid del badge de cita vencida',
-  );
-  assert.match(
-    agendaContent,
-    /⏰ Vencida/,
-    'Cabecera debe incluir el badge ⏰ Vencida',
-  );
+  assert.doesNotMatch(agendaContent, /appointment-overdue-badge|⏰ (Vencida|Citas vencidas)/);
+  assert.match(agendaContent, /className="sr-only">, cita vencida/);
 });
 
 // ============================================================================

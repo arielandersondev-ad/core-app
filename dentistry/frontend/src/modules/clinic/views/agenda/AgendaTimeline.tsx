@@ -2,16 +2,15 @@
 
 import { Fragment } from "react";
 import { ModuleNotInPlanNotice } from "@/shared/components/plan/ModuleNotInPlanNotice";
-import { type Appointment, statusColors, statusLabels } from "./model";
+import { type Appointment, DEFAULT_APPOINTMENT_LABEL, statusLabels } from "./model";
 import { EmptyState, Button } from "@/shared/components/ui";
 import { AgendaAppointmentCard } from "./AgendaAppointmentCard";
-import { appointmentSpan, assignLanes, HOUR_ROW_PX, hourLabels, offsetPx, type HourRange } from "./agenda-layout";
+import { appointmentSpan, assignLanes, gridHeightPx, HOUR_ROW_PX, hourLabels, offsetPx, type HourRange } from "./agenda-layout";
 import { usePractitionerLookup } from "@/modules/clinic/hooks";
 import {
-  formatLocalPhone,
-  isPersonaAppointment,
   isAppointmentOverdue,
   getTimelineDotColor,
+  statusDotColors,
   type QuickStatus,
 } from "./hooks/useAgendaAppointments";
 
@@ -60,10 +59,11 @@ export function AgendaTimeline({
   const doctorOf = usePractitionerLookup();
   const hours = hourLabels(hourRange);
   const lanes = assignLanes(dayAppts);
+  const maxLanes = Math.max(1, ...Array.from(lanes.values(), ({ lanes }) => lanes));
   // Sin el módulo en el plan no hay citas que mostrar ni nada que reintentar.
   if (isNotInPlan) return <ModuleNotInPlanNotice />;
   return (
-    <div className="flex flex-col gap-3 h-full">
+    <div className="flex min-w-0 flex-col gap-3">
       {/* ── ESTADO DE ERROR DECLARATIVO ── */}
       {isError && (
         <div
@@ -89,7 +89,7 @@ export function AgendaTimeline({
       )}
 
       {viewMode === "feed" ? (
-        <div className="flex flex-col gap-3 h-full">
+        <div className="flex min-w-0 flex-col gap-3">
           {isLoading ? (
             <div className="flex flex-col gap-3 p-4">
               <div className="p-6 text-center text-xs font-mono text-[var(--muted)] animate-pulse bg-[var(--surface)] border border-[var(--border)] rounded-2xl flex flex-col items-center justify-center gap-2">
@@ -151,16 +151,7 @@ export function AgendaTimeline({
               return (
                 <Fragment key={apt.id}>
                   {showOverdueDivider && (
-                    <div
-                      className="flex items-center gap-3 pt-2 pb-1 px-1"
-                      data-testid="overdue-appointments-divider"
-                    >
-                      <div className="h-px flex-1 bg-rose-500/20" />
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-rose-500/80 dark:text-rose-400/80 font-semibold">
-                        ⏰ Citas vencidas (hora pasada)
-                      </span>
-                      <div className="h-px flex-1 bg-rose-500/20" />
-                    </div>
+                    <hr className="my-1 border-rose-500/20" data-testid="overdue-appointments-divider" />
                   )}
 
                   <div className="flex gap-3 sm:gap-4 items-stretch">
@@ -211,25 +202,25 @@ export function AgendaTimeline({
           )}
         </div>
       ) : (
-        /* ── VISTA GRILLA HORARIA (Para Desktop / Tablet) ── */
-        <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl overflow-hidden p-4">
-          <div className="flex gap-4 overflow-x-auto">
-            <div className="flex flex-col" style={{ width: 64 }}>
-              <div style={{ height: 36 }} />
-              {hours.map((h) => (
-                <div
-                  key={h}
-                  className="flex items-start justify-end pr-3"
-                  style={{ height: HOUR_ROW_PX }}
-                >
-                  <span className="text-[11px] font-mono text-[var(--muted)] -translate-y-2">
-                    {h}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex-1 min-w-[500px] border border-[var(--border)] rounded-xl relative overflow-hidden bg-[var(--background)]">
+        /* Las horas quedan a la vista al deslizar los carriles. */
+        <div className="flex min-w-0 rounded-2xl border border-border bg-surface p-2 pt-4 sm:p-4">
+          <div className="w-12 shrink-0 sm:w-16">
+            {hours.map((h) => (
+              <div key={h} className="font-mono text-[11px] text-muted -translate-y-2" style={{ height: HOUR_ROW_PX }}>
+                {h}
+              </div>
+            ))}
+          </div>
+          <div
+            role="region"
+            aria-label="Grilla horaria de citas"
+            tabIndex={0}
+            className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain rounded-xl bg-background focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <div
+              className="relative"
+              style={{ minWidth: `${maxLanes * 14}rem`, height: gridHeightPx(hourRange, dayAppts) }}
+            >
               {/* Horas */}
               {hours.map((_, i) => (
                 <div
@@ -243,98 +234,40 @@ export function AgendaTimeline({
               {dayAppts.map((apt) => {
                 const span = appointmentSpan(apt);
                 const top = offsetPx(span.start, hourRange);
-                const height = Math.max(((span.end - span.start) / 60) * HOUR_ROW_PX - 4, 36);
+                const height = ((span.end - span.start) / 60) * HOUR_ROW_PX - 4;
                 const { lane, lanes: laneCount } = lanes.get(apt.id) ?? { lane: 0, lanes: 1 };
                 const doctor = doctorOf(apt.professionalId);
-                const isPerson = isPersonaAppointment(apt);
-                const rawPhone = apt.patientPhone || apt.personPhone || "";
-                const displayPhone = formatLocalPhone(rawPhone);
-                const patientName =
-                  apt.patientName || apt.personName || "Paciente sin nombre";
-                const svcName =
-                  apt.reasonLabel || "Consulta / Evaluación general";
-                const noteContent = (apt.reason || apt.notes || "").trim();
-                const cleanedNote = noteContent
-                  .replace(/^Registro rápido de persona en cita:\s*/i, "")
-                  .trim();
+                const isOverdue = isAppointmentOverdue(apt, nowDateStr, nowMinutes, now);
+                const patientName = apt.patientName || apt.personName || "Paciente sin nombre";
 
                 return (
-                  <div
+                  <button
                     key={apt.id}
+                    type="button"
                     onClick={() => onOpenDetail(apt.id)}
                     style={{
-                      top: `${top}px`,
-                      height: `${height}px`,
-                      // Citas simultáneas: cada una en su carril, sin encimarse.
-                      left: `calc(${(lane / laneCount) * 100}% + 0.5rem)`,
-                      width: `calc(${100 / laneCount}% - 0.75rem)`,
+                      top,
+                      height,
+                      left: `calc(${(lane / laneCount) * 100}% + 0.25rem)`,
+                      width: `calc(${100 / laneCount}% - 0.5rem)`,
                     }}
-                    className="absolute rounded-xl p-2.5 cursor-pointer border border-[var(--border)] bg-[var(--surface-elevated)] hover:border-[var(--primary)]/60 shadow-2xs hover:shadow-xs flex items-center justify-between transition-all group overflow-hidden"
+                    className={`absolute rounded-lg px-2.5 text-left cursor-pointer border shadow-2xs focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring hover:border-primary transition-colors ${isOverdue
+                      ? "border-dashed border-rose-500/35 bg-rose-500/[0.03]"
+                      : "border-border bg-surface-elevated"
+                    }`}
                   >
-                    <div
-                      className={`absolute left-0 top-0 bottom-0 w-1 ${
-                        apt.status === "confirmada"
-                          ? "bg-emerald-600 dark:bg-emerald-400"
-                          : apt.status === "en_curso"
-                            ? "bg-amber-600 dark:bg-amber-400"
-                            : apt.status === "en_sala"
-                              ? "bg-[var(--secondary)]"
-                              : apt.status === "no_asistio"
-                                ? "bg-orange-500"
-                                : apt.status === "cancelada"
-                                  ? "bg-rose-500"
-                                  : "bg-stone-300 dark:bg-stone-600"
-                      }`}
-                    />
-                    <div className="min-w-0 pl-1.5 flex-1">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <p className="text-xs font-display font-bold text-[var(--foreground)] truncate group-hover:text-[var(--primary)] transition-colors">
-                          {patientName}
-                        </p>
-                        {isPerson ? (
-                          <span className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-[9px] font-medium px-1.5 py-0.2 rounded">
-                            Persona
-                          </span>
-                        ) : (
-                          <span className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-[9px] font-medium px-1.5 py-0.2 rounded">
-                            Paciente
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1.5 text-[10px] text-[var(--muted)] truncate">
-                        <span className="truncate">{svcName}</span>
-                        <span>·</span>
-                        {doctor ? (
-                          <span className="truncate">{doctor.name}</span>
-                        ) : (
-                          <span className="text-[9px] px-1 py-0.2 rounded bg-[var(--surface)] text-[var(--muted)] border border-[var(--border)]">
-                            Por asignar
-                          </span>
-                        )}
-                        <span>·</span>
-                        <span className="font-mono">
-                          {apt.startTime} - {apt.endTime}
-                        </span>
-                        {displayPhone && (
-                          <>
-                            <span>·</span>
-                            <span className="font-mono">📞 {displayPhone}</span>
-                          </>
-                        )}
-                      </div>
-                      {cleanedNote && (
-                        <p className="text-[10px] text-[var(--muted)] truncate max-w-md flex items-center gap-1">
-                          <span className="opacity-70 shrink-0">📝</span>
-                          <span className="truncate">{cleanedNote}</span>
-                        </p>
-                      )}
-                    </div>
-                    <span
-                      className={`text-[10px] font-mono font-medium px-2 py-0.5 rounded-md ml-2 flex-shrink-0 ${statusColors[apt.status]}`}
-                    >
-                      {statusLabels[apt.status]}
+                    <span className={`absolute inset-y-1 left-0 w-1 rounded-r ${isOverdue ? "bg-rose-500" : statusDotColors[apt.status]}`} />
+                    <span className="flex items-center gap-1.5">
+                      <span className="truncate font-display text-xs font-bold">{patientName}</span>
+                      <span className="ml-auto shrink-0 font-mono text-[11px] text-muted">{apt.startTime} – {apt.endTime}</span>
                     </span>
-                  </div>
+                    <span className="flex items-center gap-1 text-[11px] text-muted">
+                      <span className="truncate">{apt.reasonLabel || DEFAULT_APPOINTMENT_LABEL}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="truncate">{doctor?.name || "Por asignar"}</span>
+                    </span>
+                    <span className="sr-only">{isOverdue ? "Cita vencida" : statusLabels[apt.status]}</span>
+                  </button>
                 );
               })}
             </div>

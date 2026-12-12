@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback } from "react";
 
 export type PullToRefreshState = "idle" | "pulling" | "ready" | "refreshing";
 
@@ -42,23 +42,14 @@ export function usePullToRefresh({
   const [internalRefreshing, setInternalRefreshing] = useState(false);
   const isRefreshing = controlledRefreshing !== undefined ? controlledRefreshing : internalRefreshing;
 
-  const [pullDistance, setPullDistance] = useState(0);
-  const [state, setState] = useState<PullToRefreshState>("idle");
+  const [distance, setPullDistance] = useState(0);
+  const [gesture, setState] = useState<PullToRefreshState>("idle");
+  const pullDistance = isRefreshing ? threshold : distance;
+  const state = isRefreshing ? "refreshing" : gesture;
 
   const startYRef = useRef<number | null>(null);
   const startXRef = useRef<number | null>(null);
   const isPullingRef = useRef(false);
-
-  // Sincronizar estado cuando el refresco controlado termina o inicia
-  useEffect(() => {
-    if (isRefreshing) {
-      setState("refreshing");
-      setPullDistance(threshold);
-    } else if (state === "refreshing") {
-      setState("idle");
-      setPullDistance(0);
-    }
-  }, [isRefreshing, threshold]);
 
   const triggerRefresh = useCallback(async () => {
     if (disabled || isRefreshing) return;
@@ -82,15 +73,15 @@ export function usePullToRefresh({
     (e: React.TouchEvent) => {
       if (disabled || isRefreshing) return;
 
-      // Verificar que estemos en la parte superior del scroll (window o elemento)
-      const scrollY = typeof window !== "undefined" ? window.scrollY : 0;
-      const targetElement = e.currentTarget as HTMLElement | null;
-      const elementScrollTop = targetElement ? targetElement.scrollTop : 0;
-
-      if (scrollY > 0 || elementScrollTop > 0) {
+      // En un shell con scroll propio, window.scrollY sigue en cero incluso a mitad de la lista.
+      let container: Element | null = e.currentTarget;
+      while (container && container.scrollTop <= 0) container = container.parentElement;
+      if (container || e.touches.length !== 1 || (typeof window !== "undefined" && window.scrollY > 0)) {
         isPullingRef.current = false;
         startYRef.current = null;
         startXRef.current = null;
+        setPullDistance(0);
+        setState("idle");
         return;
       }
 
@@ -112,6 +103,14 @@ export function usePullToRefresh({
 
       const deltaY = currentY - startYRef.current;
       const deltaX = Math.abs(currentX - startXRef.current);
+
+      // Un desplazamiento de la grilla no se convierte en recarga al desviar el dedo.
+      if (deltaX > 8 && deltaX >= Math.abs(deltaY)) {
+        isPullingRef.current = false;
+        setPullDistance(0);
+        setState("idle");
+        return;
+      }
 
       // Si el usuario desplaza hacia abajo y predomina el movimiento vertical sobre el horizontal
       if (deltaY > 0 && deltaY > deltaX) {

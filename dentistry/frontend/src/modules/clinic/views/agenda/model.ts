@@ -33,23 +33,6 @@ export interface Appointment {
   timeZone?: string;
 }
 
-export const statusColors: Record<AppointmentStatus, string> = {
-  programada:
-    "bg-[var(--neutral-subtle)] text-[var(--muted)] border border-[var(--border)]",
-  confirmada:
-    "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25",
-  en_sala:
-    "bg-[var(--secondary)]/10 text-[var(--secondary)] border border-[var(--secondary)]/25",
-  en_curso:
-    "bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/25",
-  completada:
-    "bg-zinc-500/10 text-zinc-700 dark:text-zinc-300 border border-zinc-500/20",
-  no_asistio:
-    "bg-orange-500/10 text-orange-800 dark:text-orange-300 border border-orange-500/25",
-  cancelada:
-    "bg-rose-500/10 text-rose-800 dark:text-rose-300 border border-rose-500/25",
-};
-
 export const statusLabels: Record<AppointmentStatus, string> = {
   programada: "Programada",
   confirmada: "Confirmada",

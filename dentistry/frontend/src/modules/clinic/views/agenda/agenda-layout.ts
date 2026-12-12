@@ -8,7 +8,7 @@ export type HourRange = { startHour: number; endHour: number };
 
 export const DEFAULT_HOUR_RANGE: HourRange = { startHour: 8, endHour: 20 };
 /** Alto en píxeles de cada hora de la grilla. */
-export const HOUR_ROW_PX = 80;
+export const HOUR_ROW_PX = 96; // 30 minutos dejan 44 px de objetivo táctil y 4 px de separación.
 /** Duración mínima con la que se dibuja una cita (y se reparte en carriles). */
 export const MIN_SPAN_MINUTES = 30;
 
@@ -59,6 +59,12 @@ export function hourLabels(range: HourRange): string[] {
 /** Distancia desde el borde superior de la grilla, en píxeles, de un minuto del día. */
 export function offsetPx(minutes: number, range: HourRange): number {
   return ((minutes - range.startHour * 60) / 60) * HOUR_ROW_PX;
+}
+
+/** Un bloque de 30 minutos cerca de medianoche también necesita caber en el scroll principal. */
+export function gridHeightPx(range: HourRange, appointments: readonly Timed[]): number {
+  const end = appointments.reduce((latest, apt) => Math.max(latest, appointmentSpan(apt).end), range.endHour * 60);
+  return offsetPx(end, range);
 }
 
 export type Lane = { lane: number; lanes: number };

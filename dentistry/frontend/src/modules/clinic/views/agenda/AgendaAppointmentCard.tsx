@@ -1,13 +1,12 @@
 "use client";
 
-import { type Appointment, statusLabels } from "./model";
+import { type Appointment, DEFAULT_APPOINTMENT_LABEL, statusLabels } from "./model";
 import { Icons } from "@/shared/components/ui/Icons";
 import { normalizePhoneNumber } from "@/shared/utils/whatsapp-generator";
 import { usePractitionerLookup } from "@/modules/clinic/hooks";
 import { AppointmentEncounterActions } from "@/features/clinical-encounter/components/appointment-encounter-actions";
 import {
   formatLocalPhone,
-  isPersonaAppointment,
   isAppointmentOverdue,
   timeToMinutes,
   type QuickStatus,
@@ -41,18 +40,13 @@ export function AgendaAppointmentCard({
   const doctorOf = usePractitionerLookup();
   const isOverdue = isAppointmentOverdue(apt, nowDateStr, nowMinutes, now);
   const doctor = doctorOf(apt.professionalId);
-  const isPerson = isPersonaAppointment(apt);
   const rawPhone = apt.patientPhone || apt.personPhone || "";
   const cleanPhone = normalizePhoneNumber(rawPhone, "591");
   const displayPhone = formatLocalPhone(rawPhone);
   const patientName =
     apt.patientName || apt.personName || "Paciente sin nombre";
-  const svcName =
-    apt.reasonLabel || "Consulta / Evaluación general";
-  const noteContent = (apt.reason || apt.notes || "").trim();
-  const cleanedNote = noteContent
-    .replace(/^Registro rápido de persona en cita:\s*/i, "")
-    .trim();
+  const reason = apt.reasonLabel || DEFAULT_APPOINTMENT_LABEL;
+  const note = apt.notes.trim().replace(/^Registro rápido de persona en cita:\s*/i, "").trim();
 
   const diffMin =
     timeToMinutes(apt.endTime) - timeToMinutes(apt.startTime);
@@ -67,52 +61,25 @@ export function AgendaAppointmentCard({
           : "border border-[var(--border)] bg-[var(--surface-elevated)]"
       }`}
     >
-      {/* Cabecera de la tarjeta */}
-      <div
-        className="flex items-center justify-between gap-2 cursor-pointer select-none"
-        onClick={onToggleExpand}
-      >
-        <div className="flex items-center gap-2 min-w-0 truncate">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenDetail();
-            }}
-            className="text-left font-display text-base font-bold text-[var(--foreground)] underline decoration-dotted decoration-[var(--muted)]/70 underline-offset-4 hover:decoration-[var(--primary)] hover:text-[var(--primary)] transition-colors truncate cursor-pointer"
-          >
-            {patientName}
-          </button>
-          {isPerson ? (
-            <span className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-[9px] font-medium px-1.5 py-0.5 rounded">
-              Persona
-            </span>
-          ) : (
-            <span className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-[9px] font-medium px-1.5 py-0.5 rounded">
-              Paciente
-            </span>
-          )}
-          {isOverdue && (
-            <span
-              data-testid="appointment-overdue-badge"
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/25 shrink-0"
-            >
-              ⏰ Vencida
-            </span>
-          )}
-        </div>
-
+      <div className="relative">
         <button
           type="button"
-          aria-label={isExpanded ? "Colapsar cita" : "Expandir cita"}
-          className="w-8 h-8 flex items-center justify-center text-[var(--muted)] hover:text-[var(--foreground)] transition-colors rounded-lg shrink-0 cursor-pointer"
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleExpand();
-          }}
+          onClick={onOpenDetail}
+          className={`relative z-10 block max-w-[calc(100%-2.25rem)] text-left font-display text-base font-bold text-[var(--foreground)] underline decoration-dotted decoration-[var(--muted)]/70 underline-offset-4 hover:decoration-[var(--primary)] hover:text-[var(--primary)] transition-colors cursor-pointer ${isExpanded ? "wrap-anywhere" : "truncate"}`}
         >
-          {isExpanded ? (
+          {patientName}
+          {isOverdue && <span className="sr-only">, cita vencida</span>}
+        </button>
+        <button
+          type="button"
+          aria-expanded={isExpanded}
+          aria-label={`${isExpanded ? "Colapsar" : "Expandir"} cita de ${patientName}`}
+          className="absolute -inset-2 w-[calc(100%+1rem)] h-[calc(100%+1rem)] flex items-start justify-end rounded-xl cursor-pointer text-[var(--muted)] hover:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={onToggleExpand}
+        >
+          <span className="grid size-11 place-items-center">
             <svg
+              aria-hidden="true"
               width="18"
               height="18"
               viewBox="0 0 24 24"
@@ -121,90 +88,26 @@ export function AgendaAppointmentCard({
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-            >
-              <polyline points="18 15 12 9 6 15" />
-            </svg>
-          ) : (
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+              className={isExpanded ? "rotate-180" : ""}
             >
               <polyline points="6 9 12 15 18 9" />
             </svg>
-          )}
+          </span>
         </button>
+        <div className={`mt-1 text-[var(--muted)] ${isExpanded ? "wrap-anywhere" : "[&_p]:truncate"}`}>
+          <p className="text-sm">{reason}</p>
+          <p className="mt-1 text-xs">{doctor?.name || "Por asignar"}</p>
+        </div>
       </div>
 
-      {/* Vista Colapsada */}
-      {!isExpanded && (
-        <div
-          className="mt-1 cursor-pointer"
-          onClick={onToggleExpand}
-        >
-          <p className="text-sm text-[var(--muted)] truncate">
-            {svcName} · {durationMin} min
-          </p>
-          <div className="mt-1 flex items-center gap-2 text-[11px] text-[var(--muted)]">
-            {doctor ? (
-              <span className="truncate">{doctor.name}</span>
-            ) : (
-              <span className="text-[9px] px-1 py-0.2 rounded bg-[var(--surface)] text-[var(--muted)] border border-[var(--border)]">
-                Por asignar
-              </span>
-            )}
-          </div>
-          {cleanedNote && (
-            <div className="mt-1 flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400/90 truncate">
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="shrink-0"
-              >
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="16" y1="13" x2="8" y2="13" />
-                <line x1="16" y1="17" x2="8" y2="17" />
-                <polyline points="10 9 9 9 8 9" />
-              </svg>
-              <span className="truncate">{cleanedNote}</span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Vista Expandida */}
       {isExpanded && (
-        <div className="mt-1">
+        <div className="mt-1 wrap-anywhere">
           {displayPhone && (
             <p className="text-[11px] font-mono text-[var(--muted)]/75 leading-tight mt-0.5 mb-1">
               {displayPhone}
             </p>
           )}
-          <p className="text-sm text-[var(--muted)]">
-            {svcName}
-          </p>
-          <div className="mt-1 flex items-center gap-2 text-xs text-[var(--muted)]">
-            {doctor ? (
-              <span className="truncate">{doctor.name}</span>
-            ) : (
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--surface)] text-[var(--muted)] border border-[var(--border)]">
-                Por asignar
-              </span>
-            )}
-          </div>
-          {cleanedNote && (
+          {note && note !== reason && (
             <div className="mt-1 flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400/90">
               <svg
                 width="13"
@@ -223,12 +126,12 @@ export function AgendaAppointmentCard({
                 <line x1="16" y1="17" x2="8" y2="17" />
                 <polyline points="10 9 9 9 8 9" />
               </svg>
-              <span>{cleanedNote}</span>
+              <span>{note}</span>
             </div>
           )}
 
           {/* Fila de Acciones Táctiles */}
-          <div className="mt-3.5 flex items-center gap-2">
+          <div className="mt-3.5 flex flex-wrap items-center gap-2">
             {/* WhatsApp */}
             <button
               type="button"
@@ -284,7 +187,7 @@ export function AgendaAppointmentCard({
                     onStatusChange("completada");
                   }
                 }}
-                className="flex-1 h-10 rounded-xl bg-[#6cc24a] hover:bg-[#5db33c] text-zinc-950 font-semibold text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.99] shadow-xs"
+                className="flex-1 min-w-32 min-h-11 rounded-xl bg-[#6cc24a] hover:bg-[#5db33c] text-zinc-950 font-semibold text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.99] shadow-xs"
               >
                 {apt.status === "programada" && (
                   <>
@@ -383,7 +286,7 @@ export function AgendaAppointmentCard({
                   <button
                     type="button"
                     onClick={() => onStatusChange("no_asistio")}
-                    className="flex items-center gap-1.5 text-xs text-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer transition-colors"
+                    className="flex min-h-11 items-center gap-1.5 text-xs text-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer transition-colors"
                     title="Marcar que no asistió"
                   >
                     <svg

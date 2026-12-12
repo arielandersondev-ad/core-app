@@ -19,7 +19,6 @@ export const NAV_ITEMS: readonly {
   label: string;
   href: string;
   icon: ReactNode;
-  showInBottomNav?: boolean;
   /** Módulo en construcción: lleva la insignia "Pronto" y nunca es destino por defecto. */
   comingSoon?: boolean;
   /** Permiso de Core sin el cual el ítem no se muestra. */
@@ -31,7 +30,6 @@ export const NAV_ITEMS: readonly {
     label: "Dashboard",
     href: "/dashboard",
     icon: Icons.dashboard,
-    showInBottomNav: true,
   },
   {
     section: "pacientes",
@@ -39,7 +37,6 @@ export const NAV_ITEMS: readonly {
     label: "Pacientes",
     href: "/patients",
     icon: Icons.patients,
-    showInBottomNav: true,
   },
   {
     section: "agenda",
@@ -47,7 +44,6 @@ export const NAV_ITEMS: readonly {
     label: "Agenda",
     href: "/agenda",
     icon: Icons.agenda,
-    showInBottomNav: true,
   },
   // HAG-100: Servicios e Inventario aún no tienen funcionalidad; muestran una
   // pantalla en construcción. No dependen del plan porque no exponen nada.
@@ -57,7 +53,6 @@ export const NAV_ITEMS: readonly {
     label: "Servicios",
     href: "/services",
     icon: Icons.services,
-    showInBottomNav: false,
     comingSoon: true,
   },
   {
@@ -66,29 +61,23 @@ export const NAV_ITEMS: readonly {
     label: "Inventario",
     href: "/inventory",
     icon: Icons.inventory,
-    showInBottomNav: false,
     comingSoon: true,
   },
-  // HAG-103: sucursales asignadas y cambio de sucursal. No es un módulo del plan, solo
-  // depende del permiso. En móvil se llega desde la sucursal activa de la barra superior.
   {
     section: "mi-clinica",
     module: null,
     label: "Mi clínica",
     href: "/my-clinic",
     icon: Icons.clinic,
-    showInBottomNav: false,
     permission: BRANCH_SWITCH_PERMISSION,
   },
-  // HAG-123: datos de la cuenta y cambio de contraseña. Cualquier usuario con sesión; en
-  // móvil se llega desde el enlace "Perfil" de la barra superior.
+  // Los datos de la cuenta y el cambio de contraseña están disponibles con cualquier sesión.
   {
     section: "mi-perfil",
     module: null,
     label: "Mi perfil",
     href: "/my-profile",
     icon: Icons.profile,
-    showInBottomNav: false,
   },
 ] as const;
 

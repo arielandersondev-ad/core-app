@@ -27,48 +27,48 @@ function renderHook<TProps, TResult>(
   result: { current: TResult };
   rerender: (newProps?: TProps) => TResult;
 } {
-  const internals = (React as any).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
-  const hooks: any[] = [];
+  const internals = (React as unknown as { __CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE: { H: unknown } }).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+  const hooks: unknown[] = [];
   let hookIndex = 0;
   let effects: (() => void)[] = [];
-  const prevDepsMap = new Map<number, any[] | undefined>();
+  const prevDepsMap = new Map<number, unknown[] | undefined>();
   let currentProps = options.initialProps;
   let result!: TResult;
 
   const dispatcher = {
-    useState(initialValue: any) {
+    useState(initialValue: unknown) {
       const idx = hookIndex++;
       if (hooks[idx] === undefined) {
         hooks[idx] = typeof initialValue === "function" ? initialValue() : initialValue;
       }
-      const setState = (action: any) => {
+      const setState = (action: unknown) => {
         const next = typeof action === "function" ? action(hooks[idx]) : action;
         hooks[idx] = next;
         rerender();
       };
       return [hooks[idx], setState];
     },
-    useRef(initialValue: any) {
+    useRef(initialValue: unknown) {
       const idx = hookIndex++;
       if (hooks[idx] === undefined) {
         hooks[idx] = { current: initialValue };
       }
       return hooks[idx];
     },
-    useCallback(fn: any, deps?: any[]) {
+    useCallback(fn: unknown, deps?: unknown[]) {
       const idx = hookIndex++;
       if (hooks[idx] === undefined) {
         hooks[idx] = { fn, deps };
       } else {
-        const prev = hooks[idx];
+        const prev = hooks[idx] as { deps?: unknown[] };
         const changed = !deps || deps.some((d, i) => d !== prev.deps[i]);
         if (changed) {
           hooks[idx] = { fn, deps };
         }
       }
-      return hooks[idx].fn;
+      return (hooks[idx] as { fn: unknown }).fn;
     },
-    useEffect(effect: () => void, deps?: any[]) {
+    useEffect(effect: () => void, deps?: unknown[]) {
       const idx = hookIndex++;
       const prev = prevDepsMap.get(idx);
       const changed = !deps || !prev || deps.some((d, i) => d !== prev[i]);
@@ -108,7 +108,7 @@ function renderHook<TProps, TResult>(
   };
 }
 
-function createTouchEvent(clientY: number, clientX = 0, currentTarget: any = null): React.TouchEvent {
+function createTouchEvent(clientY: number, clientX = 0, currentTarget: unknown = null): React.TouchEvent {
   return {
     touches: [{ clientY, clientX } as React.Touch],
     currentTarget,
@@ -459,6 +459,20 @@ describe("PullToRefresh & usePullToRefresh Unit Tests (HAG-57)", () => {
   });
 
   describe("Scroll & Directional Constraints", () => {
+    it("does not refresh while moving up through a scrolled shell", async () => {
+      const onRefresh = vi.fn();
+      const { result } = renderHook(
+        (props: UsePullToRefreshOptions) => usePullToRefresh(props),
+        { initialProps: { onRefresh } }
+      );
+      const list = { scrollTop: 0, parentElement: { scrollTop: 0, parentElement: { scrollTop: 200 } } };
+      result.current.handlers.onTouchStart(createTouchEvent(50, 10, list));
+      result.current.handlers.onTouchMove(createTouchEvent(300, 10));
+      await result.current.handlers.onTouchEnd();
+      expect(result.current.pullDistance).toBe(0);
+      expect(onRefresh).not.toHaveBeenCalled();
+    });
+
     it("aborts pull if target element has scrollTop > 0", () => {
       const onRefresh = vi.fn();
       const { result } = renderHook(
@@ -496,6 +510,7 @@ describe("PullToRefresh & usePullToRefresh Unit Tests (HAG-57)", () => {
       // deltaY = 20, deltaX = 80 (horizontal swipe)
       act(() => {
         result.current.handlers.onTouchMove(createTouchEvent(120, 130));
+        result.current.handlers.onTouchMove(createTouchEvent(300, 130));
       });
 
       expect(result.current.state).toBe("idle");

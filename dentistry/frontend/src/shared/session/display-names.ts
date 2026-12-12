@@ -19,3 +19,8 @@ export function activeBranchLabel(session: Pick<CurrentSession, "context">): str
   if (!branch) return session.context.branchIds.length ? "Sucursal" : null;
   return branch.name?.trim() || "Sucursal";
 }
+
+/** Hasta dos iniciales para mantener compacta la barra en pantallas estrechas. */
+export function branchInitials(label: string): string {
+  return label.trim().split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join("").toUpperCase();
+}
