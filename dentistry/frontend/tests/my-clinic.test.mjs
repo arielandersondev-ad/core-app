@@ -232,3 +232,63 @@ test("HAG-118: cada resultado fallido del cambio de sucursal tiene su propio men
   assert.match(switchBranchFailureMessage({ kind: "busy" }), /renovando/);
   assert.match(switchBranchFailureMessage({ kind: "forbidden", code: "BRANCH_SWITCH_FORBIDDEN" }), /permiso/);
 });
+
+test("Equipo requiere plan explícito y lectura. Sucursales sigue siendo independiente", () => {
+  const { navItemsForPlan } = createSourceLoader()("src/shared/components/layout/navigation.ts");
+  const visible = (modules, permissions) => navItemsForPlan({ modules }, permissions).some((item) => item.href === "/my-clinic");
+  const read = ["dentistry:team:read"];
+  assert.equal(visible(null, read), false);
+  assert.equal(visible([], read), false);
+  assert.equal(visible(["teamManagement"], []), false);
+  assert.equal(visible(["teamManagement"], read), true);
+  assert.equal(visible([], ["dentistry:branches:switch"]), true);
+});
+
+test("el BFF solo dirige a Core la lectura y los dos PATCH de Equipo", async (t) => {
+  const { proxyToDentistry } = createBffLoader()("src/infrastructure/http/dentistry-proxy.ts");
+  const targets = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    targets.push(url.href);
+    return Response.json({});
+  });
+  const send = (target, method, origin = "https://clinic.test") => proxyToDentistry(
+    new NextRequest(`https://clinic.test/api/dentistry/${target}`, {
+      method, headers: { origin, "content-type": "application/json" }, body: method === "GET" ? undefined : "{}",
+    }), target.split("?")[0].split("/"),
+  );
+  assert.equal((await send("team", "GET")).status, 200);
+  for (const operation of ["roles", "status"]) {
+    assert.equal((await send(`team/${ANA}/${operation}`, "PATCH")).status, 200);
+  }
+  assert.equal((await send(`team/${ANA}/remove`, "PATCH")).status, 404);
+  assert.equal((await send(`team/${ANA}/status`, "PATCH", "https://otro.test")).status, 403);
+  assert.equal((await send(`team?organizationId=${NORTE}`, "GET")).status, 400);
+  assert.deepEqual(targets, ["team", `team/${ANA}/roles`, `team/${ANA}/status`].map((path) => `http://core.test:3002/dentistry/${path}`));
+});
+
+test("los perfiles de desarrollo usan la sesión de Core y muestran errores del canje", async (t) => {
+  const mode = process.env.NODE_ENV;
+  t.after(() => { if (mode === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = mode; });
+  process.env.NODE_ENV = "development";
+  class DevExchangeError extends Error {}
+  const sessions = [];
+  let configured = false;
+  const { switchPersonaAction } = createSourceLoader({
+    "next/cache": { revalidatePath() {} },
+    "next/navigation": { redirect() { throw new Error("redirect"); } },
+    "@/infrastructure/auth/server-session": { setSession: (session) => sessions.push(session) },
+    "../services/dev-exchange.service": {
+      DevExchangeError,
+      exchangeDevUser: async (sub, branch) => {
+        if (!configured) throw new DevExchangeError("Falta el secreto");
+        return { sub, branch, refreshToken: "refresh" };
+      },
+    },
+  })("src/features/dev-auth/actions/switch-persona.action.ts");
+  assert.deepEqual(await switchPersonaAction("owner"), { error: "Falta el secreto" });
+  assert.equal(sessions.length, 0);
+  configured = true;
+  await assert.rejects(switchPersonaAction("owner"), /redirect/);
+  const { DEV_PERSONAS } = createSourceLoader()("src/features/dev-auth/types/personas.ts");
+  assert.deepEqual(sessions, [{ sub: DEV_PERSONAS.owner.sub, branch: DEV_PERSONAS.owner.branchIds[0], refreshToken: "refresh" }]);
+});

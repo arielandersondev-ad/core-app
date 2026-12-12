@@ -29,7 +29,7 @@ export class DentistryTokenVerifier {
   private readonly issuer = process.env['JWT_ISSUER'] ?? 'core-auth';
   private readonly audience = process.env['JWT_DENTISTRY_AUDIENCE'] ?? 'dentistry-api';
 
-  async verify(token: string): Promise<DentistryPrincipal> {
+  async verify(token: string): Promise<DentistryPrincipal & { sessionId: string }> {
     const { payload, protectedHeader } = await jwtVerify(token, this.publicKey, {
       algorithms: ['RS256'],
       issuer: this.issuer,
@@ -47,6 +47,7 @@ export class DentistryTokenVerifier {
     uuidClaim(payload, 'jti');
     return {
       sub: uuidClaim(payload, 'sub'),
+      sessionId: uuidClaim(payload, 'sid'),
       membershipId: uuidClaim(payload, 'membershipId'),
       organizationId: uuidClaim(payload, 'organizationId'),
       branchIds: stringArrayClaim(payload, 'branchIds', UUID),

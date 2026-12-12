@@ -37,6 +37,18 @@ export class ChangeMembershipStatusUseCase {
     private readonly permissions: CorePermissionService,
   ) {}
 
+  /** El repositorio valida actor y destino en la transacción, sin buscar usuarios fuera de la clínica. */
+  executeForTeam(
+    actor: AuthenticatedPrincipal, targetUserId: string, action: 'suspend' | 'reactivate', client: AuthClientContext,
+  ): Promise<ChangeMembershipStatusResult> {
+    return this.memberships.changeMembershipStatus({
+      action, targetUserId, client, now: new Date(), reason: null,
+      team: actor,
+      organizationId: actor.organizationId,
+      actor: { userId: actor.sub, membershipId: actor.membershipId, organizationId: actor.organizationId },
+    });
+  }
+
   async execute(
     request: ChangeMembershipStatusRequest,
     client: AuthClientContext = { ipAddress: null, userAgent: null },

@@ -9,7 +9,25 @@ AUTH_API_URL=http://localhost:3001
 DENTISTRY_API_URL=http://localhost:3004
 ```
 
-Both variables are server-only. `AUTH_API_URL` points to Core/Auth for `POST /auth/dentistry/login`; `DENTISTRY_API_URL` points to Dentistry Backend for `/auth/me`, appointments and patients. The BFF stores the 30-minute access token in the `crowant_dentistry_access` HttpOnly cookie and forwards it only to allowlisted Dentistry endpoints. Refresh is not implemented yet; after expiry the user signs in again.
+El BFF usa `AUTH_API_URL` para el inicio de sesión, la renovación y las operaciones de Equipo en Core. `DENTISTRY_API_URL` apunta al backend clínico para `/auth/me`, pacientes y citas. Las dos variables son del servidor.
+
+## Mi clínica y Equipo
+
+1. En Core, edita un plan de Dentistry y selecciona **Administración del equipo de la clínica**. El catálogo guarda `features.teamManagement: true`.
+2. Asigna el plan a la organización por el flujo habitual de Core. Editar el catálogo mantiene las asignaciones anteriores sin cambios. Solo habilita Equipo una asignación vigente `ACTIVE` o `TRIALING` con la función explícita en su copia de los permisos comerciales.
+3. En Core, crea los permisos que falten, asígnalos a los roles de esa clínica y pide a sus integrantes renovar la sesión para recibir los permisos nuevos.
+
+| Permiso | Acceso |
+| --- | --- |
+| `dentistry:team:read` | Consultar el equipo de la organización, incluidas sus sucursales. Es necesario para todas las acciones de Equipo. |
+| `dentistry:team:status` | Suspender y reactivar membresías de otras personas de la clínica. |
+| `dentistry:team:roles` | Asignar y retirar roles locales cuyos permisos de Dentistry también tiene quien ejecuta el cambio. |
+
+La sección **Sucursales** conserva su acceso independiente mediante `dentistry:branches:switch`. Para operar en Equipo, el BFF solo admite `GET /api/dentistry/team` y `PATCH /api/dentistry/team/:userId/{status,roles}`. Core determina la clínica a partir de la sesión y comprueba el plan y los permisos actuales. Los roles globales son de solo lectura. Las funciones de plataforma y el acceso propio se administran en Core. El cambio queda en el registro de auditoría. Suspender o retirar un rol desde Equipo revoca las sesiones del usuario. Reactivar requiere volver a iniciar sesión.
+
+### Perfiles de desarrollo
+
+El selector de perfiles predefinidos y el de usuarios reales utilizan el canje de Core. En desarrollo, configura el mismo `DEV_TOKEN_EXCHANGE_SECRET` de al menos 24 caracteres en `core/backend` y `dentistry/frontend`, reinicia ambos procesos y comprueba que los usuarios predefinidos existan en la base de desarrollo. Core resuelve sus permisos y sucursales vigentes. El frontend ya no necesita una clave privada para firmar tokens de esos perfiles.
 
 ## Patient BFF and services
 

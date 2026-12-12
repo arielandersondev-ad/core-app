@@ -340,12 +340,14 @@ test(
       ],
     })(BillingFlowTestModule);
     app = await NestFactory.create(BillingFlowTestModule, { logger: false });
+    const { DentistrySessionReader } = await import('../dist/modules/auth/infrastructure/dentistry-session.reader.js');
+    app.get(DentistrySessionReader).isActive = async () => true;
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
     await app.listen(0, '127.0.0.1');
     const baseUrl = await app.getUrl();
 
     const now = Math.floor(Date.now() / 1000);
-    const accessToken = await new SignJWT({ ...principal })
+    const accessToken = await new SignJWT({ sid: randomUUID(), ...principal })
       .setProtectedHeader({ alg: 'RS256', typ: 'at+jwt', kid: 'billing-flow-test' })
       .setIssuer(process.env.JWT_ISSUER)
       .setAudience('dentistry-api')

@@ -741,3 +741,98 @@ test(
     }
   },
 );
+
+test('Equipo de Dentistry valida el plan, las membresías y los roles en la transacción de Core', { timeout: 60_000 }, async (t) => {
+  const { readClinicTeam } = await import('../../../core/backend/dist/modules/user/infrastructure/clinic-team.js');
+  const { PrismaMembershipRoleRepository } = await import('../../../core/backend/dist/modules/user/infrastructure/prisma-membership-role.repository.js');
+  const { PrismaMembershipStatusRepository } = await import('../../../core/backend/dist/modules/user/infrastructure/prisma-membership-status.repository.js');
+  const { DentistrySessionReader } = await import('../../../dentistry/backend/dist/modules/auth/infrastructure/dentistry-session.reader.js');
+  const database = await isolatedPostgres(contract, types);
+  t.after(() => database.close());
+  const db = postgres({ contractJson: contract, binding: { kind: 'pgClient', client: database.client }, verifyMarker: false });
+  const core = db.orm.core;
+  const clinic = (name) => core.Organization.create({ name, country: 'BO', timezone: 'America/La_Paz' });
+  const { id: organizationId } = await clinic('Centro');
+  const other = await clinic('Otra');
+  const member = async (name, org = organizationId) => {
+    const user = await core.User.create({ email: name + '@example.test', firstName: name, lastName: 'Test' });
+    return core.OrganizationMembership.create({ userId: user.id, organizationId: org, status: 'ACTIVE' });
+  };
+  const owner = await member('Ana');
+  const target = await member('Luis');
+  const foreign = await member('Leo', other.id);
+  const session = (userId) => core.AuthSession.create({
+    userId, refreshTokenHash: randomUUID(), expiresAt: new Date(Date.now() + 3_600_000),
+  });
+  const actor = { membershipId: owner.id, userId: owner.userId, organizationId, scope: 'organization' };
+  const team = {
+    organizationId, membershipId: owner.id, sub: owner.userId, sessionId: (await session(owner.userId)).id,
+    permissions: ['dentistry:team:read', 'dentistry:team:roles', 'dentistry:team:status'],
+  };
+  const role = (code, org = organizationId) => core.Role.create({ code, name: code, organizationId: org });
+  const admin = await role('ADMIN');
+  const dentist = await role('DENTIST');
+  const global = await role('GLOBAL', null);
+  const reception = await role('RECEPTION');
+  const elevated = await role('ELEVATED');
+  const outsider = await role('OTHER', other.id);
+  const link = (membershipId, roleId) => core.OrganizationMembershipRole.create({ membershipId, roleId });
+  await link(owner.id, admin.id);
+  await link(target.id, dentist.id);
+  await link(target.id, global.id);
+  const grant = async (roleId, code) => {
+    const permission = await core.Permission.create({ code, name: code });
+    return core.RolePermission.create({ roleId, permissionId: permission.id });
+  };
+  await grant(elevated.id, 'dentistry:payments:read');
+  for (const permission of team.permissions) await grant(admin.id, permission);
+  const roles = new PrismaMembershipRoleRepository(db);
+  const status = new PrismaMembershipStatusRepository(db);
+  const changeRoles = (userId, roleIds) => roles.replaceMembershipRoles({ actor, team, userId, organizationId, roleIds });
+  const changeStatus = (action, targetUserId = target.userId) => status.changeMembershipStatus({
+    actor, team, targetUserId, organizationId, action, now: new Date(), reason: null, client: {},
+  });
+  const forbidden = (error) => error.getStatus?.() === 403;
+  await assert.rejects(changeStatus('suspend'), forbidden);
+  const plans = new PrismaPlanRepository(db);
+  const plan = await plans.create({
+    code: 'TEAM', name: 'Equipo', type: 'PUBLIC', vertical: 'DENTISTRY', isActive: true, durationDays: 30,
+    entitlements: { features: { teamManagement: true }, limits: { members: 5, branches: 2, patients: 30 } },
+  });
+  await plans.assign({ organizationId, planId: plan.id, vertical: 'DENTISTRY', status: 'ACTIVE', startsAt: new Date(Date.now() - 10000) });
+  const view = await readClinicTeam(db.orm, team);
+  assert.deepEqual(view.members.map((m) => m.userId), [owner.userId, target.userId]);
+  assert.equal(view.members[0].canChangeRoles, false);
+  assert.equal(view.members[1].canChangeStatus, true);
+  await assert.rejects(changeRoles(owner.userId, []), forbidden);
+  await assert.rejects(changeStatus('suspend', owner.userId), forbidden);
+  await assert.rejects(changeStatus('remove'), forbidden);
+  await assert.rejects(changeStatus('suspend', foreign.userId), (error) => error.getStatus?.() === 404);
+  for (const invalid of [global, elevated, outsider]) {
+    await assert.rejects(changeRoles(target.userId, [invalid.id]), forbidden);
+  }
+
+  const sessions = new DentistrySessionReader(db);
+  const principal = { sub: target.userId, membershipId: target.id, organizationId };
+  const before = await session(target.userId);
+  assert.equal(await sessions.isActive(before.id, principal), true);
+  const changed = await changeRoles(target.userId, [reception.id]);
+  assert.deepEqual(changed.roles.map((r) => r.id).sort(), [global.id, reception.id].sort());
+  assert.equal(await sessions.isActive(before.id, principal), false);
+  const renewed = await session(target.userId);
+  await changeStatus('suspend');
+  assert.equal(await sessions.isActive(renewed.id, principal), false);
+  await changeStatus('reactivate');
+  assert.equal(await sessions.isActive(renewed.id, principal), false);
+  assert.equal((await core.AuditLog.where({ resourceId: target.id }).all()).length, 3);
+  const readOnly = await role('READONLY');
+  const permission = await core.Permission.first({ code: 'dentistry:team:read' });
+  await core.RolePermission.create({ roleId: readOnly.id, permissionId: permission.id });
+  await link(owner.id, readOnly.id);
+  await core.OrganizationMembershipRole.where({ membershipId: owner.id, roleId: admin.id }).update({ deletedAt: new Date() });
+  // El JWT todavía afirma que puede gestionar ambos, pero la base de datos tiene prioridad.
+  await assert.rejects(changeStatus('suspend'), forbidden);
+  await assert.rejects(changeRoles(target.userId, []), forbidden);
+  await core.AuthSession.where({ id: team.sessionId }).update({ revokedAt: new Date() });
+  await assert.rejects(readClinicTeam(db.orm, team), (error) => error.getStatus?.() === 401);
+});

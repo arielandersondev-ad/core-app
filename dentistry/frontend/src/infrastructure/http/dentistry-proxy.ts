@@ -17,6 +17,7 @@ type QueryPolicy = {
 };
 type ProxyRule = {
   method: ProxyMethod;
+  coreTeam?: true;
   pattern: RegExp;
   query?: QueryPolicy;
   /**
@@ -27,6 +28,8 @@ type ProxyRule = {
 };
 
 const ROUTES: readonly ProxyRule[] = [
+  { method: "GET", pattern: /^team$/, coreTeam: true },
+  { method: "PATCH", pattern: new RegExp(`^team/${UUID}/(roles|status)$`), coreTeam: true },
   { method: "GET", pattern: /^integrations\/google-calendar$/ },
   { method: "POST", pattern: /^integrations\/google-calendar\/(sync|disconnect)$/ },
   {
@@ -221,7 +224,9 @@ export async function proxyToDentistry(request: NextRequest, segments: string[])
     body = limited;
   }
 
-  const backendUrl = new URL(`/${path}`, serverEnv.dentistryApiUrl);
+  const backendUrl = route.coreTeam
+    ? new URL(`/dentistry/${path}`, serverEnv.authApiUrl)
+    : new URL(`/${path}`, serverEnv.dentistryApiUrl);
   const seen = new Set<string>();
   for (const [key, value] of request.nextUrl.searchParams) {
     if (!route.query) return jsonError("Parámetros no permitidos.", 400);

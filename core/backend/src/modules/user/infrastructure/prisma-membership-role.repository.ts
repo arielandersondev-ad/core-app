@@ -19,6 +19,7 @@ import type {
   RoleAssignmentScope,
 } from '../domain/entities/membership-roles.js';
 import { MembershipRoleRepository } from '../domain/repositories/membership-role.repository.js';
+import { assertClinicTeamChange } from './clinic-team.js';
 import { countRoleManagers, lockOrganizationRoles } from './organization-role-managers.js';
 
 type Orm = TransactionContext['orm'];
@@ -55,6 +56,9 @@ export class PrismaMembershipRoleRepository extends MembershipRoleRepository {
       // Serializa los cambios de roles de la organización: sin el bloqueo, dos propietarios
       // quitándose el rol a la vez verían cada uno al otro y la dejarían sin propietario.
       await lockOrganizationRoles(tx, organizationId);
+      if (input.team) {
+        await assertClinicTeamChange(tx.orm, input.team, organizationId, userId, input.roleIds);
+      }
 
       const membership = await findMembership(tx.orm, organizationId, userId);
       const links = await tx.orm.core.OrganizationMembershipRole.where({
@@ -102,6 +106,11 @@ export class PrismaMembershipRoleRepository extends MembershipRoleRepository {
         await tx.orm.core.OrganizationMembershipRole.create({ membershipId: membership.id, roleId });
       }
 
+      // Los JWT de Dentistry contienen permisos. Invalidarlos al retirar roles impide
+      // conservar permisos antiguos. Una membresía suspendida no controla otras sesiones.
+      const revokedSessions = input.team && removed.length
+        ? await tx.orm.core.AuthSession.where({ userId, revokedAt: null }).updateAndCount({ revokedAt: now })
+        : 0;
       await writeAuditLog(tx, {
         organizationId,
         userId: actor.userId,
@@ -113,6 +122,7 @@ export class PrismaMembershipRoleRepository extends MembershipRoleRepository {
           schemaVersion: 1,
           targetUserId: userId,
           scope: actor.scope,
+          ...(input.team ? { source: 'dentistry', revokedSessions } : {}),
           before: currentRoleIds,
           after: finalRoleIds,
           added,

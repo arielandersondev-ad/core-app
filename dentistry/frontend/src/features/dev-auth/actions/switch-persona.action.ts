@@ -2,11 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { setAccessToken, clearAccessToken } from "@/infrastructure/auth/server-session";
+import { setSession, clearAccessToken } from "@/infrastructure/auth/server-session";
 import { DEV_PERSONAS } from "../types/personas";
-import { createDevJwt } from "../services/dev-token.service";
+import { DevExchangeError, exchangeDevUser } from "../services/dev-exchange.service";
 
-export async function switchPersonaAction(personaId: string, currentPath = "/agenda"): Promise<void> {
+export async function switchPersonaAction(personaId: string, currentPath = "/agenda"): Promise<{ error: string } | void> {
   if (process.env.NODE_ENV !== "development") {
     throw new Error("El Dev Persona Switcher solo está disponible en modo de desarrollo.");
   }
@@ -22,9 +22,12 @@ export async function switchPersonaAction(personaId: string, currentPath = "/age
     throw new Error(`Persona '${personaId}' desconocida.`);
   }
 
-  // Vigencia estándar de 1800s (30 minutos)
-  const token = createDevJwt(persona, 1800);
-  await setAccessToken(token, 1800);
+  try {
+    await setSession(await exchangeDevUser(persona.sub, persona.branchIds[0]));
+  } catch (cause) {
+    const error = cause instanceof DevExchangeError ? cause.message : "No se pudo abrir la sesión de desarrollo.";
+    return { error };
+  }
 
   revalidatePath("/", "layout");
 
