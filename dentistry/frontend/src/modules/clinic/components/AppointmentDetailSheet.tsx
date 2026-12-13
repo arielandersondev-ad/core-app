@@ -10,8 +10,9 @@ import {
   cancelAppointment,
   AppointmentDto,
 } from "@/modules/clinic/api/appointments";
-import { useAppointmentDetail } from "@/modules/clinic/hooks";
+import { useAppointmentDetail, usePractitionerLookup } from "@/modules/clinic/hooks";
 import { fetchPatientById } from "@/features/patient/services/patient.service";
+import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 import { normalizePhoneNumber } from "@/shared/utils/whatsapp-generator";
 import { useTimeZoneResolver } from "@/shared/time/use-time-zone";
 import { AppointmentEncounterActions } from "@/features/clinical-encounter/components/appointment-encounter-actions";
@@ -234,8 +235,15 @@ export function AppointmentDetailSheet({
   }, [open, citaId, initialAppointment]);
 
   const timeZoneOf = useTimeZoneResolver();
+  const practitionerOf = usePractitionerLookup();
+  const { context: { activeBranch } } = useAuthenticatedSession();
 
   if (!open) return null;
+
+  const practitioner = practitionerOf(appointment?.practitionerMembershipId);
+  const branchName = activeBranch && activeBranch.id === appointment?.branchId
+    ? activeBranch.name?.trim()
+    : null;
 
   // Fechas en la zona de la sucursal de la cita.
   const timeZone = timeZoneOf(appointment?.branchId);
@@ -627,20 +635,18 @@ export function AppointmentDetailSheet({
               </span>
             </div>
 
-            {/* SECCIÓN 4: Odontólogo Tratante & Ubicación (Read-only) */}
-            <div className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] flex items-center justify-between">
+            <dl className="grid gap-3 rounded-xl border border-border bg-surface p-3.5 sm:grid-cols-2">
               <div>
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] font-semibold block mb-0.5">
-                  Profesional Tratante
-                </span>
-                <p className="font-display text-xs font-bold text-[var(--foreground)]">
-                  Dr. Odontólogo Responsable
-                </p>
-                <span className="text-[10px] text-[var(--muted)]">
-                  Sillón Odontológico #1 · Sucursal Principal
-                </span>
+                <dt className="mb-0.5 text-xs text-muted">Profesional tratante</dt>
+                <dd className="break-words text-sm font-semibold text-foreground">{practitioner?.name ?? "Por asignar"}</dd>
               </div>
-            </div>
+              {branchName && (
+                <div>
+                  <dt className="mb-0.5 text-xs text-muted">Sucursal</dt>
+                  <dd className="break-words text-sm font-semibold text-foreground">{branchName}</dd>
+                </div>
+              )}
+            </dl>
 
             {/* SECCIÓN 5: Notas Clínicas & Motivo (Read-only) */}
             <div className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] flex flex-col gap-1.5">

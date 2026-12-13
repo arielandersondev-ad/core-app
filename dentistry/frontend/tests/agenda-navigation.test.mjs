@@ -59,3 +59,39 @@ test("HAG-159: la cita mantiene el motivo una sola vez y reserva notas, teléfon
     assert.doesNotMatch(html, />\s*(Persona|Paciente|Vencida)\s*</);
   }
 });
+
+test("el detalle distingue al profesional real, una asignación histórica y una cita sin profesional", () => {
+  const activeBranch = { id: "sucursal-norte", name: "Sucursal Norte" };
+  const load = createSourceLoader({
+    "@/modules/clinic/hooks": {
+      useAppointmentDetail: () => ({}),
+      usePractitionerLookup: () => (id) => !id ? null : {
+        name: id === "odontologa" ? "Dra. Ana Ejemplo" : "Profesional asignado",
+      },
+    },
+    "@/infrastructure/auth/authenticated-session": { useAuthenticatedSession: () => ({ context: { activeBranch } }) },
+    "@/shared/time/use-time-zone": { useTimeZoneResolver: () => () => "America/La_Paz" },
+    "@/shared/components/ui": { BottomSheet: ({ children }) => children },
+    "@/shared/components/ui/Icons": { Icons: {} },
+    "@/modules/clinic/api/appointments": {},
+    "@/features/patient/services/patient.service": {},
+    "@/features/clinical-encounter/components/appointment-encounter-actions": { AppointmentEncounterActions: () => null },
+  });
+  const { AppointmentDetailSheet } = load("src/modules/clinic/components/AppointmentDetailSheet.tsx");
+  const render = (practitionerMembershipId, branchId = activeBranch.id) => renderToStaticMarkup(createElement(AppointmentDetailSheet, {
+    open: true,
+    citaId: "cita",
+    initialAppointment: {
+      id: "cita", branchId, practitionerMembershipId, status: "CONFIRMED",
+      scheduledStartAt: "2026-12-13T13:00:00Z", scheduledEndAt: "2026-12-13T13:30:00Z",
+    },
+  }));
+
+  const assigned = render("odontologa");
+  assert.match(assigned, /Dra\. Ana Ejemplo/);
+  assert.match(assigned, /Sucursal Norte/);
+  assert.doesNotMatch(assigned, /Odontólogo Responsable|Sillón Odontológico #1|Sucursal Principal/);
+  assert.match(render("profesional-retirado"), /Profesional asignado/);
+  assert.match(render(null), /Por asignar/);
+  assert.doesNotMatch(render("odontologa", "otra-sucursal"), /Sucursal Norte/);
+});
