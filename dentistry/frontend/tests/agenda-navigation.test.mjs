@@ -62,6 +62,8 @@ test("HAG-159: la cita mantiene el motivo una sola vez y reserva notas, teléfon
 
 test("el detalle distingue al profesional real, una asignación histórica y una cita sin profesional", () => {
   const activeBranch = { id: "sucursal-norte", name: "Sucursal Norte" };
+  const managePermission = "dentistry:appointments:manage";
+  const session = { context: { activeBranch }, permissions: [] };
   const load = createSourceLoader({
     "@/modules/clinic/hooks": {
       useAppointmentDetail: () => ({}),
@@ -69,20 +71,20 @@ test("el detalle distingue al profesional real, una asignación histórica y una
         name: id === "odontologa" ? "Dra. Ana Ejemplo" : "Profesional asignado",
       },
     },
-    "@/infrastructure/auth/authenticated-session": { useAuthenticatedSession: () => ({ context: { activeBranch } }) },
+    "@/infrastructure/auth/authenticated-session": { useAuthenticatedSession: () => session },
     "@/shared/time/use-time-zone": { useTimeZoneResolver: () => () => "America/La_Paz" },
     "@/shared/components/ui": { BottomSheet: ({ children }) => children },
     "@/shared/components/ui/Icons": { Icons: {} },
-    "@/modules/clinic/api/appointments": {},
+    "@/modules/clinic/api/appointments": { MANAGE_APPOINTMENTS_PERMISSION: managePermission },
     "@/features/patient/services/patient.service": {},
     "@/features/clinical-encounter/components/appointment-encounter-actions": { AppointmentEncounterActions: () => null },
   });
   const { AppointmentDetailSheet } = load("src/modules/clinic/components/AppointmentDetailSheet.tsx");
-  const render = (practitionerMembershipId, branchId = activeBranch.id) => renderToStaticMarkup(createElement(AppointmentDetailSheet, {
+  const render = (practitionerMembershipId, branchId = activeBranch.id, status = "CONFIRMED") => renderToStaticMarkup(createElement(AppointmentDetailSheet, {
     open: true,
     citaId: "cita",
     initialAppointment: {
-      id: "cita", branchId, practitionerMembershipId, status: "CONFIRMED",
+      id: "cita", branchId, practitionerMembershipId, status, rowVersion: 1,
       scheduledStartAt: "2026-12-13T13:00:00Z", scheduledEndAt: "2026-12-13T13:30:00Z",
     },
   }));
@@ -90,6 +92,10 @@ test("el detalle distingue al profesional real, una asignación histórica y una
   const assigned = render("odontologa");
   assert.match(assigned, /Dra\. Ana Ejemplo/);
   assert.match(assigned, /Sucursal Norte/);
+  assert.doesNotMatch(assigned, /Editar cita/);
+  session.permissions = [managePermission];
+  assert.match(render(null), /Editar cita/);
+  assert.doesNotMatch(render("odontologa", activeBranch.id, "IN_PROGRESS"), /Editar cita/);
   assert.doesNotMatch(assigned, /Odontólogo Responsable|Sillón Odontológico #1|Sucursal Principal/);
   assert.match(render("profesional-retirado"), /Profesional asignado/);
   assert.match(render(null), /Por asignar/);

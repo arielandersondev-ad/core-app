@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { Request } from 'express';
+import { MANAGE_APPOINTMENTS_PERMISSION } from '../../../../appointment/domain/appointment-permissions.js';
 import { DentistrySessionReader } from '../../../infrastructure/dentistry-session.reader.js';
 import { DentistryTokenVerifier } from '../../../infrastructure/jwt/dentistry-token.verifier.js';
 import type { AuthenticatedRequest } from '../decorators/current-principal.decorator.js';
@@ -26,6 +27,10 @@ export class DentistryJwtGuard implements CanActivate {
     const { sessionId, ...principal } = verified;
     if (!(await this.sessions.isActive(sessionId, principal))) {
       throw new UnauthorizedException('Sesión revocada o expirada');
+    }
+    if (principal.permissions.includes(MANAGE_APPOINTMENTS_PERMISSION) &&
+        !(await this.sessions.hasOwnerAppointmentPermission(principal))) {
+      principal.permissions = principal.permissions.filter((code) => code !== MANAGE_APPOINTMENTS_PERMISSION);
     }
     (request as AuthenticatedRequest).user = principal;
     return true;

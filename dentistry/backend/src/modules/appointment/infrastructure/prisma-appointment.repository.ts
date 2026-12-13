@@ -1,5 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import type { TransactionContext } from '../../../common/infrastructure/prisma-tx.js';
+import { writeAuditLog } from '../../../common/infrastructure/prisma-audit.writer.js';
 import { PrismaService } from '../../../common/infrastructure/prisma.service.js';
 import { TimeZoneResolver } from '../../../common/infrastructure/time-zone.resolver.js';
 import {
@@ -17,6 +18,7 @@ import {
 } from '../domain/entities/appointment.entity.js';
 import {
   AppointmentRepository,
+  type AppointmentModification,
   AppointmentReferences,
   CheckOverlapParams,
   FindAppointmentsFilters,
@@ -316,6 +318,45 @@ export class PrismaAppointmentRepository extends AppointmentRepository {
         'La cita cambió; vuelva a cargarla antes de actualizarla.',
       );
     return this.findById(appointment.id, organizationId);
+  }
+
+  async updateDetails(
+    appointment: Appointment,
+    details: AppointmentModification,
+    actor: { userId: string; membershipId: string },
+  ): Promise<Appointment> {
+    const { id, organizationId, branchId, rowVersion } = appointment;
+    const { practitionerMembershipId, scheduledStartAt, scheduledEndAt } = details;
+    const scheduleChanged = appointment.scheduledStartAt.getTime() !== scheduledStartAt.getTime() ||
+      appointment.scheduledEndAt.getTime() !== scheduledEndAt.getTime();
+    const practitionerChanged = appointment.practitionerMembershipId !== practitionerMembershipId;
+    const saved = await this.prisma.transaction(async (tx) => {
+      if (practitionerMembershipId && (scheduleChanged || practitionerChanged)) {
+        await lockPractitionerSchedule(tx, organizationId, practitionerMembershipId);
+        if (await overlaps(tx, { organizationId, practitionerMembershipId, scheduledStartAt, scheduledEndAt, excludeAppointmentId: id })) {
+          throw AppointmentErrors.practitionerOverlap();
+        }
+      }
+      const updated = await tx.orm.dentistry.Appointment.where({ id, organizationId, branchId, rowVersion })
+        .update({ ...details, updatedByMembershipId: actor.membershipId, rowVersion: rowVersion + 1 });
+      if (!updated) throw AppointmentErrors.concurrentChange();
+      await writeAuditLog(tx, {
+        organizationId, branchId, actorMembershipId: actor.membershipId, userId: actor.userId,
+        action: 'APPOINTMENT_DETAILS_UPDATED', resource: 'Appointment', resourceId: id,
+        metadata: {
+          previousPractitionerMembershipId: appointment.practitionerMembershipId,
+          practitionerMembershipId,
+          scheduleChanged,
+          reasonChanged: appointment.reason !== details.reason,
+        },
+      });
+      return updated;
+    });
+    return toAppointmentEntity({
+      ...saved,
+      patientName: appointment.patientName, patientPhone: appointment.patientPhone,
+      personName: appointment.personName, personPhone: appointment.personPhone,
+    });
   }
 
   /** Nombre y teléfono del paciente o persona: solo los ids presentes, en lote. */

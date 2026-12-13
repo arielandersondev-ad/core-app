@@ -43,6 +43,7 @@ const ROUTES: readonly ProxyRule[] = [
   },
   { method: "POST", pattern: /^appointments$/ },
   { method: "GET", pattern: new RegExp(`^appointments/${UUID}$`) },
+  { method: "PATCH", pattern: new RegExp(`^appointments/${UUID}$`) },
   { method: "PATCH", pattern: new RegExp(`^appointments/${UUID}/status$`) },
   { method: "POST", pattern: new RegExp(`^appointments/${UUID}/cancel$`) },
   {

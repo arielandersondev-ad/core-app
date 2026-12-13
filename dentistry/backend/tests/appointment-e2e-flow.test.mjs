@@ -451,9 +451,9 @@ test('E2E Flujo 3: Batería completa de rechazo ante casos de error comunes y an
     { status: 403, message: 'No tiene acceso a la sucursal indicada.' },
   );
 
-  // Error común 2: profesional que no está en el directorio de la sucursal
+  // Error común 2: el propietario intenta elegir un profesional ajeno a la sucursal
   await assert.rejects(
-    controller.create(principal, {
+    controller.create({ ...principal, permissions: [...principal.permissions, 'dentistry:appointments:manage'] }, {
       branchId: branchA,
       patientId: patientRow.id,
       practitionerMembershipId: randomUUID(), // membresía inexistente o sin rol clínico

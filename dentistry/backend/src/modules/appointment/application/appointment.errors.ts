@@ -8,6 +8,10 @@ export const MAX_APPOINTMENT_ROWS = 500;
 
 /** Catálogo de errores estables de citas. */
 export const AppointmentErrors = {
+  concurrentChange: () =>
+    new CodedHttpException(HttpStatus.CONFLICT, 'APPOINTMENT_CHANGED', 'La cita cambió; vuelve a cargarla antes de editarla.'),
+  editingClosed: () =>
+    new CodedHttpException(HttpStatus.CONFLICT, 'APPOINTMENT_NOT_EDITABLE', 'Solo se pueden editar citas programadas, confirmadas o en sala de espera.'),
   practitionerOverlap: () =>
     new CodedHttpException(
       HttpStatus.CONFLICT,

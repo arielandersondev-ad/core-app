@@ -221,7 +221,7 @@ test('CreateAppointmentUseCase: rechaza acceso si la sucursal no está autorizad
   );
 });
 
-test('CreateAppointmentUseCase: asigna la cita a otro profesional del directorio de la sucursal (HAG-93)', async () => {
+test('CreateAppointmentUseCase: el propietario autorizado puede elegir otro profesional de la sucursal', async () => {
   const dentist = randomUUID();
   let directoryScope = null;
   let saved = null;
@@ -245,7 +245,8 @@ test('CreateAppointmentUseCase: asigna la cita a otro profesional del directorio
     branchId,
     authorizedBranchIds: [branchId],
     patientId: randomUUID(),
-    practitionerMembershipId: dentist, // distinto de quien agenda (recepción)
+    canChoosePractitioner: true,
+    practitionerMembershipId: dentist,
     scheduledStartAt: new Date('2026-11-01T09:00:00Z'),
     scheduledEndAt: new Date('2026-11-01T09:30:00Z'),
     createdByMembershipId: actor,
@@ -253,6 +254,27 @@ test('CreateAppointmentUseCase: asigna la cita a otro profesional del directorio
   assert.deepEqual(directoryScope, { organizationId, branchIds: [branchId] });
   assert.equal(saved.practitionerMembershipId, dentist);
   assert.equal(saved.createdByMembershipId, actor);
+});
+
+test('CreateAppointmentUseCase: ignora el profesional solicitado para un odontólogo o recepción', async () => {
+  const dentist = randomUUID();
+  const useCase = new CreateAppointmentUseCase({
+    referencesBelongToOrganization: async () => true,
+    create: async (appointment) => appointment,
+  }, practitionerDirectory({ [actor]: [branchId], [dentist]: [branchId] }));
+  const command = {
+    organizationId,
+    branchId,
+    authorizedBranchIds: [branchId],
+    patientId: randomUUID(),
+    scheduledStartAt: new Date('2026-11-01T09:00:00Z'),
+    scheduledEndAt: new Date('2026-11-01T09:30:00Z'),
+    practitionerMembershipId: dentist,
+  };
+  const ownAppointment = await useCase.execute({ ...command, createdByMembershipId: actor });
+  const receptionAppointment = await useCase.execute({ ...command, createdByMembershipId: randomUUID() });
+  assert.equal(ownAppointment.practitionerMembershipId, actor);
+  assert.equal(receptionAppointment.practitionerMembershipId, null);
 });
 
 test('CreateAppointmentUseCase: rechaza profesionales fuera del directorio o de otra sucursal (PRACTITIONER_NOT_AVAILABLE)', async () => {
@@ -270,6 +292,7 @@ test('CreateAppointmentUseCase: rechaza profesionales fuera del directorio o de 
     practitionerDirectory({ [actor]: [branchId], [otherBranchDentist]: [randomUUID()] }),
   );
   const command = {
+    canChoosePractitioner: true,
     organizationId,
     branchId,
     authorizedBranchIds: [branchId],
@@ -546,7 +569,7 @@ test('CreateAppointmentUseCase: crea exitosamente cita con solo { branchId, pati
     },
   };
 
-  const useCase = new CreateAppointmentUseCase(mockRepo, practitionerDirectory({ [actor]: [branchId] }));
+  const useCase = new CreateAppointmentUseCase(mockRepo, practitionerDirectory({}));
   const result = await useCase.execute({
     organizationId,
     branchId,
@@ -582,7 +605,7 @@ test('CreateAppointmentUseCase: crea exitosamente cita con solo { branchId, pers
     },
   };
 
-  const useCase = new CreateAppointmentUseCase(mockRepo, practitionerDirectory({ [actor]: [branchId] }));
+  const useCase = new CreateAppointmentUseCase(mockRepo, practitionerDirectory({}));
   const result = await useCase.execute({
     organizationId,
     branchId,

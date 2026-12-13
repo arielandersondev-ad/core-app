@@ -29,6 +29,14 @@ La sección **Sucursales** conserva su acceso independiente mediante `dentistry:
 
 El selector de perfiles predefinidos y el de usuarios reales utilizan el canje de Core. En desarrollo, configura el mismo `DEV_TOKEN_EXCHANGE_SECRET` de al menos 24 caracteres en `core/backend` y `dentistry/frontend`, reinicia ambos procesos y comprueba que los usuarios predefinidos existan en la base de desarrollo. Core resuelve sus permisos y sucursales vigentes. El frontend ya no necesita una clave privada para firmar tokens de esos perfiles.
 
+## Edición y asignación de citas
+
+1. En Core, crea el permiso `dentistry:appointments:manage` y agrégalo al rol `OWNER` de la clínica.
+2. Cierra sesión y vuelve a entrar en Dentistry para recibir el permiso.
+3. En **Agenda**, abre el detalle de una cita programada, confirmada o en sala de espera. Usa **Editar cita** para cambiar el horario, el motivo o el profesional de la sucursal. Puedes elegir **Por asignar** para retirar al responsable.
+
+Al crear una cita, el propietario con este permiso puede elegir al profesional o dejarla sin asignar. Para otros usuarios con permiso de creación, Dentistry asigna la cita al creador si figura como profesional de esa sucursal. Las citas creadas por Recepción quedan **Por asignar**. Las acciones de estado y cancelación conservan sus permisos.
+
 ## Patient BFF and services
 
 The existing `/api/dentistry/[...path]` handler exposes these patient operations:

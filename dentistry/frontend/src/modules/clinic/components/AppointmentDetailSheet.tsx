@@ -8,6 +8,7 @@ import {
   fetchAppointmentById,
   updateAppointmentStatus,
   cancelAppointment,
+  MANAGE_APPOINTMENTS_PERMISSION,
   AppointmentDto,
 } from "@/modules/clinic/api/appointments";
 import { useAppointmentDetail, usePractitionerLookup } from "@/modules/clinic/hooks";
@@ -17,6 +18,7 @@ import { normalizePhoneNumber } from "@/shared/utils/whatsapp-generator";
 import { useTimeZoneResolver } from "@/shared/time/use-time-zone";
 import { AppointmentEncounterActions } from "@/features/clinical-encounter/components/appointment-encounter-actions";
 import type { AppointmentProcedureTarget } from "@/features/clinical-encounter/components/appointment-procedure-flow";
+import { EditAppointmentDetails } from "./EditAppointmentDetails";
 
 interface AppointmentDetailSheetProps {
   open: boolean;
@@ -100,6 +102,7 @@ export function AppointmentDetailSheet({
 
   // Kebab menu state (3 vertical dots)
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [editingAppointment, setEditingAppointment] = useState<AppointmentDto | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   // Error del último cambio de estado; se muestra en línea, no en un diálogo del navegador.
   const [statusError, setStatusError] = useState<string | null>(null);
@@ -136,6 +139,7 @@ export function AppointmentDetailSheet({
   ) {
     setLoadSource({ key: loadKey, initialAppointment });
     setStatusError(null);
+    if (loadSource?.key !== loadKey) setEditingAppointment(null);
     if (loadKey === null) {
       setAppointment(null);
       setPatientDetails(null);
@@ -236,7 +240,7 @@ export function AppointmentDetailSheet({
 
   const timeZoneOf = useTimeZoneResolver();
   const practitionerOf = usePractitionerLookup();
-  const { context: { activeBranch } } = useAuthenticatedSession();
+  const { context: { activeBranch }, permissions } = useAuthenticatedSession();
 
   if (!open) return null;
 
@@ -319,6 +323,10 @@ export function AppointmentDetailSheet({
   };
 
   const currentStatus = appointment?.status ?? "SCHEDULED";
+  const canEdit = appointment?.id === citaId && appointment?.rowVersion !== undefined && !errorMessage &&
+    permissions.includes(MANAGE_APPOINTMENTS_PERMISSION) &&
+    ["SCHEDULED", "CONFIRMED", "WAITING_ROOM"].includes(currentStatus);
+  const isEditing = canEdit && editingAppointment?.id === citaId;
 
   return (
     <BottomSheet
@@ -332,7 +340,7 @@ export function AppointmentDetailSheet({
         <div className="relative flex items-center gap-2" ref={menuRef}>
           {/* Badge de estado actual */}
           <span
-            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium border ${
+            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${
               statusStyles[currentStatus] ?? "bg-stone-500/10 text-stone-700 border-stone-500/20"
             }`}
           >
@@ -340,7 +348,7 @@ export function AppointmentDetailSheet({
           </span>
 
           {/* Menú de 3 puntos verticales (Kebab Menu) */}
-          <button
+          {!isEditing && <button
             type="button"
             onClick={() => setIsMenuOpen((prev) => !prev)}
             disabled={isUpdatingStatus || isLoading}
@@ -349,12 +357,12 @@ export function AppointmentDetailSheet({
             aria-label="Opciones y cambios de estado"
           >
             <span className="text-base font-bold leading-none select-none">⋮</span>
-          </button>
+          </button>}
 
           {/* Dropdown Kebab Menu */}
           {isMenuOpen && (
             <div className="absolute right-0 top-full mt-1.5 w-60 bg-[var(--surface-elevated)] border border-[var(--border)] rounded-xl shadow-xl py-1.5 z-50 text-xs flex flex-col gap-0.5 animate-in fade-in-50 zoom-in-95">
-              <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] border-b border-[var(--border)]">
+              <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-[var(--muted)] border-b border-[var(--border)]">
                 Acciones de Cita
               </div>
 
@@ -499,6 +507,17 @@ export function AppointmentDetailSheet({
               Reintentar
             </button>
           </div>
+        ) : isEditing && editingAppointment && editingAppointment.rowVersion !== undefined ? (
+          <EditAppointmentDetails
+            appointment={editingAppointment}
+            rowVersion={editingAppointment.rowVersion}
+            timeZone={timeZone}
+            onCancel={() => setEditingAppointment(null)}
+            onSaved={(updated) => {
+              setAppointment(updated);
+              setEditingAppointment(null);
+            }}
+          />
         ) : (
           <>
             {statusError && (
@@ -541,15 +560,15 @@ export function AppointmentDetailSheet({
 
             {/* SECCIÓN 1: Paciente / Persona (Read-only) */}
             <div className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] flex flex-col gap-2">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] font-semibold">
+              <span className="text-[10px] uppercase tracking-wider text-[var(--muted)] font-semibold">
                 Paciente / Titular de la Cita
               </span>
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="font-display text-sm font-bold text-[var(--foreground)] truncate">
+                  <p className="text-sm font-bold text-[var(--foreground)] truncate">
                     {patientDetails?.name || "Paciente no especificado"}
                   </p>
-                  <div className="flex items-center gap-3 text-[11px] text-[var(--muted)] font-mono mt-0.5">
+                  <div className="flex items-center gap-3 text-[11px] text-[var(--muted)] tabular-nums mt-0.5">
                     {patientDetails?.phone && (
                       <span>📞 {patientDetails.phone}</span>
                     )}
@@ -565,7 +584,7 @@ export function AppointmentDetailSheet({
                 {patientDetails?.phone && (
                   <a
                     href={`tel:+${normalizePhoneNumber(patientDetails.phone, "591")}`}
-                    className="shrink-0 h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]/40 text-[var(--muted)] hover:text-[var(--foreground)] text-xs font-mono flex items-center gap-1 transition-all"
+                    className="shrink-0 h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]/40 text-[var(--muted)] hover:text-[var(--foreground)] text-xs flex items-center gap-1 transition-all"
                   >
                     <span className="w-3.5 h-3.5 flex items-center justify-center">
                       {Icons.phoneCall}
@@ -598,25 +617,25 @@ export function AppointmentDetailSheet({
             {/* SECCIÓN 2: Programación & Horario (Read-only) */}
             <div className="grid grid-cols-2 gap-3">
               <div className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--surface)]">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] font-semibold block mb-1">
+                <span className="text-[10px] uppercase tracking-wider text-[var(--muted)] font-semibold block mb-1">
                   Horario Asignado
                 </span>
-                <p className="font-mono text-sm font-bold text-[var(--foreground)]">
+                <p className="tabular-nums text-sm font-bold text-[var(--foreground)]">
                   {startTimeStr} – {endTimeStr}
                 </p>
-                <span className="text-[10px] text-[var(--muted)] font-mono">
+                <span className="text-[10px] text-[var(--muted)] tabular-nums">
                   Duración estimada: {durationMinutes} min
                 </span>
               </div>
 
               <div className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--surface)]">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] font-semibold block mb-1">
+                <span className="text-[10px] uppercase tracking-wider text-[var(--muted)] font-semibold block mb-1">
                   Fecha Civil
                 </span>
-                <p className="font-display text-xs font-semibold text-[var(--foreground)] capitalize truncate">
+                <p className="text-xs font-semibold text-[var(--foreground)] capitalize truncate">
                   {dateFormatted}
                 </p>
-                <span className="text-[10px] text-[var(--muted)] font-mono">
+                <span className="text-[10px] text-[var(--muted)]">
                   Turno presencial
                 </span>
               </div>
@@ -624,13 +643,13 @@ export function AppointmentDetailSheet({
 
             {/* SECCIÓN 3: Motivo de la cita (Read-only) */}
             <div className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] flex flex-col gap-1">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] font-semibold">
+              <span className="text-[10px] uppercase tracking-wider text-[var(--muted)] font-semibold">
                 Motivo
               </span>
               <p className="font-medium text-xs text-[var(--foreground)]">
                 {appointmentLabel}
               </p>
-              <span className="text-[10px] text-[var(--muted)] font-mono">
+              <span className="text-[10px] text-[var(--muted)] tabular-nums">
                 {durationMinutes} min
               </span>
             </div>
@@ -639,6 +658,18 @@ export function AppointmentDetailSheet({
               <div>
                 <dt className="mb-0.5 text-xs text-muted">Profesional tratante</dt>
                 <dd className="break-words text-sm font-semibold text-foreground">{practitioner?.name ?? "Por asignar"}</dd>
+                {canEdit && (
+                  <button
+                    type="button"
+                    className="mt-1 min-h-11 rounded-sm text-sm font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      setEditingAppointment(appointment);
+                    }}
+                  >
+                    Editar cita
+                  </button>
+                )}
               </div>
               {branchName && (
                 <div>
@@ -650,10 +681,10 @@ export function AppointmentDetailSheet({
 
             {/* SECCIÓN 5: Notas Clínicas & Motivo (Read-only) */}
             <div className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] flex flex-col gap-1.5">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] font-semibold">
+              <span className="text-[10px] uppercase tracking-wider text-[var(--muted)] font-semibold">
                 Motivo / Observaciones Clínicas
               </span>
-              <div className="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]/70 text-xs text-[var(--foreground)] font-mono min-h-[3rem]">
+              <div className="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]/70 text-xs text-[var(--foreground)] min-h-[3rem]">
                 {appointment?.notes?.trim() || appointment?.reason?.trim() || "Sin notas registradas para esta cita."}
               </div>
             </div>
