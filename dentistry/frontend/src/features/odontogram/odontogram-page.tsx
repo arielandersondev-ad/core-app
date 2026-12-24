@@ -37,6 +37,15 @@ type SaveRevision = {
 };
 type Draft = { revision: number; changes: Record<string, Mark> };
 
+function DentitionIcon({ dentition }: { dentition: Dentition }) {
+  const permanentTooth = "M3 7c0-2.5 3-3 5-1.5 2-1.5 5-1 5 1.5 0 2.7-1.3 4.2-1.8 7.5L10.5 18c-.3 1-1.4.9-1.6-.1l-.5-3.2c-.1-.5-.7-.5-.8 0l-.5 3.2c-.2 1-1.3 1.1-1.6.1l-.7-3.5C4.3 11.2 3 9.7 3 7Z";
+  const primaryTooth = "M3 9c0-2.2 2.5-3 5-1.4 2.5-1.6 5-.8 5 1.4 0 1.7-1 3.3-1.5 5l-.7 2.3c-.3.8-1.2.7-1.4-.1l-.6-2.1a.8.8 0 0 0-1.6 0l-.6 2.1c-.2.8-1.1.9-1.4.1L4.5 14C4 12.3 3 10.7 3 9Z";
+  return <svg aria-hidden="true" className="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+    {dentition !== "primary" && <path d={permanentTooth} transform={dentition === "mixed" ? "translate(-1 0)" : "translate(4 0)"} />}
+    {dentition !== "permanent" && <path d={primaryTooth} transform={dentition === "mixed" ? "translate(12 4) scale(.85)" : "translate(4 0)"} />}
+  </svg>;
+}
+
 function quadrant(n: number, count: number, right: boolean) {
   return Array.from({ length: count }, (_, i) => String(n * 10 + (right ? count - i : i + 1)));
 }
@@ -172,10 +181,10 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 flex-wrap gap-2">
                 {([["permanent", "Permanente"], ["primary", "Temporal"], ["mixed", "Mixta"]] as const).map(([value, label]) => (
-                  <button key={value} type="button" className={control + " aria-pressed:bg-primary/15"} aria-pressed={dentition === value} onClick={() => {
+                  <button key={value} type="button" className={control + " inline-flex items-center gap-1.5 aria-pressed:bg-primary/15"} aria-pressed={dentition === value} onClick={() => {
                     setDentition(value);
                     if (tooth && value !== "mixed" && teeth[tooth].dentition !== value) { setTooth(null); setSelection(null); }
-                  }}>{label}</button>
+                  }}><DentitionIcon dentition={value} />{label}</button>
                 ))}
               </div>
               <div role="group" aria-label="Vista del odontograma" className="flex shrink-0 gap-1">

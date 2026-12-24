@@ -232,7 +232,12 @@ export default function OdontogramViewer(props: ViewerProps) {
           <path d="M12 5C9 5 9 3 6 4c-4 1-3 6-2 8l2 7c.5 2 2 2 2.5 0l2-5a1.6 1.6 0 0 1 3 0l2 5c.5 2 2 2 2.5 0l2-7c1-2 2-7-2-8-3-1-3 1-6 1Z" />
         </svg>
       </button>
-      <label className="flex items-center gap-2"><input type="checkbox" checked={roots} onChange={(e) => setRoots(e.target.checked)} /> Raíces</label>
+      <button type="button" className={viewControl} aria-label="Raíces" title="Mostrar u ocultar raíces" aria-pressed={roots}
+        onClick={() => setRoots((visible) => !visible)}>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 6c1 3 1.2 8 3 13 .4 1.2 1.7 1 1.8-.3l.7-7a1.5 1.5 0 0 1 3 0l.7 7c.1 1.3 1.4 1.5 1.8.3 1.8-5 2-10 3-13M4 6h16" />
+        </svg>
+      </button>
     </div>
     {isIsolated && <p className="text-xs text-muted">
       <span className="pointer-coarse:hidden">Arrastra con el botón izquierdo para girar y con el derecho para inclinar.</span>
