@@ -206,6 +206,7 @@ export function clinicalEncounterQuickProcedureOptions(
     onSuccess: async (encounter) => {
       client.setQueryData(clinicalEncounterQueryKeys.detail(patientId, encounter.id), encounter);
       await Promise.all([
+        client.invalidateQueries({ queryKey: ["patients", patientId, "odontogram"] }),
         client.invalidateQueries({ queryKey: clinicalEncounterQueryKeys.lists(patientId) }),
         // Una cita vinculada deja de estar disponible para otra atención.
         client.invalidateQueries({ queryKey: clinicalEncounterQueryKeys.referenceData(patientId) }),
@@ -229,6 +230,7 @@ export function clinicalEncounterCompleteOptions(
     retry: false,
     onSuccess: async (encounter, { encounterId }) => {
       await Promise.all([
+        client.invalidateQueries({ queryKey: ["patients", patientId, "odontogram"] }),
         client.invalidateQueries({
           queryKey: clinicalEncounterQueryKeys.detail(patientId, encounterId),
         }),
@@ -256,6 +258,7 @@ export function clinicalEncounterVoidOptions(
     retry: false,
     onSuccess: async (_encounter, { encounterId }) => {
       await Promise.all([
+        client.invalidateQueries({ queryKey: ["patients", patientId, "odontogram"] }),
         client.invalidateQueries({
           queryKey: clinicalEncounterQueryKeys.detail(patientId, encounterId),
         }),

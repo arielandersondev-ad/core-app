@@ -111,6 +111,7 @@ export abstract class ClinicalEncounterRepository {
     data: ClinicalEncounterCreateData,
     procedures: ProcedureCreateData[],
     appointmentSync?: AppointmentStatusSync | null,
+    odontogramUserId?: string,
   ): Promise<ClinicalEncounter>;
 
   /**
@@ -123,6 +124,7 @@ export abstract class ClinicalEncounterRepository {
     expectedRowVersion: number,
     change: EncounterTransition,
     appointmentSync?: AppointmentStatusSync | null,
+    odontogramUserId?: string,
   ): Promise<ClinicalEncounter | null>;
 
   /**

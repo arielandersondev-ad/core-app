@@ -17,6 +17,7 @@ export type CompleteClinicalEncounterCommand = EncounterScope & {
   endedAt: Date;
   procedureSummary?: string | null;
   actorMembershipId: string;
+  odontogramUserId?: string;
 };
 
 @Injectable()
@@ -62,6 +63,7 @@ export class CompleteClinicalEncounterUseCase {
       },
       // La cita vinculada queda completada junto con la atención.
       appointmentSyncFor('COMPLETED', encounter.appointmentId),
+      command.odontogramUserId,
     );
     if (!updated) throw ClinicalErrors.encounterChanged();
     return updated;

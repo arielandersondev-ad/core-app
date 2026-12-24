@@ -25,6 +25,7 @@ export type RegisterQuickProcedureCommand = EncounterScope & {
   procedureSummary?: string | null;
   procedures: Omit<ProcedureDraft, 'treatmentProcedureId'>[];
   actorMembershipId: string;
+  odontogramUserId?: string;
 };
 
 /**
@@ -79,6 +80,7 @@ export class RegisterQuickProcedureUseCase {
       },
       procedures,
       appointmentSyncFor('COMPLETED', command.appointmentId),
+      command.odontogramUserId,
     );
   }
 }

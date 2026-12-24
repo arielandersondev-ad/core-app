@@ -11,6 +11,7 @@ import {
 } from '../../../common/pagination/pagination.js';
 import { PlanEntitlementsReader } from '../../auth/application/ports/plan-entitlements.reader.js';
 import { isModuleEnabled } from '../../auth/application/contracts/plan-entitlements.js';
+import { recordEncounterRevision } from '../../odontogram/encounter-revision.js';
 import { lockEncounterPayment } from '../../payment/infrastructure/payment-lock.js';
 import { ClinicalErrors } from '../application/clinical-encounter.errors.js';
 import type {
@@ -51,6 +52,12 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
     private readonly plans: PlanEntitlementsReader,
   ) {
     super();
+  }
+
+  private async canRecordRevision(organizationId: string, userId?: string) {
+    if (!userId) return false;
+    const plan = await this.plans.read(organizationId);
+    return !!plan && isModuleEnabled(plan, 'odontogram');
   }
 
   private async servicesFor(organizationId: string) {
@@ -182,8 +189,10 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
     data: ClinicalEncounterCreateData,
     procedures: ProcedureCreateData[],
     appointmentSync?: AppointmentStatusSync | null,
+    odontogramUserId?: string,
   ): Promise<ClinicalEncounter> {
     await this.checkServices(data.organizationId, procedures);
+    const record = await this.canRecordRevision(data.organizationId, odontogramUserId);
     const row = await this.prisma
       .transaction(async (tx) => {
         const encounter = await tx.orm.dentistry.ClinicalEncounter.create({
@@ -198,6 +207,7 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
             procedureInsert(data, encounter.id, procedure, data.createdByMembershipId),
           );
         }
+        if (record && odontogramUserId) await recordEncounterRevision(tx, encounter, odontogramUserId);
         await syncAppointmentStatus(
           tx,
           data,
@@ -217,7 +227,9 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
     expectedRowVersion: number,
     change: EncounterTransition,
     appointmentSync?: AppointmentStatusSync | null,
+    odontogramUserId?: string,
   ): Promise<ClinicalEncounter | null> {
+    const record = await this.canRecordRevision(scope.organizationId, odontogramUserId);
     const row = await this.prisma.transaction(async (tx) => {
       const updated = await tx.orm.dentistry.ClinicalEncounter.where({
         id,
@@ -226,6 +238,7 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
         rowVersion: expectedRowVersion,
       }).update({ ...change, rowVersion: expectedRowVersion + 1 });
       if (!updated) return null;
+      if (record && odontogramUserId) await recordEncounterRevision(tx, updated, odontogramUserId);
       await syncAppointmentStatus(
         tx,
         scope,

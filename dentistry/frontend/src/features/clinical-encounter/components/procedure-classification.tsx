@@ -3,19 +3,13 @@
 import { useState } from "react";
 import type { ProcedureClassification, ServiceOption } from "../types/clinical-encounter";
 import { commonSurfaces, faceLabels } from "../utils/procedures";
-
-const findings: Record<string, string> = { CARIES: "Caries observada", FOLLOW_UP: "Caries en seguimiento" };
-const interventions: Record<string, string> = {
-  SEALANT: "Sellante", RESTORATION: "Restauración", EXTRACTION: "Extracción",
-  ENDODONTICS: "Endodoncia", CROWN: "Corona", IMPLANT: "Implante",
-  CLEANING: "Limpieza", EVALUATION: "Evaluación", OTHER: "Otro",
-};
+import { findings, interventions } from "@/features/odontogram/classification";
 
 export function ProcedureTags({ value }: { value: ProcedureClassification }) {
   if (!value.finding && !value.intervention && !value.surfaces?.length) return null;
   return <div className="my-1 flex flex-wrap items-center gap-1 text-xs">
-    {value.finding && <span className="rounded-md bg-sky-400/25 px-2 py-1">Hallazgo · {findings[value.finding]}</span>}
-    {value.intervention && <span className="rounded-md bg-gray-700/25 px-2 py-1 dark:bg-gray-400/25">Procedimiento · {interventions[value.intervention]}</span>}
+    {value.finding && <span className="rounded-md bg-sky-400/25 px-2 py-1">Hallazgo · {findings[value.finding as keyof typeof findings] ?? value.finding}</span>}
+    {value.intervention && <span className="rounded-md bg-gray-700/25 px-2 py-1 dark:bg-gray-400/25">Procedimiento · {interventions[value.intervention as keyof typeof interventions] ?? value.intervention}</span>}
     {value.surfaces?.map((face) => faceLabels[face]).join(", ")}
   </div>;
 }
@@ -60,7 +54,7 @@ export function ClassificationFields({ toothNumber, services = [], value, onChan
       </select>
     </label>
     {faces.length > 0 && <fieldset>
-      <legend className="mb-1">Superficies comunes a las piezas seleccionadas (opcional)</legend>
+      <legend className="mb-1">Superficies (opcional)</legend>
       <div className="flex flex-wrap gap-1">
         {faces.map((face) => <button key={face} type="button" aria-pressed={selected.includes(face)}
           className="min-h-11 rounded-lg border border-border px-2 aria-pressed:border-primary aria-pressed:bg-primary/15"
@@ -69,6 +63,9 @@ export function ClassificationFields({ toothNumber, services = [], value, onChan
         </button>)}
       </div>
     </fieldset>}
+    {faces.length > 0 && !selected.length && (value.finding || value.intervention) && (
+      <p className="text-xs text-muted">Sin superficies, el registro queda en el historial de la pieza sin marcar el dibujo.</p>
+    )}
     <ProcedureTags value={value} />
   </div>;
 }

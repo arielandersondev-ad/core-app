@@ -164,6 +164,7 @@ export class ClinicalEncounterController {
       ? await this.timeZones.forBranch(principal.organizationId, dto.branchId)
       : 'UTC';
     const encounter = await this.quickProcedureUseCase.execute({
+      odontogramUserId: principal.permissions.includes('dentistry:encounters:update') ? principal.sub : undefined,
       organizationId: principal.organizationId,
       patientId,
       authorizedBranchIds: principal.branchIds,
@@ -211,6 +212,7 @@ export class ClinicalEncounterController {
       ? await this.timeZones.forEncounter(principal.organizationId, encounterId)
       : 'UTC';
     const encounter = await this.completeUseCase.execute({
+      odontogramUserId: principal.sub,
       organizationId: principal.organizationId,
       patientId,
       encounterId,

@@ -8,6 +8,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import catalog from "./catalog.json";
 import type { Mark, Selection } from "./types";
 
+const FINDING = new Color("#38bdf8");
+const PROCEDURE = new Color("#374151");
 const NAVY = "#10264f";
 const ASSETS = "/odontogram/" + catalog.version;
 const viewControl = "grid size-11 place-items-center rounded-lg border border-border aria-pressed:border-primary aria-pressed:bg-primary/15 disabled:opacity-50";
@@ -167,8 +169,8 @@ function Scene({ dentition, selection, activeTooth, state, onSelect, roots, isol
       mesh.visible = (surface !== "R" || roots) && (view === "front" || arch === view) && (!isolated || tooth === activeTooth);
       const mark = state[tooth + "/" + surface];
       material.color.copy(baseColor);
-      if (mark?.finding) material.color.set("#c94647");
-      else if (mark?.intervention) material.color.set("#26778e");
+      if (mark?.finding) material.color.lerp(FINDING, 0.45);
+      if (mark?.intervention) material.color.lerp(PROCEDURE, 0.5);
     }
     invalidate();
   }, [regions, state, roots, view, isolated, activeTooth, invalidate]);

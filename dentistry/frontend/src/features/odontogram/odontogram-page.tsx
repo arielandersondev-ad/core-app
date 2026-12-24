@@ -12,6 +12,7 @@ import { ApiError } from "@/infrastructure/http/api-error";
 import { assertSameSessionContext } from "@/infrastructure/auth/session-context";
 import { PageContainer, PageHeader } from "@/shared/components/layout";
 import { isModuleEnabled } from "@/shared/plan/plan-access";
+import { findings, interventions } from "./classification";
 import { ToothProcedures } from "./tooth-procedures";
 import catalog from "./catalog.json";
 import type { Mark, Revision, RevisionDetail, Selection } from "./types";
@@ -22,8 +23,6 @@ const Viewer = dynamic(() => import("./odontogram-viewer"), {
 });
 const teeth: Record<string, { dentition: string; name: string; surfaces: Record<string, string> }> = catalog.teeth;
 const surfaces: Record<string, string> = { M: "Mesial", D: "Distal", V: "Vestibular", L: "Lingual", P: "Palatina", I: "Incisal", O: "Oclusal" };
-const findings: Record<Mark["finding"], string> = { "": "Sin registrar", CARIES: "Caries observada", FOLLOW_UP: "Caries en seguimiento" };
-const interventions: Record<Mark["intervention"], string> = { "": "Sin registrar", SEALANT: "Sellante", RESTORATION: "Restauración" };
 const EMPTY_STATE: Record<string, Mark> = {};
 const EMPTY_MARK: Mark = { finding: "", intervention: "" };
 const control = "min-h-11 rounded-lg border border-border bg-background px-3 py-2";
@@ -157,7 +156,7 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
     if (!draft || hasConflict || historical || !mayWrite || !date || pending || hasError || revisionPending || item.isError) return;
     const snapshot = visualState;
     const payload = {
-      clinicalDate: date, expectedRevision: expected, state: snapshot, clinicalEncounterId,
+      clinicalDate: date, expectedRevision: expected, state: snapshot, clinicalEncounterId: correction ? undefined : clinicalEncounterId,
       correctionOfRevisionId: correction?.id, correctionReason: correction?.reason.trim(),
     };
     const signature = JSON.stringify(payload);
@@ -259,12 +258,19 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
               <div className="grid max-w-sm grid-cols-3 gap-1" aria-label="Superficies de la pieza">
                 {Object.keys(teeth[tooth].surfaces).map((surface) => {
                   const surfaceMark = visualState[tooth + "/" + surface];
+                  const tint = surfaceMark?.finding && surfaceMark.intervention
+                    ? "bg-linear-to-br from-sky-400/35 from-50% to-gray-700/35 to-50%"
+                    : surfaceMark?.finding ? "bg-sky-400/35" : surfaceMark?.intervention ? "bg-gray-700/35" : "";
                   return <button type="button" key={surface}
-                    className={`min-h-11 rounded-lg border border-border px-1 text-xs aria-pressed:border-[#10264f] aria-pressed:bg-[#10264f]/20 aria-pressed:ring-1 aria-pressed:ring-[#10264f] dark:aria-pressed:ring-[#547bb8] sm:text-sm ${facePositions[surface]}`}
+                    className={`min-h-11 rounded-lg border border-border px-1 text-xs aria-pressed:border-[#10264f] aria-pressed:bg-[#10264f]/20 aria-pressed:ring-1 aria-pressed:ring-[#10264f] dark:aria-pressed:ring-[#547bb8] sm:text-sm ${tint} ${facePositions[surface]}`}
                     aria-pressed={selection?.surface === surface}
                     aria-label={surfaceMark ? surfaces[surface] + " · " + describe(surfaceMark) : surfaces[surface]}
                     onClick={() => choose(tooth, surface)}>{surfaces[surface]}{surfaceMark ? " •" : ""}</button>;
                 })}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-3 text-xs">
+                <span><span className="inline-block size-3 rounded-sm bg-sky-400/35" /> Hallazgo</span>
+                <span><span className="inline-block size-3 rounded-sm bg-gray-700/35" /> Procedimiento</span>
               </div>
             </div>}
             {tooth && isModuleEnabled(session.plan, "patients") && (
@@ -288,6 +294,8 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
             </label>
             {revisionPending && <p role="status">Cargando revisión…</p>}
             {item.isError && <p role="alert">No se pudo cargar la revisión.</p>}
+            {item.data?.encounterVoided && <p role="alert">Atención anulada. Revisa las marcas y registra una adenda si corresponde.</p>}
+            {item.data?.procedureIds?.length ? <p className="text-sm">Evolución generada al finalizar la atención · {item.data.procedureIds.length} registros</p> : null}
             {item.data?.correctionReason && <p>Adenda · {item.data.correctionReason}</p>}
             {item.data?.clinicalEncounterId && <Link className="text-primary underline" href={`/patients/${encodeURIComponent(patientId)}/clinical-encounters/${item.data.clinicalEncounterId}`}>Ver atención vinculada</Link>}
             {historical && item.data && mayWrite && <button type="button" className={control} onClick={() => {
@@ -301,12 +309,12 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
             {!historical && mayWrite && selection && !revisionPending && !item.isError && <form className="grid min-w-0 grid-cols-1 gap-3" onSubmit={(e) => { e.preventDefault(); save(); }}>
               <label className="grid gap-1">Fecha clínica<input className={control + " w-full min-w-0"} required type="date" min={latest && civilDate(latest.clinicalDate)} value={date} onChange={(e) => setDate(e.target.value)} /></label>
               <label className="grid gap-1">Hallazgo<select className={control + " w-full min-w-0"} value={mark.finding} onChange={(e) => edit({ ...mark, finding: e.target.value as Mark["finding"] })}>
-                {Object.entries(findings).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                {Object.entries({ "": "Sin registrar", ...findings }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select></label>
               <label className="grid gap-1">Intervención<select className={control + " w-full min-w-0"} value={mark.intervention} onChange={(e) => edit({ ...mark, intervention: e.target.value as Mark["intervention"] })}>
-                {Object.entries(interventions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                {Object.entries({ "": "Sin registrar", ...interventions }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select></label>
-              {clinicalEncounterId && <p className="text-sm text-muted">La evolución se vinculará a la atención de origen.</p>}
+              {clinicalEncounterId && !correction && <p className="text-sm text-muted">La evolución se vinculará a la atención de origen.</p>}
               {correction && <label className="grid gap-1">Motivo de la adenda<input className={control + " w-full min-w-0"} required maxLength={500} value={correction.reason} onChange={(e) => setCorrection({ ...correction, reason: e.target.value })} /></label>}
               <button type="submit" disabled={!draft || mutation.isPending || hasConflict} className={control + " border-primary bg-primary/15 disabled:opacity-50"}>Guardar evolución</button>
             </form>}

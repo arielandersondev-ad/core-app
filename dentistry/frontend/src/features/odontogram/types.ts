@@ -1,6 +1,8 @@
+import type { findings, interventions } from "./classification";
+
 export type Mark = {
-  finding: "" | "CARIES" | "FOLLOW_UP";
-  intervention: "" | "SEALANT" | "RESTORATION";
+  finding: "" | keyof typeof findings;
+  intervention: "" | keyof typeof interventions;
 };
 
 export type Revision = {
@@ -13,6 +15,6 @@ export type Revision = {
   correctionOfRevisionId?: string | null;
 };
 
-export type RevisionDetail = Revision & { state: Record<string, Mark>; correctionReason?: string | null; clinicalEncounterId?: string | null; authorName?: string | null };
+export type RevisionDetail = Revision & { encounterVoided?: boolean; procedureIds?: string[] | null; state: Record<string, Mark>; correctionReason?: string | null; clinicalEncounterId?: string | null; authorName?: string | null };
 
 export type Selection = { tooth: string; surface: string };
