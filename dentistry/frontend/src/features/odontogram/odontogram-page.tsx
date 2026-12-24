@@ -8,6 +8,7 @@ import { patientDetailOptions } from "@/features/patient/api/query-options";
 import { PatientTabs } from "@/features/patient/components/patient-tabs";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 import { fetchCurrentSession } from "@/infrastructure/auth/client-session";
+import { ApiError } from "@/infrastructure/http/api-error";
 import { assertSameSessionContext } from "@/infrastructure/auth/session-context";
 import { PageContainer, PageHeader } from "@/shared/components/layout";
 import { isModuleEnabled } from "@/shared/plan/plan-access";
@@ -54,7 +55,7 @@ function civilDate(value: string) { return value.slice(0, 10); }
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { ...init, cache: "no-store", headers: { "Content-Type": "application/json" } });
   const body = await response.json();
-  if (!response.ok) throw new Error(typeof body.message === "string" ? body.message : "No se pudo consultar el odontograma.");
+  if (!response.ok) throw new ApiError(response.status, typeof body.message === "string" ? body.message : "No se pudo consultar el odontograma.");
   return body as T;
 }
 
@@ -157,7 +158,12 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
     <PageHeader title={patient.data?.fullName ?? "Odontograma"} description={patient.data ? "Odontograma" : undefined} />
     <PatientTabs patientId={patientId} active="odontogram" />
     {!mayRead ? <p role="alert">No tienes permiso para consultar el odontograma.</p> : hasError ?
-      <p role="alert">No se pudo abrir el odontograma. Comprueba tu acceso al paciente.</p> : pending ?
+      <div role="alert" className="space-y-2">
+        <p>{revisions.error instanceof ApiError && [403, 404].includes(revisions.error.status)
+          ? "El paciente no está disponible para tu sesión."
+          : "El servicio clínico no pudo cargar el historial del odontograma."}</p>
+        <button type="button" className={control} onClick={() => void revisions.refetch()}>Reintentar</button>
+      </div> : pending ?
         <p role="status">Cargando odontograma…</p> :
         <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
           <section className="space-y-4 rounded-xl border border-border p-4" aria-label="Piezas dentales">
