@@ -165,8 +165,8 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
         <button type="button" className={control} onClick={() => void revisions.refetch()}>Reintentar</button>
       </div> : pending ?
         <p role="status">Cargando odontograma…</p> :
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
-          <section className="space-y-4 rounded-xl border border-border p-4" aria-label="Piezas dentales">
+        <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+          <section className="min-w-0 space-y-4 rounded-xl border border-border p-3 sm:p-4" aria-label="Piezas dentales">
             <div className="flex flex-wrap gap-2">
               {([["permanent", "Permanente"], ["primary", "Temporal"], ["mixed", "Mixta"]] as const).map(([value, label]) => (
                 <button key={value} type="button" className={control + " aria-pressed:bg-primary/15"} aria-pressed={dentition === value} onClick={() => {
@@ -176,21 +176,35 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
               ))}
               <button type="button" className={control} onClick={() => setIs3d(!is3d)}>{is3d ? "Volver a 2D" : "Ver en 3D"}</button>
             </div>
-            <div className="flex justify-between gap-2 text-xs text-muted"><span>Derecha del paciente</span><span>Izquierda del paciente</span></div>
-            {arcs.filter((arc) => dentition === "mixed" || arc.type === dentition).map((arc) =>
-              <section key={arc.label} className="space-y-1">
-                <h2 className="text-sm font-medium">{arc.label}</h2>
-                <div className="grid grid-cols-2 gap-3">
-                  {arc.sides.map((side) => <div key={side[0]} className="grid grid-cols-2 gap-1 sm:grid-cols-4 2xl:grid-cols-8">
-                    {side.map((number) => <button key={number} type="button" aria-pressed={tooth === number}
-                      className="min-h-11 rounded-lg border border-border aria-pressed:bg-primary/15"
-                      aria-label={`${number} · ${teeth[number].name}`}
-                      onClick={() => { if (tooth !== number) choose(number); }}>
-                      {number}{Object.keys(visualState).some((key) => key.startsWith(number + "/")) ? <span aria-label="con registros"> •</span> : null}
-                    </button>)}
-                  </div>)}
-                </div>
-              </section>)}
+            <label className="grid min-w-0 gap-1 sm:hidden">Pieza dental
+              <select className={control + " w-full min-w-0"} value={tooth ?? ""} onChange={(event) => {
+                if (event.target.value) choose(event.target.value);
+                else { setTooth(null); setSelection(null); }
+              }}>
+                <option value="">Selecciona una pieza</option>
+                {arcs.filter((arc) => dentition === "mixed" || arc.type === dentition).map((arc) =>
+                  <optgroup key={arc.label} label={arc.label}>
+                    {arc.sides.flat().map((number) => <option key={number} value={number}>{number} · {teeth[number].name}</option>)}
+                  </optgroup>)}
+              </select>
+            </label>
+            <div className="hidden space-y-3 sm:block">
+              <div className="flex justify-between gap-2 text-xs text-muted"><span>Derecha del paciente</span><span>Izquierda del paciente</span></div>
+              {arcs.filter((arc) => dentition === "mixed" || arc.type === dentition).map((arc) =>
+                <section key={arc.label} className="space-y-1">
+                  <h2 className="text-sm font-medium">{arc.label}</h2>
+                  <div className="grid grid-cols-2 gap-3">
+                    {arc.sides.map((side) => <div key={side[0]} className="grid grid-cols-2 gap-1 sm:grid-cols-4 2xl:grid-cols-8">
+                      {side.map((number) => <button key={number} type="button" aria-pressed={tooth === number}
+                        className="min-h-11 rounded-lg border border-border aria-pressed:bg-primary/15"
+                        aria-label={`${number} · ${teeth[number].name}`}
+                        onClick={() => { if (tooth !== number) choose(number); }}>
+                        {number}{Object.keys(visualState).some((key) => key.startsWith(number + "/")) ? <span aria-label="con registros"> •</span> : null}
+                      </button>)}
+                    </div>)}
+                  </div>
+                </section>)}
+            </div>
             {is3d && <ViewerErrorBoundary key={viewerDentition}>
               <Viewer dentition={viewerDentition} selection={selection} activeTooth={tooth} state={visualState} onSelect={(hit) => choose(hit.tooth, hit.surface)} />
             </ViewerErrorBoundary>}
@@ -210,9 +224,9 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
             {is3d && dentition === "mixed" && <p className="text-xs text-muted">El visor muestra la dentición de la pieza seleccionada.</p>}
             {is3d && <a className="text-xs text-primary underline" href={`/odontogram/${catalog.version}/FUENTES.txt`}>Créditos y licencia de los modelos</a>}
           </section>
-          <section className="space-y-4 rounded-xl border border-border p-4" aria-label="Historial odontológico">
+          <section className="min-w-0 space-y-4 rounded-xl border border-border p-3 sm:p-4" aria-label="Historial odontológico">
             <label className="grid gap-1">Revisión
-              <select className={control} value={historical} onChange={(event) => setHistorical(event.target.value)}>
+              <select className={control + " w-full min-w-0"} value={historical} onChange={(event) => setHistorical(event.target.value)}>
                 <option value="">Actual{latest ? ` · ${civilDate(latest.clinicalDate)}` : " · Sin registros"}</option>
                 {revisions.data?.map((r) => <option key={r.id} value={r.id}>{civilDate(r.clinicalDate)} · Revisión {r.revisionNumber}</option>)}
               </select>
@@ -229,16 +243,16 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
               {item.data.authorName ? ` · Registrada por ${item.data.authorName}` : ""}
             </p>}
             <p role="status">{selection ? `${selection.tooth} · ${surfaces[selection.surface]} · ${describe(mark)}` : "Selecciona una pieza y una superficie."}</p>
-            {!historical && mayWrite && selection && !revisionPending && !item.isError && <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); save(); }}>
-              <label className="grid gap-1">Fecha clínica<input className={control} required type="date" min={latest && civilDate(latest.clinicalDate)} value={date} onChange={(e) => setDate(e.target.value)} /></label>
-              <label className="grid gap-1">Hallazgo<select className={control} value={mark.finding} onChange={(e) => edit({ ...mark, finding: e.target.value as Mark["finding"] })}>
+            {!historical && mayWrite && selection && !revisionPending && !item.isError && <form className="grid min-w-0 grid-cols-1 gap-3" onSubmit={(e) => { e.preventDefault(); save(); }}>
+              <label className="grid gap-1">Fecha clínica<input className={control + " w-full min-w-0"} required type="date" min={latest && civilDate(latest.clinicalDate)} value={date} onChange={(e) => setDate(e.target.value)} /></label>
+              <label className="grid gap-1">Hallazgo<select className={control + " w-full min-w-0"} value={mark.finding} onChange={(e) => edit({ ...mark, finding: e.target.value as Mark["finding"] })}>
                 {Object.entries(findings).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select></label>
-              <label className="grid gap-1">Intervención<select className={control} value={mark.intervention} onChange={(e) => edit({ ...mark, intervention: e.target.value as Mark["intervention"] })}>
+              <label className="grid gap-1">Intervención<select className={control + " w-full min-w-0"} value={mark.intervention} onChange={(e) => edit({ ...mark, intervention: e.target.value as Mark["intervention"] })}>
                 {Object.entries(interventions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select></label>
               {clinicalEncounterId && <p className="text-sm text-muted">La evolución se vinculará a la atención de origen.</p>}
-              {correction && <label className="grid gap-1">Motivo de la adenda<input className={control} required maxLength={500} value={correction.reason} onChange={(e) => setCorrection({ ...correction, reason: e.target.value })} /></label>}
+              {correction && <label className="grid gap-1">Motivo de la adenda<input className={control + " w-full min-w-0"} required maxLength={500} value={correction.reason} onChange={(e) => setCorrection({ ...correction, reason: e.target.value })} /></label>}
               <button type="submit" disabled={!draft || mutation.isPending || hasConflict} className={control + " border-primary bg-primary/15 disabled:opacity-50"}>Guardar evolución</button>
             </form>}
             {hasConflict && <p role="alert">Hay una revisión más reciente. El borrador sigue disponible.</p>}
@@ -246,7 +260,7 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
             {mutation.isError && <p role="alert">{mutation.error.message} <button type="button" onClick={() => void revisions.refetch()} className="underline">Actualizar historial</button></p>}
             {!historical && !mayWrite && <p className="text-sm text-muted">Consulta de solo lectura.</p>}
             <label className="grid gap-1">Comparar con
-              <select className={control} value={compare} onChange={(event) => setCompare(event.target.value)}>
+              <select className={control + " w-full min-w-0"} value={compare} onChange={(event) => setCompare(event.target.value)}>
                 <option value="">Selecciona una revisión</option>
                 {revisions.data?.map((r) => <option key={r.id} value={r.id}>{civilDate(r.clinicalDate)} · Revisión {r.revisionNumber}</option>)}
               </select>

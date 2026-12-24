@@ -125,14 +125,14 @@ export default function OdontogramViewer(props: ViewerProps) {
   const [view, setView] = useState<View>("front");
   const [roots, setRoots] = useState(false);
   const [isolated, setIsolated] = useState(false);
-  return <section className="space-y-3" aria-label="Visor 3D">
+  return <section className="w-full min-w-0 max-w-full space-y-3" aria-label="Visor 3D">
     <div className="flex flex-wrap gap-2">
       {([["front", "Mordida completa"], ["upper", "Superior"], ["lower", "Inferior"]] as const).map(([value, label]) =>
         <button key={value} type="button" className="rounded-lg border border-border p-2 aria-pressed:bg-primary/15" aria-pressed={view === value && !isolated} onClick={() => { setIsolated(false); setView(value); }}>{label}</button>)}
       <button type="button" disabled={!props.activeTooth} aria-pressed={isolated} className="rounded-lg border border-border p-2 aria-pressed:bg-primary/15" onClick={() => { setView("front"); setIsolated(!isolated); }}>{isolated ? "Ver mordida" : "Aislar pieza"}</button>
       <label className="flex items-center gap-2"><input type="checkbox" checked={roots} onChange={(e) => setRoots(e.target.checked)} /> Raíces</label>
     </div>
-    <div className="h-[clamp(280px,52dvh,560px)] rounded-xl border border-border">
+    <div className="relative h-[clamp(240px,45dvh,560px)] w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-border sm:h-[clamp(280px,52dvh,560px)]">
       <Suspense fallback={<p role="status" className="p-4">Cargando mordida…</p>}>
         <Canvas orthographic frameloop="demand" dpr={[1, 1.5]} fallback={<p className="p-4">3D no disponible. Puedes seguir trabajando en 2D.</p>}>
           <ambientLight intensity={1.8} />
