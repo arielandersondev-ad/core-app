@@ -71,6 +71,8 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
   const session = useAuthenticatedSession();
   const patient = useQuery({ ...patientDetailOptions(patientId), enabled: isModuleEnabled(session.plan, "patients") });
   const [dentition, setDentition] = useState<Dentition>("permanent");
+  const [toothSearch, setToothSearch] = useState("");
+  const [searchError, setSearchError] = useState(false);
   const [is3d, setIs3d] = useState(false);
   const [tooth, setTooth] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -176,6 +178,25 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
               ))}
               <button type="button" className={control} onClick={() => setIs3d(!is3d)}>{is3d ? "Volver a 2D" : "Ver en 3D"}</button>
             </div>
+            <form className="flex min-w-0 flex-wrap items-end gap-2" onSubmit={(event) => {
+              event.preventDefault();
+              const number = toothSearch.trim();
+              if (!Object.hasOwn(teeth, number)) { setSearchError(true); return; }
+              setSearchError(false);
+              if (dentition !== "mixed" && teeth[number].dentition !== dentition) {
+                setDentition(teeth[number].dentition === "primary" ? "primary" : "permanent");
+              }
+              if (tooth !== number) choose(number);
+            }}>
+              <label className="grid min-w-0 flex-1 basis-36 gap-1">Buscar pieza por número
+                <input className={control + " w-full min-w-0"} type="search" inputMode="numeric" placeholder="Ej. 36"
+                  maxLength={2} value={toothSearch} onChange={(event) => {
+                    setToothSearch(event.target.value.replace(/\D/g, "")); setSearchError(false);
+                  }} />
+              </label>
+              <button type="submit" className={control} disabled={!toothSearch}>Buscar</button>
+              {searchError && <p role="alert" className="w-full text-sm">No hay una pieza con ese número FDI.</p>}
+            </form>
             <label className="grid min-w-0 gap-1 sm:hidden">Pieza dental
               <select className={control + " w-full min-w-0"} value={tooth ?? ""} onChange={(event) => {
                 if (event.target.value) choose(event.target.value);
@@ -214,7 +235,7 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
                 {Object.keys(teeth[tooth].surfaces).map((surface) => {
                   const surfaceMark = visualState[tooth + "/" + surface];
                   return <button type="button" key={surface}
-                    className={`min-h-11 rounded-lg border border-border px-1 text-xs aria-pressed:border-primary aria-pressed:bg-primary/15 sm:text-sm ${facePositions[surface]}`}
+                    className={`min-h-11 rounded-lg border border-border px-1 text-xs aria-pressed:border-[#10264f] aria-pressed:bg-[#10264f]/20 aria-pressed:ring-1 aria-pressed:ring-[#10264f] dark:aria-pressed:ring-[#547bb8] sm:text-sm ${facePositions[surface]}`}
                     aria-pressed={selection?.surface === surface}
                     aria-label={surfaceMark ? surfaces[surface] + " · " + describe(surfaceMark) : surfaces[surface]}
                     onClick={() => choose(tooth, surface)}>{surfaces[surface]}{surfaceMark ? " •" : ""}</button>;

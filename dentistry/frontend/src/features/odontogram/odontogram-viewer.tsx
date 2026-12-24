@@ -2,12 +2,13 @@
 
 import { Canvas, type ThreeEvent, useLoader, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Box3, Color, Group, Material, Mesh, type Object3D, type MeshStandardMaterial, OrthographicCamera, Vector3 } from "three";
+import { Box3, Color, EdgesGeometry, Group, LineBasicMaterial, LineSegments, Material, Mesh, MeshBasicMaterial, type Object3D, type MeshStandardMaterial, OrthographicCamera, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import catalog from "./catalog.json";
 import type { Mark, Selection } from "./types";
 
+const NAVY = "#10264f";
 const ASSETS = "/odontogram/" + catalog.version;
 type Dentition = "permanent" | "primary";
 type View = "front" | "upper" | "lower";
@@ -80,7 +81,7 @@ function Scene({ dentition, selection, activeTooth, state, onSelect, roots, isol
     model.updateMatrixWorld(true);
     for (const region of regions.values()) {
       const inRange = (view === "front" || region.arch === view) && (!isolated || region.tooth === isolatedTooth);
-      if (inRange && region.surface !== "R") bounds.union(new Box3().setFromObject(region.mesh));
+      if (inRange && (roots || region.surface !== "R")) bounds.union(new Box3().setFromObject(region.mesh));
     }
     if (bounds.isEmpty()) return;
     const center = bounds.getCenter(new Vector3());
@@ -95,7 +96,7 @@ function Scene({ dentition, selection, activeTooth, state, onSelect, roots, isol
     orbit.current?.update();
     camera.updateProjectionMatrix();
     invalidate();
-  }, [view, isolated, isolatedTooth, aspect, getSceneState, model, regions, invalidate]);
+  }, [view, isolated, isolatedTooth, roots, aspect, getSceneState, model, regions, invalidate]);
 
   useEffect(() => {
     for (const region of regions.values()) {
@@ -105,10 +106,35 @@ function Scene({ dentition, selection, activeTooth, state, onSelect, roots, isol
       material.color.copy(baseColor);
       if (mark?.finding) material.color.set("#c94647");
       else if (mark?.intervention) material.color.set("#26778e");
-      material.emissive.set(selection?.tooth === tooth && selection.surface === surface ? "#12665d" : "#000000");
     }
     invalidate();
-  }, [regions, selection, state, roots, view, isolated, activeTooth, invalidate]);
+  }, [regions, state, roots, view, isolated, activeTooth, invalidate]);
+
+  useEffect(() => {
+    const region = [...regions.values()].find(({ tooth, surface }) => tooth === selection?.tooth && surface === selection?.surface);
+    if (!region) return;
+    const fillMaterial = new MeshBasicMaterial({
+      color: NAVY, opacity: 0.2, transparent: true, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+    });
+    const edgeGeometry = new EdgesGeometry(region.mesh.geometry, 180);
+    const edgeMaterial = new LineBasicMaterial({ color: NAVY });
+    const fill = new Mesh(region.mesh.geometry, fillMaterial);
+    const edges = new LineSegments(edgeGeometry, edgeMaterial);
+    fill.raycast = () => undefined;
+    edges.raycast = () => undefined;
+    fill.renderOrder = 1;
+    edges.renderOrder = 2;
+    fill.add(edges);
+    region.mesh.add(fill);
+    invalidate();
+    return () => {
+      region.mesh.remove(fill);
+      edgeGeometry.dispose();
+      edgeMaterial.dispose();
+      fillMaterial.dispose();
+    };
+  }, [regions, selection, invalidate]);
 
   function pick(event: ThreeEvent<MouseEvent>) {
     const region = regions.get(event.object as Mesh);
@@ -123,7 +149,7 @@ function Scene({ dentition, selection, activeTooth, state, onSelect, roots, isol
 
 export default function OdontogramViewer(props: ViewerProps) {
   const [view, setView] = useState<View>("front");
-  const [roots, setRoots] = useState(false);
+  const [roots, setRoots] = useState(true);
   const [isolated, setIsolated] = useState(false);
   return <section className="w-full min-w-0 max-w-full space-y-3" aria-label="Visor 3D">
     <div className="flex flex-wrap gap-2">
@@ -132,7 +158,7 @@ export default function OdontogramViewer(props: ViewerProps) {
       <button type="button" disabled={!props.activeTooth} aria-pressed={isolated} className="rounded-lg border border-border p-2 aria-pressed:bg-primary/15" onClick={() => { setView("front"); setIsolated(!isolated); }}>{isolated ? "Ver mordida" : "Aislar pieza"}</button>
       <label className="flex items-center gap-2"><input type="checkbox" checked={roots} onChange={(e) => setRoots(e.target.checked)} /> Raíces</label>
     </div>
-    <div className="relative h-[clamp(240px,45dvh,560px)] w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-border sm:h-[clamp(280px,52dvh,560px)]">
+    <div className="relative h-[clamp(240px,45dvh,560px)] w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-border bg-[#a6aaae] dark:bg-[#6b7077] sm:h-[clamp(280px,52dvh,560px)]">
       <Suspense fallback={<p role="status" className="p-4">Cargando mordida…</p>}>
         <Canvas orthographic frameloop="demand" dpr={[1, 1.5]} fallback={<p className="p-4">3D no disponible. Puedes seguir trabajando en 2D.</p>}>
           <ambientLight intensity={1.8} />
