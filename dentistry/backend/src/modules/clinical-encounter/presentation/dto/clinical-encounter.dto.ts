@@ -19,6 +19,7 @@ import {
 import { PaginationQueryDto } from '../../../../common/presentation/dto/pagination.query.dto.js';
 import {
   CLINICAL_ENCOUNTER_STATUSES,
+  FDI_TOOTH_PATTERN,
   PROCEDURE_TARGET_TYPES,
   type ClinicalEncounterStatus,
   type ProcedureTargetType,
@@ -42,6 +43,10 @@ export class ListClinicalEncountersQueryDto extends PaginationQueryDto {
   @IsString()
   @MaxLength(100)
   search?: string;
+
+  @IsOptional()
+  @Matches(FDI_TOOTH_PATTERN)
+  toothNumber?: string;
 }
 
 export class CreateClinicalEncounterDto {

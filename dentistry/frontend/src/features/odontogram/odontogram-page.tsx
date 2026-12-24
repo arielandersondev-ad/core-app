@@ -12,6 +12,7 @@ import { ApiError } from "@/infrastructure/http/api-error";
 import { assertSameSessionContext } from "@/infrastructure/auth/session-context";
 import { PageContainer, PageHeader } from "@/shared/components/layout";
 import { isModuleEnabled } from "@/shared/plan/plan-access";
+import { ToothProcedures } from "./tooth-procedures";
 import catalog from "./catalog.json";
 import type { Mark, Revision, RevisionDetail, Selection } from "./types";
 
@@ -266,6 +267,9 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
                 })}
               </div>
             </div>}
+            {tooth && isModuleEnabled(session.plan, "patients") && (
+              <ToothProcedures key={patientId + "/" + tooth} patientId={patientId} toothNumber={tooth} />
+            )}
             {is3d && dentition === "mixed" && <p className="text-xs text-muted">El visor muestra la dentición de la pieza seleccionada.</p>}
             {is3d && <a className="text-xs text-primary underline" href={`/odontogram/${catalog.version}/FUENTES.txt`}>Créditos y licencia de los modelos</a>}
           </section>

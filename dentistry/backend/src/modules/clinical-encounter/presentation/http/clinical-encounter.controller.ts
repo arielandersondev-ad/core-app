@@ -79,6 +79,7 @@ export class ClinicalEncounterController {
       practitionerMembershipId: query.practitionerMembershipId,
       appointmentId: query.appointmentId,
       search: query.search,
+      toothNumber: query.toothNumber,
       page: query.page,
       pageSize: query.pageSize,
     });

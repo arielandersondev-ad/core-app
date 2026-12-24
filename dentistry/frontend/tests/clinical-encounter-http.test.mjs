@@ -67,10 +67,10 @@ test("HTTP adapter: listado con envelope, filtros y normalización de nulls", as
   const { source, calls } = loadSource(t, () =>
     Response.json({ items: [encounterDto], pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 } }),
   );
-  const result = await source.list(PATIENT, { status: "IN_PROGRESS", search: "dolor leve" });
+  const result = await source.list(PATIENT, { toothNumber: "16", status: "IN_PROGRESS", search: "dolor leve" });
   const url = new URL(calls[0].url, ORIGIN);
   assert.equal(url.pathname, `/api/dentistry/patients/${PATIENT}/clinical-encounters`);
-  assert.deepEqual(Object.fromEntries(url.searchParams), { status: "IN_PROGRESS", search: "dolor leve" });
+  assert.deepEqual(Object.fromEntries(url.searchParams), { toothNumber: "16", status: "IN_PROGRESS", search: "dolor leve" });
   assert.equal(result.pagination.totalItems, 1);
   const [encounter] = result.items;
   assert.equal("endedAt" in encounter, false);
@@ -150,6 +150,7 @@ test("BFF: permite solo las rutas clínicas acordadas", async (t) => {
   });
   const base = `patients/${PATIENT}/clinical-encounters`;
   const allowed = [
+    ["GET", `${base}?toothNumber=16`],
     ["GET", `${base}?status=COMPLETED&search=dolor&page=1&pageSize=20&practitionerMembershipId=${ENCOUNTER}`],
     ["POST", base],
     ["GET", `${base}/reference-data`],

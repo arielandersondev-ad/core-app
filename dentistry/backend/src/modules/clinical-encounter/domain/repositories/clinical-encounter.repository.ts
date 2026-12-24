@@ -22,6 +22,7 @@ export type FindEncountersFilters = EncounterScope & {
   practitionerMembershipId?: string;
   appointmentId?: string;
   search?: string;
+  toothNumber?: string;
 } & PaginationInput;
 
 export type ClinicalEncounterCreateData = EncounterScope &

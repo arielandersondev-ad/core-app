@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { or } from '@prisma/orm-postgres/orm-client';
+import { and, or } from '@prisma/orm-postgres/orm-client';
 import { hasPostgresCode } from '../../../common/infrastructure/postgres-error.js';
 import { PrismaService } from '../../../common/infrastructure/prisma.service.js';
 import type { TransactionContext } from '../../../common/infrastructure/prisma-tx.js';
@@ -72,6 +72,14 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
     }
     if (filters.appointmentId) {
       query = query.where({ appointmentId: filters.appointmentId });
+    }
+    const { toothNumber } = filters;
+    if (toothNumber) {
+      query = query.where((encounter) =>
+        encounter.procedures.some((procedure) =>
+          and(procedure.targetType.eq('TOOTH'), procedure.toothNumber.eq(toothNumber)),
+        ),
+      );
     }
     if (filters.search) {
       // Escapa comodines SQL para que la búsqueda sea una subcadena literal.
