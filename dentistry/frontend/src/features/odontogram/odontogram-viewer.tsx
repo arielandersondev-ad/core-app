@@ -14,6 +14,52 @@ type Dentition = "permanent" | "primary";
 type View = "front" | "upper" | "lower";
 type Region = { mesh: Mesh; material: MeshStandardMaterial; tooth: string; surface: string; arch: string; baseColor: Color };
 
+function bindIsolatedRotation(controls: OrbitControls, element: HTMLElement, signal: AbortSignal) {
+  // Keep OrbitControls' wheel and pinch zoom. Route rotation through one axis at a time.
+  controls.enableRotate = false;
+  controls.enablePan = false;
+  const pointers = new Set<number>();
+  let drag: { id: number; x: number; y: number; axis: "horizontal" | "vertical" | null } | null = null;
+  let moved = false;
+
+  element.addEventListener("pointerdown", (event) => {
+    pointers.add(event.pointerId);
+    moved = pointers.size > 1;
+    drag = null;
+    if (pointers.size !== 1 || (event.button !== 0 && event.button !== 2)) return;
+    drag = {
+      id: event.pointerId, x: event.clientX, y: event.clientY,
+      axis: event.pointerType === "touch" ? null : event.button === 0 ? "horizontal" : "vertical",
+    };
+  }, { signal });
+  element.addEventListener("pointermove", (event) => {
+    if (drag?.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (!moved && Math.hypot(dx, dy) < 5) return;
+    moved = true;
+    if (!drag.axis) {
+      drag.axis = Math.abs(dx) >= Math.abs(dy) ? "horizontal" : "vertical";
+    }
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    const radiansPerPixel = 2 * Math.PI / Math.max(element.clientHeight, 1);
+    if (drag.axis === "horizontal") controls.rotateLeft(dx * radiansPerPixel);
+    else controls.rotateUp(dy * radiansPerPixel);
+  }, { signal });
+
+  function endDrag(event: PointerEvent) {
+    pointers.delete(event.pointerId);
+    if (drag?.id === event.pointerId) drag = null;
+  }
+  element.addEventListener("pointerup", endDrag, { signal });
+  element.addEventListener("pointercancel", endDrag, { signal });
+  element.addEventListener("lostpointercapture", endDrag, { signal });
+  element.addEventListener("click", (event) => {
+    if (moved && event.detail > 0) event.stopPropagation();
+  }, { signal, capture: true });
+}
+
 function regionFor(mesh: Mesh): Region | null {
   const material = mesh.material as MeshStandardMaterial;
   const surface = material.userData.region;
@@ -58,17 +104,6 @@ function Scene({ dentition, selection, activeTooth, state, onSelect, roots, isol
   const getSceneState = useThree((s) => s.get);
   const gl = useThree((s) => s.gl);
   const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
-  const orbit = useRef<OrbitControls | null>(null);
-
-  useEffect(() => {
-    const controls = new OrbitControls(getSceneState().camera, gl.domElement);
-    controls.enableDamping = false;
-    controls.minZoom = 0.6;
-    controls.maxZoom = 5;
-    controls.addEventListener("change", () => invalidate());
-    orbit.current = controls;
-    return () => { orbit.current = null; controls.dispose(); };
-  }, [getSceneState, gl, invalidate]);
 
   useEffect(() => () => ownedMaterials.forEach((material) => material.dispose()), [ownedMaterials]);
 
@@ -76,27 +111,53 @@ function Scene({ dentition, selection, activeTooth, state, onSelect, roots, isol
   useEffect(() => {
     const { camera } = getSceneState();
     const bounds = new Box3();
+    const crownBounds = new Box3();
+    const rootBounds = new Box3();
     const group = host.current;
     if (!group || !(camera instanceof OrthographicCamera)) return;
     model.updateMatrixWorld(true);
     for (const region of regions.values()) {
       const inRange = (view === "front" || region.arch === view) && (!isolated || region.tooth === isolatedTooth);
-      if (inRange && (roots || region.surface !== "R")) bounds.union(new Box3().setFromObject(region.mesh));
+      if (!inRange) continue;
+      const regionBounds = new Box3().setFromObject(region.mesh);
+      if (roots || region.surface !== "R") bounds.union(regionBounds);
+      if (isolated) (region.surface === "R" ? rootBounds : crownBounds).union(regionBounds);
     }
     if (bounds.isEmpty()) return;
     const center = bounds.getCenter(new Vector3());
     const diagonal = bounds.getSize(new Vector3()).length();
     camera.up.set(0, view === "front" ? 1 : 0, view === "upper" ? 1 : -1);
-    camera.position.copy(center).add(view === "front" ? new Vector3(0, 0, diagonal * 2) : new Vector3(0, view === "upper" ? -diagonal * 2 : diagonal * 2, 0));
+    const direction = view === "front" ? new Vector3(0, 0, 1) : new Vector3(0, view === "upper" ? -1 : 1, 0);
+    if (isolated && !crownBounds.isEmpty() && !rootBounds.isEmpty()) {
+      const crown = crownBounds.getCenter(new Vector3());
+      const axis = crown.clone().sub(rootBounds.getCenter(new Vector3())).normalize();
+      if (axis.lengthSq() > 0) {
+        camera.up.copy(axis);
+        // Project the framing center onto the root–crown axis to keep it fixed while turning.
+        center.sub(crown).projectOnVector(axis).add(crown);
+        if (Math.abs(direction.dot(axis)) > 0.99) direction.set(1, 0, 0);
+        direction.projectOnPlane(axis).normalize();
+      }
+    }
+    camera.position.copy(center).addScaledVector(direction, diagonal * 2);
     camera.zoom = 1;
     const span = Math.max(diagonal * 0.65, diagonal * 0.57 / aspect);
     Object.assign(camera, { left: -span * aspect, right: span * aspect, top: span, bottom: -span, near: 0.01, far: diagonal * 12 });
     camera.lookAt(center);
-    orbit.current?.target.copy(center);
-    orbit.current?.update();
     camera.updateProjectionMatrix();
+
+    // OrbitControls reads camera.up at construction, so each view gets its own axis.
+    const controls = new OrbitControls(camera, gl.domElement);
+    controls.target.copy(center);
+    controls.minZoom = 0.6;
+    controls.maxZoom = 5;
+    const listeners = new AbortController();
+    if (isolated) bindIsolatedRotation(controls, gl.domElement, listeners.signal);
+    controls.addEventListener("change", () => invalidate());
+    controls.update();
     invalidate();
-  }, [view, isolated, isolatedTooth, roots, aspect, getSceneState, model, regions, invalidate]);
+    return () => { listeners.abort(); controls.dispose(); };
+  }, [view, isolated, isolatedTooth, roots, aspect, getSceneState, model, regions, gl, invalidate]);
 
   useEffect(() => {
     for (const region of regions.values()) {
@@ -151,19 +212,24 @@ export default function OdontogramViewer(props: ViewerProps) {
   const [view, setView] = useState<View>("front");
   const [roots, setRoots] = useState(true);
   const [isolated, setIsolated] = useState(false);
+  const isIsolated = isolated && !!props.activeTooth;
   return <section className="w-full min-w-0 max-w-full space-y-3" aria-label="Visor 3D">
     <div className="flex flex-wrap gap-2">
       {([["front", "Mordida completa"], ["upper", "Superior"], ["lower", "Inferior"]] as const).map(([value, label]) =>
-        <button key={value} type="button" className="rounded-lg border border-border p-2 aria-pressed:bg-primary/15" aria-pressed={view === value && !isolated} onClick={() => { setIsolated(false); setView(value); }}>{label}</button>)}
-      <button type="button" disabled={!props.activeTooth} aria-pressed={isolated} className="rounded-lg border border-border p-2 aria-pressed:bg-primary/15" onClick={() => { setView("front"); setIsolated(!isolated); }}>{isolated ? "Ver mordida" : "Aislar pieza"}</button>
+        <button key={value} type="button" className="rounded-lg border border-border p-2 aria-pressed:bg-primary/15" aria-pressed={view === value && !isIsolated} onClick={() => { setIsolated(false); setView(value); }}>{label}</button>)}
+      <button type="button" disabled={!props.activeTooth} aria-pressed={isIsolated} className="rounded-lg border border-border p-2 aria-pressed:bg-primary/15" onClick={() => { setView("front"); setIsolated(!isIsolated); }}>{isIsolated ? "Ver mordida" : "Aislar pieza"}</button>
       <label className="flex items-center gap-2"><input type="checkbox" checked={roots} onChange={(e) => setRoots(e.target.checked)} /> Raíces</label>
     </div>
+    {isIsolated && <p className="text-xs text-muted">
+      <span className="pointer-coarse:hidden">Arrastra con el botón izquierdo para girar y con el derecho para inclinar.</span>
+      <span className="hidden pointer-coarse:inline">Desliza a los lados para girar o arriba y abajo para inclinar. Pellizca para acercar o alejar.</span>
+    </p>}
     <div className="relative h-[clamp(240px,45dvh,560px)] w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-border bg-[#a6aaae] dark:bg-[#6b7077] sm:h-[clamp(280px,52dvh,560px)]">
       <Suspense fallback={<p role="status" className="p-4">Cargando mordida…</p>}>
         <Canvas orthographic frameloop="demand" dpr={[1, 1.5]} fallback={<p className="p-4">3D no disponible. Puedes seguir trabajando en 2D.</p>}>
           <ambientLight intensity={1.8} />
           <directionalLight position={[2, 4, 5]} intensity={2.5} />
-          <Scene {...props} roots={roots} view={view} isolated={isolated} />
+          <Scene {...props} roots={roots} view={view} isolated={isIsolated} />
         </Canvas>
       </Suspense>
     </div>
