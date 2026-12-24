@@ -276,6 +276,9 @@ function EncounterDetailContent({
             <Button variant="outline" onClick={() => router.push(listHref)}>
               Volver al listado
             </Button>
+            <Link className="inline-flex min-h-11 items-center rounded-lg border border-border px-3" href={`/patients/${encodeURIComponent(patient.id)}/odontogram?encounterId=${encodeURIComponent(encounter.id)}`}>
+              Ver odontograma
+            </Link>
             {canCompleteNow && (
               <Button
                 variant="primary"

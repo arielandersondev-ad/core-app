@@ -71,6 +71,9 @@ const ROUTES: readonly ProxyRule[] = [
   { method: "GET", pattern: new RegExp(`^patients/${UUID}$`) },
   { method: "PATCH", pattern: new RegExp(`^patients/${UUID}$`) },
   { method: "DELETE", pattern: new RegExp(`^patients/${UUID}$`) },
+  { method: "GET", pattern: new RegExp(`^patients/${UUID}/odontogram/revisions$`) },
+  { method: "GET", pattern: new RegExp(`^patients/${UUID}/odontogram/revisions/${UUID}$`) },
+  { method: "POST", pattern: new RegExp(`^patients/${UUID}/odontogram/revisions$`) },
   // Atenciones clínicas y perfil de salud (docs/clinical-encounter-api-requirements.md §7).
   {
     method: "GET",

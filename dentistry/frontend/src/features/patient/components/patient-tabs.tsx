@@ -16,6 +16,7 @@ export function PatientTabs({ patientId, active }: { patientId: string; active: 
   const tabs: { key: PatientTab; label: string; visible: boolean }[] = [
     { key: "summary", label: "Resumen", visible: true },
     { key: "encounters", label: "Atenciones", visible: can("dentistry:encounters:read") },
+    { key: "odontogram", label: "Odontograma", visible: can("dentistry:encounters:read") },
     {
       key: "account",
       label: "Cuenta",

@@ -52,6 +52,10 @@
       "model": "GoogleCalendarConnection",
       "namespace": "dentistry"
     },
+    "OdontogramRevision": {
+      "model": "OdontogramRevision",
+      "namespace": "dentistry"
+    },
     "Organization": {
       "model": "Organization",
       "namespace": "core"
@@ -4508,6 +4512,147 @@
               },
               "namespaceId": "dentistry",
               "table": "GoogleCalendarConnection"
+            }
+          },
+          "OdontogramRevision": {
+            "fields": {
+              "authorMembershipId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "clinicalDate": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date@1",
+                  "kind": "scalar"
+                }
+              },
+              "clinicalEncounterId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "correctionOfRevisionId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "correctionReason": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "operationId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "organizationId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "patientId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "recordedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz@1",
+                  "kind": "scalar"
+                }
+              },
+              "revisionNumber": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "state": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/jsonb@1",
+                  "kind": "scalar"
+                }
+              },
+              "templateVersion": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "authorMembershipId": {
+                  "column": "authorMembershipId"
+                },
+                "clinicalDate": {
+                  "column": "clinicalDate"
+                },
+                "clinicalEncounterId": {
+                  "column": "clinicalEncounterId"
+                },
+                "correctionOfRevisionId": {
+                  "column": "correctionOfRevisionId"
+                },
+                "correctionReason": {
+                  "column": "correctionReason"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "operationId": {
+                  "column": "operationId"
+                },
+                "organizationId": {
+                  "column": "organizationId"
+                },
+                "patientId": {
+                  "column": "patientId"
+                },
+                "recordedAt": {
+                  "column": "recordedAt"
+                },
+                "revisionNumber": {
+                  "column": "revisionNumber"
+                },
+                "state": {
+                  "column": "state"
+                },
+                "templateVersion": {
+                  "column": "templateVersion"
+                }
+              },
+              "namespaceId": "dentistry",
+              "table": "OdontogramRevision"
             }
           },
           "Patient": {
@@ -9941,6 +10086,203 @@
               },
               "uniques": []
             },
+            "OdontogramRevision": {
+              "columns": {
+                "authorMembershipId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "clinicalDate": {
+                  "codecId": "pg/date@1",
+                  "nativeType": "date",
+                  "nullable": false
+                },
+                "clinicalEncounterId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": true
+                },
+                "correctionOfRevisionId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": true
+                },
+                "correctionReason": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "operationId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "organizationId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "patientId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "recordedAt": {
+                  "codecId": "pg/timestamptz@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "revisionNumber": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "state": {
+                  "codecId": "pg/jsonb@1",
+                  "nativeType": "jsonb",
+                  "nullable": false
+                },
+                "templateVersion": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "organizationId",
+                      "patientId"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "OdontogramRevision"
+                  },
+                  "target": {
+                    "columns": [
+                      "organizationId",
+                      "id"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "Patient"
+                  }
+                },
+                {
+                  "name": "odontogram_revision_encounter_fk",
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "organizationId",
+                      "patientId",
+                      "clinicalEncounterId"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "OdontogramRevision"
+                  },
+                  "target": {
+                    "columns": [
+                      "organizationId",
+                      "patientId",
+                      "id"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "ClinicalEncounter"
+                  }
+                },
+                {
+                  "name": "odontogram_revision_correction_fk",
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "organizationId",
+                      "patientId",
+                      "correctionOfRevisionId"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "OdontogramRevision"
+                  },
+                  "target": {
+                    "columns": [
+                      "organizationId",
+                      "patientId",
+                      "id"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "OdontogramRevision"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "organizationId",
+                    "patientId",
+                    "clinicalEncounterId"
+                  ],
+                  "name": "OdontogramRevision_organizationId_patientId_clinicalEn_165e4cfa",
+                  "prefix": "OdontogramRevision_organizationId_patientId_clinicalEn",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "organizationId",
+                    "patientId",
+                    "correctionOfRevisionId"
+                  ],
+                  "name": "OdontogramRevision_organizationId_patientId_correction_55e3624b",
+                  "prefix": "OdontogramRevision_organizationId_patientId_correction",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "organizationId",
+                    "patientId"
+                  ],
+                  "name": "OdontogramRevision_organizationId_patientId_idx_7c150195",
+                  "prefix": "OdontogramRevision_organizationId_patientId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "organizationId",
+                    "patientId",
+                    "id"
+                  ]
+                },
+                {
+                  "columns": [
+                    "organizationId",
+                    "patientId",
+                    "revisionNumber"
+                  ]
+                },
+                {
+                  "columns": [
+                    "organizationId",
+                    "patientId",
+                    "operationId"
+                  ]
+                }
+              ]
+            },
             "Patient": {
               "checks": [
                 {
@@ -11497,10 +11839,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "2071c7b7e112e5303eaaf33dc1d6214360568e1d7128652470eb99d749ea9fd8"
+    "storageHash": "c6bec0d9a4966263c025b594af6c6b42d87cd59487c4ea720acb352a33c6bcc7"
   },
   "execution": {
-    "executionHash": "d3e8b1d59bdd911a2fdc12556dc6a0448fa991611543969fbffd6f72088d1687",
+    "executionHash": "d304a9db39124c8da691055c2c548b1d130a6e8412d4bb952aa55b920bebb5a0",
     "mutations": {
       "defaults": [
         {
@@ -11798,6 +12140,17 @@
             "column": "updatedAt",
             "namespace": "dentistry",
             "table": "GoogleCalendarConnection"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv7",
+            "kind": "generator"
+          },
+          "ref": {
+            "column": "id",
+            "namespace": "dentistry",
+            "table": "OdontogramRevision"
           }
         },
         {

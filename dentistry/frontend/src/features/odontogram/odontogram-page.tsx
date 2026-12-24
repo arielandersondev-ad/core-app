@@ -1,0 +1,256 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { Component, type ReactNode, useState } from "react";
+import { patientDetailOptions } from "@/features/patient/api/query-options";
+import { PatientTabs } from "@/features/patient/components/patient-tabs";
+import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
+import { fetchCurrentSession } from "@/infrastructure/auth/client-session";
+import { assertSameSessionContext } from "@/infrastructure/auth/session-context";
+import { PageContainer, PageHeader } from "@/shared/components/layout";
+import { isModuleEnabled } from "@/shared/plan/plan-access";
+import catalog from "./catalog.json";
+import type { Mark, Revision, RevisionDetail, Selection } from "./types";
+
+const Viewer = dynamic(() => import("./odontogram-viewer"), {
+  ssr: false,
+  loading: () => <p role="status">Cargando visor 3D…</p>,
+});
+const teeth: Record<string, { dentition: string; name: string; surfaces: Record<string, string> }> = catalog.teeth;
+const surfaces: Record<string, string> = { M: "Mesial", D: "Distal", V: "Vestibular", L: "Lingual", P: "Palatina", I: "Incisal", O: "Oclusal" };
+const findings: Record<Mark["finding"], string> = { "": "Sin registrar", CARIES: "Caries observada", FOLLOW_UP: "Caries en seguimiento" };
+const interventions: Record<Mark["intervention"], string> = { "": "Sin registrar", SEALANT: "Sellante", RESTORATION: "Restauración" };
+const EMPTY_STATE: Record<string, Mark> = {};
+const EMPTY_MARK: Mark = { finding: "", intervention: "" };
+const control = "min-h-11 rounded-lg border border-border bg-background px-3 py-2";
+const facePositions: Record<string, string> = {
+  V: "col-start-2 row-start-1", M: "col-start-1 row-start-2", D: "col-start-3 row-start-2",
+  I: "col-start-2 row-start-2", O: "col-start-2 row-start-2", P: "col-start-2 row-start-3", L: "col-start-2 row-start-3",
+};
+type Dentition = "permanent" | "primary" | "mixed";
+type SaveRevision = {
+  clinicalDate: string; operationId: string; expectedRevision: number; state: Record<string, Mark>;
+  clinicalEncounterId?: string; correctionOfRevisionId?: string; correctionReason?: string;
+};
+type Draft = { revision: number; changes: Record<string, Mark> };
+
+function quadrant(n: number, count: number, right: boolean) {
+  return Array.from({ length: count }, (_, i) => String(n * 10 + (right ? count - i : i + 1)));
+}
+
+const arcs = [
+  { label: "Permanente superior", type: "permanent", sides: [quadrant(1, 8, true), quadrant(2, 8, false)] },
+  { label: "Temporal superior", type: "primary", sides: [quadrant(5, 5, true), quadrant(6, 5, false)] },
+  { label: "Temporal inferior", type: "primary", sides: [quadrant(8, 5, true), quadrant(7, 5, false)] },
+  { label: "Permanente inferior", type: "permanent", sides: [quadrant(4, 8, true), quadrant(3, 8, false)] },
+];
+function describe(mark?: Mark) {
+  return [mark?.finding && findings[mark.finding], mark?.intervention && interventions[mark.intervention]].filter(Boolean).join(" · ") || "Sin registro";
+}
+function civilDate(value: string) { return value.slice(0, 10); }
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, { ...init, cache: "no-store", headers: { "Content-Type": "application/json" } });
+  const body = await response.json();
+  if (!response.ok) throw new Error(typeof body.message === "string" ? body.message : "No se pudo consultar el odontograma.");
+  return body as T;
+}
+
+class ViewerErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    return this.state.failed ? <p role="alert">El modelo 3D no se pudo cargar. Cambia a 2D para continuar.</p> : this.props.children;
+  }
+}
+
+export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: string; clinicalEncounterId?: string }) {
+  const session = useAuthenticatedSession();
+  const patient = useQuery({ ...patientDetailOptions(patientId), enabled: isModuleEnabled(session.plan, "patients") });
+  const [dentition, setDentition] = useState<Dentition>("permanent");
+  const [is3d, setIs3d] = useState(false);
+  const [tooth, setTooth] = useState<string | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [historical, setHistorical] = useState("");
+  const [compare, setCompare] = useState("");
+  const [date, setDate] = useState("");
+  const [correction, setCorrection] = useState<{ id: string; reason: string } | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [retryOperation, setRetryOperation] = useState<{ signature: string; id: string } | null>(null);
+  const mayRead = session.permissions.includes("dentistry:encounters:read");
+  const mayWrite = session.permissions.includes("dentistry:encounters:update") && isModuleEnabled(session.plan, "odontogram");
+  const url = `/api/dentistry/patients/${encodeURIComponent(patientId)}/odontogram/revisions`;
+  const client = useQueryClient();
+  const rootKey = ["patients", patientId, "odontogram"] as const;
+  const revisions = useQuery({
+    queryKey: rootKey, enabled: mayRead,
+    queryFn: ({ signal }) => request<Revision[]>(url, { signal }),
+  });
+  const latest = revisions.data?.[0];
+  const revisionId = historical || latest?.id || "";
+  const item = useQuery({
+    queryKey: [...rootKey, revisionId], enabled: mayRead && !!revisionId,
+    queryFn: ({ signal }) => request<RevisionDetail>(`${url}/${encodeURIComponent(revisionId)}`, { signal }),
+  });
+  const baseline = useQuery({
+    queryKey: [...rootKey, compare], enabled: mayRead && !!compare,
+    queryFn: ({ signal }) => request<RevisionDetail>(`${url}/${encodeURIComponent(compare)}`, { signal }),
+  });
+  const mutation = useMutation({
+    mutationFn: async (payload: SaveRevision) => {
+      assertSameSessionContext(session, await fetchCurrentSession());
+      return request<RevisionDetail>(url, { method: "POST", body: JSON.stringify(payload) });
+    },
+    onSuccess: async (updated) => {
+      setDraft(null);
+      setCorrection(null);
+      setRetryOperation(null);
+      client.setQueryData<Revision[]>(rootKey, (old) => [updated, ...(old ?? []).filter((r) => r.id !== updated.id)]);
+      client.setQueryData([...rootKey, updated.id], updated);
+      await client.invalidateQueries({ queryKey: rootKey });
+    },
+  });
+  const state = item.data?.state ?? EMPTY_STATE;
+  const expected = latest?.revisionNumber ?? 0;
+  const visualState = { ...state };
+  if (!historical && draft?.revision === expected) {
+    for (const [key, value] of Object.entries(draft.changes)) {
+      if (value.finding || value.intervention) visualState[key] = value;
+      else delete visualState[key];
+    }
+  }
+  const fieldKey = selection ? selection.tooth + "/" + selection.surface : "";
+  const mark = (!historical && draft?.changes[fieldKey]) || state[fieldKey] || EMPTY_MARK;
+  const compareState = baseline.data?.state ?? EMPTY_STATE;
+  const differences = [...new Set([...Object.keys(state), ...Object.keys(compareState)])].filter((key) => describe(state[key]) !== describe(compareState[key]));
+  const hasError = revisions.isError;
+  const pending = revisions.isPending;
+  const revisionPending = !!revisionId && item.isPending;
+  const hasConflict = !!draft && draft.revision !== expected;
+  const viewerDentition = dentition === "mixed" ? (tooth && teeth[tooth].dentition === "primary" ? "primary" : "permanent") : dentition;
+
+  function choose(next: string, surface?: string) {
+    setTooth(next);
+    setSelection(surface ? { tooth: next, surface } : null);
+  }
+
+  function edit(next: Mark) {
+    setDraft({ revision: draft?.revision ?? expected, changes: { ...draft?.changes, [fieldKey]: next } });
+  }
+
+  function save() {
+    if (!draft || hasConflict || historical || !mayWrite || !date || pending || hasError || revisionPending || item.isError) return;
+    const snapshot = visualState;
+    const payload = {
+      clinicalDate: date, expectedRevision: expected, state: snapshot, clinicalEncounterId,
+      correctionOfRevisionId: correction?.id, correctionReason: correction?.reason.trim(),
+    };
+    const signature = JSON.stringify(payload);
+    const operationId = retryOperation?.signature === signature ? retryOperation.id : crypto.randomUUID();
+    setRetryOperation({ signature, id: operationId });
+    mutation.mutate({ ...payload, operationId });
+  }
+
+  return <PageContainer>
+    <PageHeader title={patient.data?.fullName ?? "Odontograma"} description={patient.data ? "Odontograma" : undefined} />
+    <PatientTabs patientId={patientId} active="odontogram" />
+    {!mayRead ? <p role="alert">No tienes permiso para consultar el odontograma.</p> : hasError ?
+      <p role="alert">No se pudo abrir el odontograma. Comprueba tu acceso al paciente.</p> : pending ?
+        <p role="status">Cargando odontograma…</p> :
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+          <section className="space-y-4 rounded-xl border border-border p-4" aria-label="Piezas dentales">
+            <div className="flex flex-wrap gap-2">
+              {([["permanent", "Permanente"], ["primary", "Temporal"], ["mixed", "Mixta"]] as const).map(([value, label]) => (
+                <button key={value} type="button" className={control + " aria-pressed:bg-primary/15"} aria-pressed={dentition === value} onClick={() => {
+                  setDentition(value);
+                  if (tooth && value !== "mixed" && teeth[tooth].dentition !== value) { setTooth(null); setSelection(null); }
+                }}>{label}</button>
+              ))}
+              <button type="button" className={control} onClick={() => setIs3d(!is3d)}>{is3d ? "Volver a 2D" : "Ver en 3D"}</button>
+            </div>
+            <div className="flex justify-between gap-2 text-xs text-muted"><span>Derecha del paciente</span><span>Izquierda del paciente</span></div>
+            {arcs.filter((arc) => dentition === "mixed" || arc.type === dentition).map((arc) =>
+              <section key={arc.label} className="space-y-1">
+                <h2 className="text-sm font-medium">{arc.label}</h2>
+                <div className="grid grid-cols-2 gap-3">
+                  {arc.sides.map((side) => <div key={side[0]} className="grid grid-cols-2 gap-1 sm:grid-cols-4 2xl:grid-cols-8">
+                    {side.map((number) => <button key={number} type="button" aria-pressed={tooth === number}
+                      className="min-h-11 rounded-lg border border-border aria-pressed:bg-primary/15"
+                      aria-label={`${number} · ${teeth[number].name}`}
+                      onClick={() => { if (tooth !== number) choose(number); }}>
+                      {number}{Object.keys(visualState).some((key) => key.startsWith(number + "/")) ? <span aria-label="con registros"> •</span> : null}
+                    </button>)}
+                  </div>)}
+                </div>
+              </section>)}
+            {is3d && <ViewerErrorBoundary key={viewerDentition}>
+              <Viewer dentition={viewerDentition} selection={selection} activeTooth={tooth} state={visualState} onSelect={(hit) => choose(hit.tooth, hit.surface)} />
+            </ViewerErrorBoundary>}
+            {tooth && <div>
+              <h2 className="mb-2 text-sm font-semibold">{tooth} · {teeth[tooth].name}</h2>
+              <div className="grid max-w-sm grid-cols-3 gap-1" aria-label="Superficies de la pieza">
+                {Object.keys(teeth[tooth].surfaces).map((surface) => {
+                  const surfaceMark = visualState[tooth + "/" + surface];
+                  return <button type="button" key={surface}
+                    className={`min-h-11 rounded-lg border border-border px-1 text-xs aria-pressed:border-primary aria-pressed:bg-primary/15 sm:text-sm ${facePositions[surface]}`}
+                    aria-pressed={selection?.surface === surface}
+                    aria-label={surfaceMark ? surfaces[surface] + " · " + describe(surfaceMark) : surfaces[surface]}
+                    onClick={() => choose(tooth, surface)}>{surfaces[surface]}{surfaceMark ? " •" : ""}</button>;
+                })}
+              </div>
+            </div>}
+            {is3d && dentition === "mixed" && <p className="text-xs text-muted">El visor muestra la dentición de la pieza seleccionada.</p>}
+            {is3d && <a className="text-xs text-primary underline" href={`/odontogram/${catalog.version}/FUENTES.txt`}>Créditos y licencia de los modelos</a>}
+          </section>
+          <section className="space-y-4 rounded-xl border border-border p-4" aria-label="Historial odontológico">
+            <label className="grid gap-1">Revisión
+              <select className={control} value={historical} onChange={(event) => setHistorical(event.target.value)}>
+                <option value="">Actual{latest ? ` · ${civilDate(latest.clinicalDate)}` : " · Sin registros"}</option>
+                {revisions.data?.map((r) => <option key={r.id} value={r.id}>{civilDate(r.clinicalDate)} · Revisión {r.revisionNumber}</option>)}
+              </select>
+            </label>
+            {revisionPending && <p role="status">Cargando revisión…</p>}
+            {item.isError && <p role="alert">No se pudo cargar la revisión.</p>}
+            {item.data?.correctionReason && <p>Adenda · {item.data.correctionReason}</p>}
+            {item.data?.clinicalEncounterId && <Link className="text-primary underline" href={`/patients/${encodeURIComponent(patientId)}/clinical-encounters/${item.data.clinicalEncounterId}`}>Ver atención vinculada</Link>}
+            {historical && item.data && mayWrite && <button type="button" className={control} onClick={() => {
+              setCorrection({ id: historical, reason: "" }); setHistorical("");
+            }}>Registrar adenda de esta revisión</button>}
+            {item.data && <p className="text-sm text-muted">
+              Revisión {item.data.revisionNumber} · {civilDate(item.data.clinicalDate)}
+              {item.data.authorName ? ` · Registrada por ${item.data.authorName}` : ""}
+            </p>}
+            <p role="status">{selection ? `${selection.tooth} · ${surfaces[selection.surface]} · ${describe(mark)}` : "Selecciona una pieza y una superficie."}</p>
+            {!historical && mayWrite && selection && !revisionPending && !item.isError && <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); save(); }}>
+              <label className="grid gap-1">Fecha clínica<input className={control} required type="date" min={latest && civilDate(latest.clinicalDate)} value={date} onChange={(e) => setDate(e.target.value)} /></label>
+              <label className="grid gap-1">Hallazgo<select className={control} value={mark.finding} onChange={(e) => edit({ ...mark, finding: e.target.value as Mark["finding"] })}>
+                {Object.entries(findings).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select></label>
+              <label className="grid gap-1">Intervención<select className={control} value={mark.intervention} onChange={(e) => edit({ ...mark, intervention: e.target.value as Mark["intervention"] })}>
+                {Object.entries(interventions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select></label>
+              {clinicalEncounterId && <p className="text-sm text-muted">La evolución se vinculará a la atención de origen.</p>}
+              {correction && <label className="grid gap-1">Motivo de la adenda<input className={control} required maxLength={500} value={correction.reason} onChange={(e) => setCorrection({ ...correction, reason: e.target.value })} /></label>}
+              <button type="submit" disabled={!draft || mutation.isPending || hasConflict} className={control + " border-primary bg-primary/15 disabled:opacity-50"}>Guardar evolución</button>
+            </form>}
+            {hasConflict && <p role="alert">Hay una revisión más reciente. El borrador sigue disponible.</p>}
+            {draft && <button type="button" className={control} onClick={() => { setDraft(null); setCorrection(null); mutation.reset(); void revisions.refetch(); }}>Descartar borrador y actualizar</button>}
+            {mutation.isError && <p role="alert">{mutation.error.message} <button type="button" onClick={() => void revisions.refetch()} className="underline">Actualizar historial</button></p>}
+            {!historical && !mayWrite && <p className="text-sm text-muted">Consulta de solo lectura.</p>}
+            <label className="grid gap-1">Comparar con
+              <select className={control} value={compare} onChange={(event) => setCompare(event.target.value)}>
+                <option value="">Selecciona una revisión</option>
+                {revisions.data?.map((r) => <option key={r.id} value={r.id}>{civilDate(r.clinicalDate)} · Revisión {r.revisionNumber}</option>)}
+              </select>
+            </label>
+            {compare && (baseline.isPending ? <p role="status">Cargando comparación…</p> : baseline.isError ? <p role="alert">No se pudo cargar la comparación.</p> :
+              differences.length ? <ul className="list-disc space-y-1 pl-5">{differences.map((key) => {
+                const [number, surface] = key.split("/");
+                return <li key={key}>{number} · {surfaces[surface]} · {describe(compareState[key])} → {describe(state[key])}</li>;
+              })}</ul> : <p>Las revisiones coinciden.</p>)}
+          </section>
+        </div>}
+  </PageContainer>;
+}

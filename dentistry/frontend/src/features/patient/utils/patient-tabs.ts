@@ -1,4 +1,4 @@
-export type PatientTab = "summary" | "encounters" | "account" | "health" | "files";
+export type PatientTab = "summary" | "encounters" | "odontogram" | "account" | "health" | "files";
 
 /** Ruta de cada sección del paciente; "Archivos" es una vista de la ficha (`?tab=archivos`). */
 export function patientTabHref(patientId: string, tab: PatientTab): string {
@@ -10,6 +10,8 @@ export function patientTabHref(patientId: string, tab: PatientTab): string {
       return `${base}?tab=archivos`;
     case "encounters":
       return `${base}/clinical-encounters`;
+    case "odontogram":
+      return `${base}/odontogram`;
     case "account":
       return `${base}/account`;
     case "health":

@@ -1003,6 +1003,25 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
     },
   });
 
+  const OdontogramRevision = model("OdontogramRevision", {
+    namespace: DENTISTRY_NAMESPACE,
+    fields: {
+      id: field.id.uuidv7Native(),
+      organizationId: field.uuidNative(),
+      patientId: field.uuidNative(),
+      authorMembershipId: field.uuidNative(),
+      operationId: field.uuidNative(),
+      revisionNumber: field.int(),
+      clinicalDate: field.column({ codecId: "pg/date@1", nativeType: "date" }),
+      recordedAt: field.temporal.createdAt(),
+      templateVersion: field.text(),
+      clinicalEncounterId: field.uuidNative().optional(),
+      correctionOfRevisionId: field.uuidNative().optional(),
+      correctionReason: field.text().optional(),
+      state: field.json(),
+    },
+  });
+
   const Radiograph = model("Radiograph", {
     namespace: DENTISTRY_NAMESPACE,
     fields: {
@@ -1827,6 +1846,32 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
             name: "payment_currency",
             expression: "\"currency\" ~ '^[A-Z]{3}$'",
           }),
+        ],
+      })),
+      OdontogramRevision: OdontogramRevision.attributes(({ fields, constraints }) => ({
+        uniques: [
+          constraints.unique([fields.organizationId, fields.patientId, fields.id]),
+          constraints.unique([fields.organizationId, fields.patientId, fields.revisionNumber]),
+          constraints.unique([fields.organizationId, fields.patientId, fields.operationId]),
+        ],
+      })).sql(({ cols, constraints }) => ({
+        table: "OdontogramRevision",
+        foreignKeys: [
+          constraints.foreignKey(
+            [cols.organizationId, cols.patientId],
+            [Patient.refs.organizationId, Patient.refs.id],
+            { onDelete: "restrict" },
+          ),
+          constraints.foreignKey(
+            [cols.organizationId, cols.patientId, cols.clinicalEncounterId],
+            [ClinicalEncounter.refs.organizationId, ClinicalEncounter.refs.patientId, ClinicalEncounter.refs.id],
+            { name: "odontogram_revision_encounter_fk", onDelete: "restrict" },
+          ),
+          constraints.foreignKey(
+            [cols.organizationId, cols.patientId, cols.correctionOfRevisionId],
+            [OdontogramRevision.refs.organizationId, OdontogramRevision.refs.patientId, OdontogramRevision.refs.id],
+            { name: "odontogram_revision_correction_fk", onDelete: "restrict" },
+          ),
         ],
       })),
       ClinicalFile: ClinicalFile.attributes(({ fields, constraints }) => ({

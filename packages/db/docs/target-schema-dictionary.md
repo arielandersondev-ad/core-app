@@ -1026,3 +1026,9 @@ Vincula una organización y su profesional con un calendario secundario. El índ
 - `status` es ACTIVE, RECONNECT_REQUIRED o DISCONNECTING. `removeUpcomingEvents` indica si el titular pidió retirar las copias futuras antes de desconectar.
 - `nextSyncAt` programa el siguiente intento. `lastSyncedAt` registra la última conciliación exitosa y `lastErrorCode` guarda un código estable sin datos del proveedor.
 - `leaseId` identifica el turno del proceso que tomó el trabajo y `leaseExpiresAt` permite recuperarlo tras una interrupción. Campos de fechas comunes: `createdAt`, `updatedAt`.
+
+## Odontograma clínico versionado
+
+### `OdontogramRevision`
+
+Revisión inmutable del odontograma de un paciente. FK compuesta desde `organizationId` y `patientId` a Patient. `revisionNumber` y `operationId` son únicos por organización y paciente. `authorMembershipId` identifica a la membresía que registró la revisión. `clinicalDate` es fecha civil y `recordedAt` es el instante de escritura. `templateVersion` identifica el catálogo visual. `state` es la instantánea validada por Dentistry, organizada por pieza y superficie. `clinicalEncounterId` enlaza opcionalmente una atención del mismo paciente. `correctionOfRevisionId` y `correctionReason` identifican la adenda sin sobrescribir el registro original.

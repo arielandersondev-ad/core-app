@@ -30,9 +30,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'2071c7b7e112e5303eaaf33dc1d6214360568e1d7128652470eb99d749ea9fd8'>;
+  StorageHashBase<'c6bec0d9a4966263c025b594af6c6b42d87cd59487c4ea720acb352a33c6bcc7'>;
 export type ExecutionHash =
-  ExecutionHashBase<'d3e8b1d59bdd911a2fdc12556dc6a0448fa991611543969fbffd6f72088d1687'>;
+  ExecutionHashBase<'d304a9db39124c8da691055c2c548b1d130a6e8412d4bb952aa55b920bebb5a0'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -547,6 +547,21 @@ export type FieldOutputTypes = {
       readonly createdAt: CodecTypes['pg/timestamptz@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz@1']['output'];
     };
+    readonly OdontogramRevision: {
+      readonly id: CodecTypes['pg/uuid@1']['output'];
+      readonly organizationId: CodecTypes['pg/uuid@1']['output'];
+      readonly patientId: CodecTypes['pg/uuid@1']['output'];
+      readonly authorMembershipId: CodecTypes['pg/uuid@1']['output'];
+      readonly operationId: CodecTypes['pg/uuid@1']['output'];
+      readonly revisionNumber: CodecTypes['pg/int4@1']['output'];
+      readonly clinicalDate: CodecTypes['pg/date@1']['output'];
+      readonly recordedAt: CodecTypes['pg/timestamptz@1']['output'];
+      readonly templateVersion: CodecTypes['pg/text@1']['output'];
+      readonly clinicalEncounterId: CodecTypes['pg/uuid@1']['output'] | null;
+      readonly correctionOfRevisionId: CodecTypes['pg/uuid@1']['output'] | null;
+      readonly correctionReason: CodecTypes['pg/text@1']['output'] | null;
+      readonly state: CodecTypes['pg/jsonb@1']['output'];
+    };
     readonly Patient: {
       readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly organizationId: CodecTypes['pg/uuid@1']['output'];
@@ -1050,6 +1065,21 @@ export type FieldInputTypes = {
       readonly leaseExpiresAt: CodecTypes['pg/timestamptz@1']['input'];
       readonly createdAt: CodecTypes['pg/timestamptz@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz@1']['input'];
+    };
+    readonly OdontogramRevision: {
+      readonly id: CodecTypes['pg/uuid@1']['input'];
+      readonly organizationId: CodecTypes['pg/uuid@1']['input'];
+      readonly patientId: CodecTypes['pg/uuid@1']['input'];
+      readonly authorMembershipId: CodecTypes['pg/uuid@1']['input'];
+      readonly operationId: CodecTypes['pg/uuid@1']['input'];
+      readonly revisionNumber: CodecTypes['pg/int4@1']['input'];
+      readonly clinicalDate: CodecTypes['pg/date@1']['input'];
+      readonly recordedAt: CodecTypes['pg/timestamptz@1']['input'];
+      readonly templateVersion: CodecTypes['pg/text@1']['input'];
+      readonly clinicalEncounterId: CodecTypes['pg/uuid@1']['input'] | null;
+      readonly correctionOfRevisionId: CodecTypes['pg/uuid@1']['input'] | null;
+      readonly correctionReason: CodecTypes['pg/text@1']['input'] | null;
+      readonly state: CodecTypes['pg/jsonb@1']['input'];
     };
     readonly Patient: {
       readonly id: CodecTypes['pg/uuid@1']['input'];
@@ -1555,6 +1585,21 @@ export type StorageColumnTypes = {
       readonly status: CodecTypes['pg/text@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz@1']['output'];
     };
+    readonly OdontogramRevision: {
+      readonly authorMembershipId: CodecTypes['pg/uuid@1']['output'];
+      readonly clinicalDate: CodecTypes['pg/date@1']['output'];
+      readonly clinicalEncounterId: CodecTypes['pg/uuid@1']['output'] | null;
+      readonly correctionOfRevisionId: CodecTypes['pg/uuid@1']['output'] | null;
+      readonly correctionReason: CodecTypes['pg/text@1']['output'] | null;
+      readonly id: CodecTypes['pg/uuid@1']['output'];
+      readonly operationId: CodecTypes['pg/uuid@1']['output'];
+      readonly organizationId: CodecTypes['pg/uuid@1']['output'];
+      readonly patientId: CodecTypes['pg/uuid@1']['output'];
+      readonly recordedAt: CodecTypes['pg/timestamptz@1']['output'];
+      readonly revisionNumber: CodecTypes['pg/int4@1']['output'];
+      readonly state: CodecTypes['pg/jsonb@1']['output'];
+      readonly templateVersion: CodecTypes['pg/text@1']['output'];
+    };
     readonly Patient: {
       readonly address: CodecTypes['pg/text@1']['output'] | null;
       readonly birthDate: CodecTypes['pg/date@1']['output'] | null;
@@ -2059,6 +2104,21 @@ export type StorageColumnInputTypes = {
       readonly removeUpcomingEvents: CodecTypes['pg/bool@1']['input'];
       readonly status: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz@1']['input'];
+    };
+    readonly OdontogramRevision: {
+      readonly authorMembershipId: CodecTypes['pg/uuid@1']['input'];
+      readonly clinicalDate: CodecTypes['pg/date@1']['input'];
+      readonly clinicalEncounterId: CodecTypes['pg/uuid@1']['input'] | null;
+      readonly correctionOfRevisionId: CodecTypes['pg/uuid@1']['input'] | null;
+      readonly correctionReason: CodecTypes['pg/text@1']['input'] | null;
+      readonly id: CodecTypes['pg/uuid@1']['input'];
+      readonly operationId: CodecTypes['pg/uuid@1']['input'];
+      readonly organizationId: CodecTypes['pg/uuid@1']['input'];
+      readonly patientId: CodecTypes['pg/uuid@1']['input'];
+      readonly recordedAt: CodecTypes['pg/timestamptz@1']['input'];
+      readonly revisionNumber: CodecTypes['pg/int4@1']['input'];
+      readonly state: CodecTypes['pg/jsonb@1']['input'];
+      readonly templateVersion: CodecTypes['pg/text@1']['input'];
     };
     readonly Patient: {
       readonly address: CodecTypes['pg/text@1']['input'] | null;
@@ -4913,6 +4973,154 @@ type ContractBase = Omit<
               ];
               foreignKeys: readonly [];
             };
+            readonly OdontogramRevision: {
+              columns: {
+                readonly id: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                };
+                readonly organizationId: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                };
+                readonly patientId: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                };
+                readonly authorMembershipId: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                };
+                readonly operationId: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                };
+                readonly revisionNumber: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly clinicalDate: {
+                  readonly nativeType: 'date';
+                  readonly codecId: 'pg/date@1';
+                  readonly nullable: false;
+                };
+                readonly recordedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly templateVersion: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly clinicalEncounterId: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                };
+                readonly correctionOfRevisionId: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                };
+                readonly correctionReason: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly state: {
+                  readonly nativeType: 'jsonb';
+                  readonly codecId: 'pg/jsonb@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['organizationId', 'patientId', 'id'] },
+                { readonly columns: readonly ['organizationId', 'patientId', 'revisionNumber'] },
+                { readonly columns: readonly ['organizationId', 'patientId', 'operationId'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'OdontogramRevision_organizationId_patientId_idx_7c150195';
+                  readonly prefix: 'OdontogramRevision_organizationId_patientId_idx';
+                  readonly columns: readonly ['organizationId', 'patientId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'OdontogramRevision_organizationId_patientId_clinicalEn_165e4cfa';
+                  readonly prefix: 'OdontogramRevision_organizationId_patientId_clinicalEn';
+                  readonly columns: readonly ['organizationId', 'patientId', 'clinicalEncounterId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'OdontogramRevision_organizationId_patientId_correction_55e3624b';
+                  readonly prefix: 'OdontogramRevision_organizationId_patientId_correction';
+                  readonly columns: readonly [
+                    'organizationId',
+                    'patientId',
+                    'correctionOfRevisionId',
+                  ];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'dentistry' & NamespaceId;
+                    readonly tableName: 'OdontogramRevision';
+                    readonly columns: readonly ['organizationId', 'patientId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'dentistry' & NamespaceId;
+                    readonly tableName: 'Patient';
+                    readonly columns: readonly ['organizationId', 'id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'dentistry' & NamespaceId;
+                    readonly tableName: 'OdontogramRevision';
+                    readonly columns: readonly [
+                      'organizationId',
+                      'patientId',
+                      'clinicalEncounterId',
+                    ];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'dentistry' & NamespaceId;
+                    readonly tableName: 'ClinicalEncounter';
+                    readonly columns: readonly ['organizationId', 'patientId', 'id'];
+                  };
+                  readonly name: 'odontogram_revision_encounter_fk';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'dentistry' & NamespaceId;
+                    readonly tableName: 'OdontogramRevision';
+                    readonly columns: readonly [
+                      'organizationId',
+                      'patientId',
+                      'correctionOfRevisionId',
+                    ];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'dentistry' & NamespaceId;
+                    readonly tableName: 'OdontogramRevision';
+                    readonly columns: readonly ['organizationId', 'patientId', 'id'];
+                  };
+                  readonly name: 'odontogram_revision_correction_fk';
+                },
+              ];
+            };
             readonly Patient: {
               columns: {
                 readonly id: {
@@ -6128,6 +6336,10 @@ type ContractBase = Omit<
       readonly model: 'Treatment';
     };
     readonly Payment: { readonly namespace: 'dentistry' & NamespaceId; readonly model: 'Payment' };
+    readonly OdontogramRevision: {
+      readonly namespace: 'dentistry' & NamespaceId;
+      readonly model: 'OdontogramRevision';
+    };
     readonly ClinicalFile: {
       readonly namespace: 'dentistry' & NamespaceId;
       readonly model: 'ClinicalFile';
@@ -8659,6 +8871,82 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly OdontogramRevision: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly organizationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly patientId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly authorMembershipId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly operationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly revisionNumber: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly clinicalDate: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date@1' };
+              };
+              readonly recordedAt: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/timestamptz@1' };
+              };
+              readonly templateVersion: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly clinicalEncounterId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly correctionOfRevisionId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly correctionReason: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly state: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'OdontogramRevision';
+              readonly namespaceId: 'dentistry';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly organizationId: { readonly column: 'organizationId' };
+                readonly patientId: { readonly column: 'patientId' };
+                readonly authorMembershipId: { readonly column: 'authorMembershipId' };
+                readonly operationId: { readonly column: 'operationId' };
+                readonly revisionNumber: { readonly column: 'revisionNumber' };
+                readonly clinicalDate: { readonly column: 'clinicalDate' };
+                readonly recordedAt: { readonly column: 'recordedAt' };
+                readonly templateVersion: { readonly column: 'templateVersion' };
+                readonly clinicalEncounterId: { readonly column: 'clinicalEncounterId' };
+                readonly correctionOfRevisionId: { readonly column: 'correctionOfRevisionId' };
+                readonly correctionReason: { readonly column: 'correctionReason' };
+                readonly state: { readonly column: 'state' };
+              };
+            };
+          };
           readonly Patient: {
             readonly fields: {
               readonly id: {
@@ -9923,6 +10211,14 @@ type ContractBase = Omit<
           };
           readonly onCreate: { readonly kind: 'generator'; readonly id: 'timestampNow' };
           readonly onUpdate: { readonly kind: 'generator'; readonly id: 'timestampNow' };
+        },
+        {
+          readonly ref: {
+            readonly namespace: 'dentistry';
+            readonly table: 'OdontogramRevision';
+            readonly column: 'id';
+          };
+          readonly onCreate: { readonly kind: 'generator'; readonly id: 'uuidv7' };
         },
         {
           readonly ref: {

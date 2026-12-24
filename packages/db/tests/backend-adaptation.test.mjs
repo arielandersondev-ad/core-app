@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   mkdtempSync,
   readFileSync,
+  readdirSync,
   writeFileSync,
   unlinkSync,
   rmdirSync,
@@ -835,4 +836,71 @@ test('Equipo de Dentistry valida el plan, las membresías y los roles en la tran
   await assert.rejects(changeRoles(target.userId, []), forbidden);
   await core.AuthSession.where({ id: team.sessionId }).update({ revokedAt: new Date() });
   await assert.rejects(readClinicTeam(db.orm, team), (error) => error.getStatus?.() === 401);
+});
+
+test('odontograma: acceso por asignación, revisiones inmutables, reintento, conflicto y adenda', async (t) => {
+  const { OdontogramController } = await import(
+    '../../../dentistry/backend/dist/modules/odontogram/odontogram.controller.js'
+  );
+  const migrations = new URL('../migrations/app/', import.meta.url);
+  const folder = readdirSync(migrations).find((name) => name.endsWith('_odontogram_revision'));
+  const read = (relative) => JSON.parse(readFileSync(new URL(relative, migrations), 'utf8'));
+  const metadata = read(`${folder}/migration.json`);
+  const previousContract = read(`../snapshots/${metadata.from}/contract.json`);
+  const fixture = await isolatedPostgres(previousContract, types);
+  t.after(() => fixture.close());
+  for (const operation of read(`${folder}/ops.json`)) {
+    assert.equal(operation.operationClass, 'additive');
+    for (const statement of operation.precheck) {
+      assert.equal((await fixture.database.query(statement.sql, statement.params)).rows[0].result, true);
+    }
+    for (const statement of operation.execute) {
+      await fixture.database.query(statement.sql, statement.params);
+    }
+    for (const statement of operation.postcheck) {
+      assert.equal((await fixture.database.query(statement.sql, statement.params)).rows[0].result, true);
+    }
+  }
+  const runtime = postgres({
+    contractJson: contract,
+    binding: { kind: 'pgClient', client: fixture.client },
+    verifyMarker: false,
+  });
+  const { core, dentistry } = runtime.orm;
+  const organization = await core.Organization.create({ name: 'Odontograma', country: 'BO', timezone: 'America/La_Paz' });
+  const user = await core.User.create({ email: 'odontogram@test.example', firstName: 'Ana', lastName: 'Clínica' });
+  const membership = await core.OrganizationMembership.create({
+    organizationId: organization.id, userId: user.id, status: 'ACTIVE',
+  });
+  const principal = { organizationId: organization.id, sub: user.id, membershipId: membership.id, branchIds: [], permissions: [] };
+  const patient = await dentistry.Patient.create({
+    organizationId: organization.id, firstName: 'Paciente', lastName: 'Prueba', createdByMembershipId: membership.id,
+  });
+  const controller = new OdontogramController({ orm: runtime.orm, transaction: (work) => runtime.transaction(work) });
+  await assert.rejects(controller.list(principal, patient.id), { status: 404 });
+  await dentistry.PatientPractitionerAssignment.create({
+    organizationId: organization.id, patientId: patient.id, practitionerMembershipId: membership.id,
+    assignedAt: new Date(), assignedByMembershipId: membership.id,
+  });
+  const firstInput = {
+    operationId: randomUUID(), expectedRevision: 0, clinicalDate: '2026-02-02',
+    state: { '36/O': { finding: 'CARIES', intervention: '' } },
+  };
+  await assert.rejects(controller.save(principal, patient.id, {
+    ...firstInput, state: { '36/I': firstInput.state['36/O'] },
+  }), { status: 400 });
+  const first = await controller.save(principal, patient.id, firstInput);
+  assert.equal((await controller.save(principal, patient.id, firstInput)).id, first.id);
+  await assert.rejects(controller.save(principal, patient.id, { ...firstInput, operationId: randomUUID() }), { status: 409 });
+  const second = await controller.save(principal, patient.id, {
+    operationId: randomUUID(), expectedRevision: 1, clinicalDate: '2026-03-02',
+    correctionOfRevisionId: first.id, correctionReason: 'Seguimiento registrado',
+    state: { '36/O': { finding: 'FOLLOW_UP', intervention: 'SEALANT' } },
+  });
+  assert.equal(second.revisionNumber, 2);
+  assert.equal(second.correctionOfRevisionId, first.id);
+  const original = await controller.get(principal, patient.id, first.id);
+  assert.equal(original.state['36/O'].finding, 'CARIES');
+  assert.deepEqual((await controller.list(principal, patient.id)).map((r) => r.revisionNumber), [2, 1]);
+  await assert.rejects(controller.get({ ...principal, organizationId: randomUUID() }, patient.id, first.id), { status: 404 });
 });

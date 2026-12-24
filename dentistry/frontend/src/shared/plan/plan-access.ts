@@ -10,6 +10,7 @@ export type DentistryModule =
   | "treatments"
   | "payments"
   | "files"
+  | "odontogram"
   /** Paleta de comandos con IA (función `voiceCommands`, extra de pago); sin ruta propia. */
   | "commands"
   | "googleCalendar"
@@ -19,7 +20,7 @@ export type DentistryModule =
  * Extras de pago (HAG-155): un plan anterior a las funciones (`modules: null`) no
  * los habilita; exigen su función explícita. Igual que EXPLICIT_ONLY_MODULES del backend.
  */
-export const EXPLICIT_ONLY_MODULES: ReadonlySet<DentistryModule> = new Set<DentistryModule>(["commands", "googleCalendar", "teamManagement"]);
+export const EXPLICIT_ONLY_MODULES: ReadonlySet<DentistryModule> = new Set<DentistryModule>(["commands", "googleCalendar", "teamManagement", "odontogram"]);
 
 export type SessionPlan = {
   /** null: plan anterior a las funciones por plan; no restringe módulos salvo EXPLICIT_ONLY_MODULES. */
@@ -50,6 +51,8 @@ const ROUTE_MODULES: readonly { prefix: string; module: DentistryModule }[] = [
 ];
 
 export function moduleForPath(pathname: string): DentistryModule | null {
+  // El expediente conserva la lectura autorizada al vencer el plan.
+  if (/^\/patients\/[^/]+\/odontogram\/?$/.test(pathname)) return null;
   const match = ROUTE_MODULES.find(
     ({ prefix }) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
