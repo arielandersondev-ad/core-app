@@ -4,16 +4,21 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { clinicalEncounterListOptions } from "@/features/clinical-encounter/api/query-options";
+import { QuickProcedureModal } from "@/features/clinical-encounter/components/modals/quick-procedure-modal";
 import { formatDateTimeShort } from "@/features/clinical-encounter/utils/dates";
+import { Button } from "@/shared/components/ui";
 import { useTimeZoneResolver } from "@/shared/time/use-time-zone";
 
 type ToothProceduresProps = {
   patientId: string;
   toothNumber: string;
+  canRegister: boolean;
 };
 
-export function ToothProcedures({ patientId, toothNumber }: ToothProceduresProps) {
+export function ToothProcedures({ patientId, toothNumber, canRegister }: ToothProceduresProps) {
   const [page, setPage] = useState(1);
+  const [registering, setRegistering] = useState(false);
+  const [registeredId, setRegisteredId] = useState<string | null>(null);
   const timeZoneOf = useTimeZoneResolver();
   const history = useQuery({
     ...clinicalEncounterListOptions(patientId, { toothNumber, page, pageSize: 5 }),
@@ -23,7 +28,35 @@ export function ToothProcedures({ patientId, toothNumber }: ToothProceduresProps
 
   return (
     <section className="space-y-3 border-t border-border pt-4 text-sm" aria-label="Procedimientos por pieza">
-      <h3 className="font-semibold">Historial de procedimientos · Pieza {toothNumber}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">Historial de procedimientos · Pieza {toothNumber}</h3>
+        {canRegister && (
+          <Button variant="outline" onClick={() => {
+            setRegisteredId(null);
+            setRegistering(true);
+          }}>Registrar procedimiento</Button>
+        )}
+      </div>
+      {registering && canRegister && (
+        <QuickProcedureModal
+          patientId={patientId}
+          initialToothNumber={toothNumber}
+          onClose={() => setRegistering(false)}
+          onRegistered={(encounter) => {
+            setRegistering(false);
+            setRegisteredId(encounter.id);
+            setPage(1);
+          }}
+        />
+      )}
+      {registeredId && (
+        <p role="status" className="text-success">
+          Procedimiento registrado.{" "}
+          <Link className="underline" href={`/patients/${encodeURIComponent(patientId)}/clinical-encounters/${encodeURIComponent(registeredId)}`}>
+            Ver atención rápida
+          </Link>
+        </p>
+      )}
       {history.isPending && <p role="status">Cargando procedimientos…</p>}
       {history.isError && (
         <div role="alert">

@@ -38,6 +38,7 @@ export interface QuickProcedureAppointment {
 
 export interface QuickProcedureModalProps {
   patientId: string;
+  initialToothNumber?: string;
   appointment?: QuickProcedureAppointment;
   onClose: () => void;
   onRegistered: (encounter: ClinicalEncounter) => void;
@@ -49,6 +50,7 @@ export interface QuickProcedureModalProps {
  */
 export function QuickProcedureModal({
   patientId,
+  initialToothNumber = "",
   appointment,
   onClose,
   onRegistered,
@@ -73,7 +75,7 @@ export function QuickProcedureModal({
       date: nowDateValue(timeZone),
       time: nowTimeValue(timeZone),
       targetType: "TOOTH",
-      toothNumber: "",
+      toothNumber: initialToothNumber,
       targetDescription: "",
       description: "",
       observations: "",
