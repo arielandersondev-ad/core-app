@@ -181,10 +181,11 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 flex-wrap gap-2">
                 {([["permanent", "Permanente"], ["primary", "Temporal"], ["mixed", "Mixta"]] as const).map(([value, label]) => (
-                  <button key={value} type="button" className={control + " inline-flex items-center gap-1.5 aria-pressed:bg-primary/15"} aria-pressed={dentition === value} onClick={() => {
+                  <button key={value} type="button" aria-label={label} title={label}
+                    className={control + " inline-flex items-center gap-1.5 aria-pressed:bg-primary/15"} aria-pressed={dentition === value} onClick={() => {
                     setDentition(value);
                     if (tooth && value !== "mixed" && teeth[tooth].dentition !== value) { setTooth(null); setSelection(null); }
-                  }}><DentitionIcon dentition={value} />{label}</button>
+                  }}><DentitionIcon dentition={value} />{label[0]}</button>
                 ))}
               </div>
               <div role="group" aria-label="Vista del odontograma" className="flex shrink-0 gap-1">
