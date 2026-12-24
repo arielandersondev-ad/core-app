@@ -1,5 +1,8 @@
 "use client";
 
+import { ClassificationFields } from "../procedure-classification";
+import type { ProcedureClassification, ServiceOption } from "../../types/clinical-encounter";
+
 import { useCallback, useMemo, useState } from "react";
 import {
   Button,
@@ -23,6 +26,7 @@ import {
 
 export interface ProcedureModalProps {
   open: boolean;
+  services?: ServiceOption[];
   onClose: () => void;
   onConfirm: (procedures: ClinicalEncounterProcedureDraft[]) => void;
   treatmentProcedures: TreatmentProcedureOption[];
@@ -41,6 +45,7 @@ interface ProcedurePreview {
 
 export function ProcedureModal({
   open,
+  services,
   onClose,
   onConfirm,
   treatmentProcedures,
@@ -49,6 +54,7 @@ export function ProcedureModal({
   showPrice = false,
   defaultCurrency,
 }: ProcedureModalProps) {
+  const [classification, setClassification] = useState<ProcedureClassification>({});
   const [targetType, setTargetType] = useState<ClinicalEncounterTargetType>("TOOTH");
   const [toothNumber, setToothNumber] = useState("");
   const [targetDescription, setTargetDescription] = useState("");
@@ -58,6 +64,7 @@ export function ProcedureModal({
   const [currency, setCurrency] = useState(defaultCurrency ?? "BOB");
 
   const resetForm = useCallback(() => {
+    setClassification({});
     setTargetType("TOOTH");
     setToothNumber("");
     setTargetDescription("");
@@ -84,6 +91,7 @@ export function ProcedureModal({
     try {
       return {
         drafts: toProcedureDrafts({
+          ...classification,
           targetType,
           toothNumber,
           targetDescription,
@@ -102,7 +110,7 @@ export function ProcedureModal({
             : "Revisa los datos del procedimiento.",
       };
     }
-  }, [targetType, toothNumber, targetDescription, description, treatmentProcedureId, showPrice, price, currency]);
+  }, [classification, targetType, toothNumber, targetDescription, description, treatmentProcedureId, showPrice, price, currency]);
 
   const handleConfirm = () => {
     if (preview.error) return;
@@ -145,6 +153,7 @@ export function ProcedureModal({
             onChange={(event) => {
               const next = targetOptions.find((option) => option.value === event.target.value)?.value;
               if (!next) return;
+              setClassification({});
               setTargetType(next);
               if (next !== "TOOTH") setToothNumber("");
               if (next === "TOOTH") setTargetDescription("");
@@ -159,7 +168,10 @@ export function ProcedureModal({
               inputMode="numeric"
               enterKeyHint="done"
               value={toothNumber}
-              onChange={(event) => setToothNumber(event.target.value)}
+              onChange={(event) => {
+                setClassification((current) => ({ ...current, surfaces: [] }));
+                setToothNumber(event.target.value);
+              }}
               hint="Varias piezas separadas por coma o espacio generan una fila por pieza."
             />
           ) : (
@@ -172,6 +184,14 @@ export function ProcedureModal({
             />
           )}
         </div>
+        {targetType === "TOOTH" && (
+          <ClassificationFields
+            toothNumber={toothNumber}
+            services={services}
+            value={classification}
+            onChange={setClassification}
+          />
+        )}
         <Input
           id="ce-proc-description"
           label="Descripción del procedimiento"

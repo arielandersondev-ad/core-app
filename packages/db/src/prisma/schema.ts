@@ -835,6 +835,7 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
       durationMinutes: field.int().optional(),
       basePriceMinor: field.int().optional(),
       labCostMinor: field.int().optional(),
+      defaultIntervention: field.text().optional(),
       currency: field.text().optional(),
       isActive: field.boolean().default(true),
       createdByMembershipId: field.uuidNative(),
@@ -929,6 +930,10 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
       patientId: field.uuidNative(),
       clinicalEncounterId: field.uuidNative(),
       treatmentProcedureId: field.uuidNative().optional(),
+      serviceId: field.uuidNative().optional(),
+      finding: field.text().optional(),
+      intervention: field.text().optional(),
+      surfaces: field.json().optional(),
       targetType: field.text(),
       toothNumber: field.text().optional(),
       targetDescription: field.text().optional(),
@@ -1017,6 +1022,7 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
       templateVersion: field.text(),
       clinicalEncounterId: field.uuidNative().optional(),
       correctionOfRevisionId: field.uuidNative().optional(),
+      procedureIds: field.json().optional(),
       correctionReason: field.text().optional(),
       state: field.json(),
     },
@@ -1622,6 +1628,11 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
         .sql(({ cols, constraints }) => ({
           table: "ClinicalEncounterProcedure",
           foreignKeys: [
+            constraints.foreignKey(
+              [cols.organizationId, cols.serviceId],
+              [DentalService.refs.organizationId, DentalService.refs.id],
+              { name: "encounter_procedure_service_fk", onDelete: "restrict" },
+            ),
             constraints.foreignKey(
               [cols.organizationId, cols.patientId, cols.clinicalEncounterId],
               [ClinicalEncounter.refs.organizationId, ClinicalEncounter.refs.patientId, ClinicalEncounter.refs.id],

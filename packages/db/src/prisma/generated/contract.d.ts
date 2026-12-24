@@ -30,7 +30,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'c6bec0d9a4966263c025b594af6c6b42d87cd59487c4ea720acb352a33c6bcc7'>;
+  StorageHashBase<'d815e5f600b8067700eea77e581e770c498f3dd4d7cf52cc47c3bb87625bdd92'>;
 export type ExecutionHash =
   ExecutionHashBase<'d304a9db39124c8da691055c2c548b1d130a6e8412d4bb952aa55b920bebb5a0'>;
 export type ProfileHash =
@@ -458,6 +458,10 @@ export type FieldOutputTypes = {
       readonly patientId: CodecTypes['pg/uuid@1']['output'];
       readonly clinicalEncounterId: CodecTypes['pg/uuid@1']['output'];
       readonly treatmentProcedureId: CodecTypes['pg/uuid@1']['output'] | null;
+      readonly serviceId: CodecTypes['pg/uuid@1']['output'] | null;
+      readonly finding: CodecTypes['pg/text@1']['output'] | null;
+      readonly intervention: CodecTypes['pg/text@1']['output'] | null;
+      readonly surfaces: CodecTypes['pg/jsonb@1']['output'] | null;
       readonly targetType: CodecTypes['pg/text@1']['output'];
       readonly toothNumber: CodecTypes['pg/text@1']['output'] | null;
       readonly targetDescription: CodecTypes['pg/text@1']['output'] | null;
@@ -510,6 +514,7 @@ export type FieldOutputTypes = {
       readonly durationMinutes: CodecTypes['pg/int4@1']['output'] | null;
       readonly basePriceMinor: CodecTypes['pg/int4@1']['output'] | null;
       readonly labCostMinor: CodecTypes['pg/int4@1']['output'] | null;
+      readonly defaultIntervention: CodecTypes['pg/text@1']['output'] | null;
       readonly currency: CodecTypes['pg/text@1']['output'] | null;
       readonly isActive: CodecTypes['pg/bool@1']['output'];
       readonly createdByMembershipId: CodecTypes['pg/uuid@1']['output'];
@@ -559,6 +564,7 @@ export type FieldOutputTypes = {
       readonly templateVersion: CodecTypes['pg/text@1']['output'];
       readonly clinicalEncounterId: CodecTypes['pg/uuid@1']['output'] | null;
       readonly correctionOfRevisionId: CodecTypes['pg/uuid@1']['output'] | null;
+      readonly procedureIds: CodecTypes['pg/jsonb@1']['output'] | null;
       readonly correctionReason: CodecTypes['pg/text@1']['output'] | null;
       readonly state: CodecTypes['pg/jsonb@1']['output'];
     };
@@ -977,6 +983,10 @@ export type FieldInputTypes = {
       readonly patientId: CodecTypes['pg/uuid@1']['input'];
       readonly clinicalEncounterId: CodecTypes['pg/uuid@1']['input'];
       readonly treatmentProcedureId: CodecTypes['pg/uuid@1']['input'] | null;
+      readonly serviceId: CodecTypes['pg/uuid@1']['input'] | null;
+      readonly finding: CodecTypes['pg/text@1']['input'] | null;
+      readonly intervention: CodecTypes['pg/text@1']['input'] | null;
+      readonly surfaces: CodecTypes['pg/jsonb@1']['input'] | null;
       readonly targetType: CodecTypes['pg/text@1']['input'];
       readonly toothNumber: CodecTypes['pg/text@1']['input'] | null;
       readonly targetDescription: CodecTypes['pg/text@1']['input'] | null;
@@ -1029,6 +1039,7 @@ export type FieldInputTypes = {
       readonly durationMinutes: CodecTypes['pg/int4@1']['input'] | null;
       readonly basePriceMinor: CodecTypes['pg/int4@1']['input'] | null;
       readonly labCostMinor: CodecTypes['pg/int4@1']['input'] | null;
+      readonly defaultIntervention: CodecTypes['pg/text@1']['input'] | null;
       readonly currency: CodecTypes['pg/text@1']['input'] | null;
       readonly isActive: CodecTypes['pg/bool@1']['input'];
       readonly createdByMembershipId: CodecTypes['pg/uuid@1']['input'];
@@ -1078,6 +1089,7 @@ export type FieldInputTypes = {
       readonly templateVersion: CodecTypes['pg/text@1']['input'];
       readonly clinicalEncounterId: CodecTypes['pg/uuid@1']['input'] | null;
       readonly correctionOfRevisionId: CodecTypes['pg/uuid@1']['input'] | null;
+      readonly procedureIds: CodecTypes['pg/jsonb@1']['input'] | null;
       readonly correctionReason: CodecTypes['pg/text@1']['input'] | null;
       readonly state: CodecTypes['pg/jsonb@1']['input'];
     };
@@ -1496,12 +1508,16 @@ export type StorageColumnTypes = {
       readonly createdByMembershipId: CodecTypes['pg/uuid@1']['output'];
       readonly currency: CodecTypes['pg/text@1']['output'] | null;
       readonly description: CodecTypes['pg/text@1']['output'];
+      readonly finding: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/uuid@1']['output'];
+      readonly intervention: CodecTypes['pg/text@1']['output'] | null;
       readonly organizationId: CodecTypes['pg/uuid@1']['output'];
       readonly patientId: CodecTypes['pg/uuid@1']['output'];
       readonly priceMinor: CodecTypes['pg/int4@1']['output'] | null;
       readonly rowVersion: CodecTypes['pg/int4@1']['output'];
+      readonly serviceId: CodecTypes['pg/uuid@1']['output'] | null;
       readonly status: CodecTypes['pg/text@1']['output'];
+      readonly surfaces: CodecTypes['pg/jsonb@1']['output'] | null;
       readonly targetDescription: CodecTypes['pg/text@1']['output'] | null;
       readonly targetType: CodecTypes['pg/text@1']['output'];
       readonly toothNumber: CodecTypes['pg/text@1']['output'] | null;
@@ -1545,6 +1561,7 @@ export type StorageColumnTypes = {
       readonly createdAt: CodecTypes['pg/timestamptz@1']['output'];
       readonly createdByMembershipId: CodecTypes['pg/uuid@1']['output'];
       readonly currency: CodecTypes['pg/text@1']['output'] | null;
+      readonly defaultIntervention: CodecTypes['pg/text@1']['output'] | null;
       readonly description: CodecTypes['pg/text@1']['output'] | null;
       readonly durationMinutes: CodecTypes['pg/int4@1']['output'] | null;
       readonly id: CodecTypes['pg/uuid@1']['output'];
@@ -1595,6 +1612,7 @@ export type StorageColumnTypes = {
       readonly operationId: CodecTypes['pg/uuid@1']['output'];
       readonly organizationId: CodecTypes['pg/uuid@1']['output'];
       readonly patientId: CodecTypes['pg/uuid@1']['output'];
+      readonly procedureIds: CodecTypes['pg/jsonb@1']['output'] | null;
       readonly recordedAt: CodecTypes['pg/timestamptz@1']['output'];
       readonly revisionNumber: CodecTypes['pg/int4@1']['output'];
       readonly state: CodecTypes['pg/jsonb@1']['output'];
@@ -2016,12 +2034,16 @@ export type StorageColumnInputTypes = {
       readonly createdByMembershipId: CodecTypes['pg/uuid@1']['input'];
       readonly currency: CodecTypes['pg/text@1']['input'] | null;
       readonly description: CodecTypes['pg/text@1']['input'];
+      readonly finding: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/uuid@1']['input'];
+      readonly intervention: CodecTypes['pg/text@1']['input'] | null;
       readonly organizationId: CodecTypes['pg/uuid@1']['input'];
       readonly patientId: CodecTypes['pg/uuid@1']['input'];
       readonly priceMinor: CodecTypes['pg/int4@1']['input'] | null;
       readonly rowVersion: CodecTypes['pg/int4@1']['input'];
+      readonly serviceId: CodecTypes['pg/uuid@1']['input'] | null;
       readonly status: CodecTypes['pg/text@1']['input'];
+      readonly surfaces: CodecTypes['pg/jsonb@1']['input'] | null;
       readonly targetDescription: CodecTypes['pg/text@1']['input'] | null;
       readonly targetType: CodecTypes['pg/text@1']['input'];
       readonly toothNumber: CodecTypes['pg/text@1']['input'] | null;
@@ -2065,6 +2087,7 @@ export type StorageColumnInputTypes = {
       readonly createdAt: CodecTypes['pg/timestamptz@1']['input'];
       readonly createdByMembershipId: CodecTypes['pg/uuid@1']['input'];
       readonly currency: CodecTypes['pg/text@1']['input'] | null;
+      readonly defaultIntervention: CodecTypes['pg/text@1']['input'] | null;
       readonly description: CodecTypes['pg/text@1']['input'] | null;
       readonly durationMinutes: CodecTypes['pg/int4@1']['input'] | null;
       readonly id: CodecTypes['pg/uuid@1']['input'];
@@ -2115,6 +2138,7 @@ export type StorageColumnInputTypes = {
       readonly operationId: CodecTypes['pg/uuid@1']['input'];
       readonly organizationId: CodecTypes['pg/uuid@1']['input'];
       readonly patientId: CodecTypes['pg/uuid@1']['input'];
+      readonly procedureIds: CodecTypes['pg/jsonb@1']['input'] | null;
       readonly recordedAt: CodecTypes['pg/timestamptz@1']['input'];
       readonly revisionNumber: CodecTypes['pg/int4@1']['input'];
       readonly state: CodecTypes['pg/jsonb@1']['input'];
@@ -4293,6 +4317,26 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/uuid@1';
                   readonly nullable: true;
                 };
+                readonly serviceId: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                };
+                readonly finding: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly intervention: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly surfaces: {
+                  readonly nativeType: 'jsonb';
+                  readonly codecId: 'pg/jsonb@1';
+                  readonly nullable: true;
+                };
                 readonly targetType: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
@@ -4406,8 +4450,27 @@ type ContractBase = Omit<
                   readonly columns: readonly ['organizationId', 'patientId', 'toothNumber'];
                   readonly unique: false;
                 },
+                {
+                  readonly name: 'ClinicalEncounterProcedure_organizationId_serviceId_id_8c10b794';
+                  readonly prefix: 'ClinicalEncounterProcedure_organizationId_serviceId_id';
+                  readonly columns: readonly ['organizationId', 'serviceId'];
+                  readonly unique: false;
+                },
               ];
               foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'dentistry' & NamespaceId;
+                    readonly tableName: 'ClinicalEncounterProcedure';
+                    readonly columns: readonly ['organizationId', 'serviceId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'dentistry' & NamespaceId;
+                    readonly tableName: 'DentalService';
+                    readonly columns: readonly ['organizationId', 'id'];
+                  };
+                  readonly name: 'encounter_procedure_service_fk';
+                },
                 {
                   readonly source: {
                     readonly namespaceId: 'dentistry' & NamespaceId;
@@ -4714,6 +4777,11 @@ type ContractBase = Omit<
                 readonly labCostMinor: {
                   readonly nativeType: 'int4';
                   readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly defaultIntervention: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                 };
                 readonly currency: {
@@ -5029,6 +5097,11 @@ type ContractBase = Omit<
                 readonly correctionOfRevisionId: {
                   readonly nativeType: 'uuid';
                   readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                };
+                readonly procedureIds: {
+                  readonly nativeType: 'jsonb';
+                  readonly codecId: 'pg/jsonb@1';
                   readonly nullable: true;
                 };
                 readonly correctionReason: {
@@ -8276,6 +8349,22 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly serviceId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly finding: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly intervention: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly surfaces: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
+              };
               readonly targetType: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -8378,6 +8467,10 @@ type ContractBase = Omit<
                 readonly patientId: { readonly column: 'patientId' };
                 readonly clinicalEncounterId: { readonly column: 'clinicalEncounterId' };
                 readonly treatmentProcedureId: { readonly column: 'treatmentProcedureId' };
+                readonly serviceId: { readonly column: 'serviceId' };
+                readonly finding: { readonly column: 'finding' };
+                readonly intervention: { readonly column: 'intervention' };
+                readonly surfaces: { readonly column: 'surfaces' };
                 readonly targetType: { readonly column: 'targetType' };
                 readonly toothNumber: { readonly column: 'toothNumber' };
                 readonly targetDescription: { readonly column: 'targetDescription' };
@@ -8625,6 +8718,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly defaultIntervention: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly currency: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -8698,6 +8795,7 @@ type ContractBase = Omit<
                 readonly durationMinutes: { readonly column: 'durationMinutes' };
                 readonly basePriceMinor: { readonly column: 'basePriceMinor' };
                 readonly labCostMinor: { readonly column: 'labCostMinor' };
+                readonly defaultIntervention: { readonly column: 'defaultIntervention' };
                 readonly currency: { readonly column: 'currency' };
                 readonly isActive: { readonly column: 'isActive' };
                 readonly createdByMembershipId: { readonly column: 'createdByMembershipId' };
@@ -8917,6 +9015,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly procedureIds: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
+              };
               readonly correctionReason: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -8942,6 +9044,7 @@ type ContractBase = Omit<
                 readonly templateVersion: { readonly column: 'templateVersion' };
                 readonly clinicalEncounterId: { readonly column: 'clinicalEncounterId' };
                 readonly correctionOfRevisionId: { readonly column: 'correctionOfRevisionId' };
+                readonly procedureIds: { readonly column: 'procedureIds' };
                 readonly correctionReason: { readonly column: 'correctionReason' };
                 readonly state: { readonly column: 'state' };
               };

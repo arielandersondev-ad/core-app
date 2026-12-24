@@ -45,12 +45,21 @@ test("Clinical encounter utils: toProcedureDrafts expande piezas y deduplica", (
   const drafts = toProcedureDrafts({
     targetType: "TOOTH",
     toothNumber: "16, 17 18",
+    surfaces: ["M", "O"],
+    finding: "CARIES",
+    intervention: "RESTORATION",
     targetDescription: "",
     description: "Obturación con resina",
     treatmentProcedureId: "",
   });
 
   assert.equal(drafts.length, 3);
+  for (const draft of drafts) {
+    assert.deepEqual(draft.surfaces, ["M", "O"]);
+    assert.equal(draft.finding, "CARIES");
+    assert.equal(draft.intervention, "RESTORATION");
+  }
+  assert.throws(() => toProcedureDrafts({ ...drafts[0], treatmentProcedureId: "", targetDescription: "", toothNumber: "11" }), /superficies/);
   assert.deepEqual(
     drafts.map((draft) => draft.toothNumber),
     ["16", "17", "18"],

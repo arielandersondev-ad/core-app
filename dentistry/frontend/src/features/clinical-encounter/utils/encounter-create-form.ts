@@ -130,6 +130,10 @@ function procedureKey(procedure: ClinicalEncounterProcedureDraft): string {
     procedure.targetDescription ?? "",
     procedure.description,
     procedure.treatmentProcedureId ?? "",
+    procedure.serviceId ?? "",
+    procedure.finding ?? "",
+    procedure.intervention ?? "",
+    [...(procedure.surfaces ?? [])].sort().join(","),
   ].join("|");
 }
 

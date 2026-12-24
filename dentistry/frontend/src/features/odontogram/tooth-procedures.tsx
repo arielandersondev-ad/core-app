@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { clinicalEncounterListOptions } from "@/features/clinical-encounter/api/query-options";
+import { ProcedureTags } from "@/features/clinical-encounter/components/procedure-classification";
 import { QuickProcedureModal } from "@/features/clinical-encounter/components/modals/quick-procedure-modal";
 import { formatDateTimeShort } from "@/features/clinical-encounter/utils/dates";
 import { Button } from "@/shared/components/ui";
@@ -84,6 +85,7 @@ export function ToothProcedures({ patientId, toothNumber, canRegister }: ToothPr
             ).map((procedure) => (
               <li key={procedure.id}>
                 {procedure.description}
+                <ProcedureTags value={procedure} />
                 {procedure.status === "VOIDED" && <strong> · Anulado</strong>}
               </li>
             ))}

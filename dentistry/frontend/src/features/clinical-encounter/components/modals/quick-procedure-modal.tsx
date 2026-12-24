@@ -1,5 +1,8 @@
 "use client";
 
+import { ClassificationFields } from "../procedure-classification";
+import type { ProcedureClassification } from "../../types/clinical-encounter";
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -63,8 +66,9 @@ export function QuickProcedureModal({
   const choosesBranch = !appointment && branchIds.length > 1;
   const reference = useQuery({
     ...encounterReferenceDataOptions(patientId),
-    enabled: choosesBranch,
+    enabled: choosesBranch || (isModuleEnabled(session.plan, "services") && session.permissions.includes("dentistry:encounters:read")),
   });
+  const [classification, setClassification] = useState<ProcedureClassification>({});
   const [values, setValues] = useState<QuickProcedureFormValues>(() => {
     const branchId = appointment?.branchId ?? (branchIds.length === 1 ? branchIds[0] : "");
     // "Ahora" en la zona de la sucursal (o de la organización si aún no se eligió).
@@ -99,7 +103,7 @@ export function QuickProcedureModal({
 
   function handleSubmit() {
     const result = toQuickProcedureInput(
-      values,
+      { ...values, ...classification },
       new Date(),
       resolveTimeZone(session, values.branchId),
     );
@@ -216,6 +220,7 @@ export function QuickProcedureModal({
                 (option) => option.value === event.target.value,
               )?.value;
               if (!next) return;
+              setClassification({});
               setValues((current) => ({
                 ...current,
                 targetType: next,
@@ -234,7 +239,10 @@ export function QuickProcedureModal({
               placeholder="Ej. 16 o 16, 17"
               inputMode="numeric"
               value={values.toothNumber}
-              onChange={(event) => update("toothNumber", event.target.value)}
+              onChange={(event) => {
+                setClassification((current) => ({ ...current, surfaces: [] }));
+                update("toothNumber", event.target.value);
+              }}
               hint="Varias piezas separadas por coma o espacio generan una fila por pieza."
             />
           ) : (
@@ -249,6 +257,14 @@ export function QuickProcedureModal({
             />
           )}
         </div>
+        {values.targetType === "TOOTH" && (
+          <ClassificationFields
+            toothNumber={values.toothNumber}
+            services={reference.data?.services}
+            value={classification}
+            onChange={setClassification}
+          />
+        )}
         <Input
           id="quick-proc-description"
           label="Procedimiento"

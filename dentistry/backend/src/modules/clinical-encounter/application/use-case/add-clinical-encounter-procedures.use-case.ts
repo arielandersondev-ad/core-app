@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import {
   FDI_TOOTH_PATTERN,
+  toothSurfaces,
+  type ProcedureClassification,
   type ClinicalEncounterProcedure,
   type ProcedureTargetType,
 } from '../../domain/entities/clinical-encounter.entity.js';
@@ -15,7 +17,7 @@ import {
 } from '../clinical-encounter-access.js';
 import { ClinicalErrors } from '../clinical-encounter.errors.js';
 
-export type ProcedureDraft = {
+export type ProcedureDraft = ProcedureClassification & {
   targetType: ProcedureTargetType;
   toothNumber?: string | null;
   targetDescription?: string | null;
@@ -121,7 +123,18 @@ export function toCreateData(draft: ProcedureDraft): ProcedureCreateData {
       'Solo los procedimientos sobre una pieza (TOOTH) admiten número de pieza.',
     );
   }
+  const surfaces = draft.surfaces ?? [];
+  if (!toothNumber && (surfaces.length || draft.finding || draft.intervention || draft.serviceId)) {
+    throw ClinicalErrors.invalidProcedureTarget('Selecciona una pieza para registrar datos odontológicos.');
+  }
+  if (toothNumber && surfaces.some((face) => !toothSurfaces(toothNumber).includes(face))) {
+    throw ClinicalErrors.invalidProcedureTarget('La superficie no corresponde a la pieza dental.');
+  }
   return {
+    ...(draft.finding && { finding: draft.finding }),
+    ...(draft.intervention && { intervention: draft.intervention }),
+    ...(draft.serviceId && { serviceId: draft.serviceId }),
+    ...(surfaces.length ? { surfaces } : {}),
     targetType: draft.targetType,
     toothNumber,
     targetDescription: normalizeText(draft.targetDescription),

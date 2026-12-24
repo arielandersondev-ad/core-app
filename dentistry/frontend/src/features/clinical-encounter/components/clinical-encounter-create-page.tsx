@@ -15,6 +15,7 @@ import { TimeField } from "@/features/clinical-encounter/components/clinical-enc
 import { TextAreaField } from "@/features/clinical-encounter/components/clinical-encounter-textarea-field";
 import { TargetBadge } from "@/features/clinical-encounter/components/clinical-encounter-target-badge";
 import { ToastStack } from "@/features/clinical-encounter/components/clinical-encounter-toast-stack";
+import { ProcedureTags } from "./procedure-classification";
 import { ProcedureModal } from "@/features/clinical-encounter/components/modals/procedure-modal";
 import { useCreateClinicalEncounter } from "@/features/clinical-encounter/hooks/use-clinical-encounter-mutations";
 import { useEncounterReferenceData } from "@/features/clinical-encounter/hooks/use-clinical-encounter-data";
@@ -473,6 +474,7 @@ function ClinicalEncounterCreateForm({
                   <TargetBadge targetType={procedure.targetType} toothNumber={procedure.toothNumber} />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-foreground">{procedure.description}</p>
+                    <ProcedureTags value={procedure} />
                     {procedure.targetDescription && (
                       <p className="text-xs text-muted">Objetivo: {procedure.targetDescription}</p>
                     )}
@@ -534,6 +536,7 @@ function ClinicalEncounterCreateForm({
         open={procedureModalOpen}
         onClose={() => setProcedureModalOpen(false)}
         onConfirm={handleProceduresAdded}
+        services={data.services}
         treatmentProcedures={data.treatmentProcedures}
         defaultTreatmentId={values.treatmentId || undefined}
         submitting={create.isPending}

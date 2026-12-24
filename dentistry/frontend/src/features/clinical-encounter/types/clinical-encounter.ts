@@ -4,7 +4,20 @@ export type ClinicalEncounterProcedureStatus = "RECORDED" | "VOIDED";
 export type ClinicalFileCategory = "RADIOGRAPH" | "PHOTO" | "DOCUMENT" | "OTHER";
 export type ClinicalFileUploadStatus = "PENDING" | "READY" | "FAILED";
 
-export interface ClinicalEncounterProcedure {
+export interface ProcedureClassification {
+  serviceId?: string;
+  finding?: string;
+  intervention?: string;
+  surfaces?: string[];
+}
+
+export interface ServiceOption {
+  id: string;
+  label: string;
+  defaultIntervention?: string | null;
+}
+
+export interface ClinicalEncounterProcedure extends ProcedureClassification {
   id: string;
   clinicalEncounterId: string;
   targetType: ClinicalEncounterTargetType;
@@ -21,7 +34,7 @@ export interface ClinicalEncounterProcedure {
   voidReason?: string;
 }
 
-export interface ClinicalEncounterProcedureDraft {
+export interface ClinicalEncounterProcedureDraft extends ProcedureClassification {
   targetType: ClinicalEncounterTargetType;
   toothNumber?: string;
   targetDescription?: string;
@@ -122,6 +135,7 @@ export interface TreatmentProcedureOption extends EncounterReferenceOption {
 }
 
 export interface EncounterReferenceData {
+  services?: ServiceOption[];
   branches: EncounterReferenceOption[];
   practitioners: EncounterReferenceOption[];
   appointments: EncounterReferenceOption[];

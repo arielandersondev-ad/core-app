@@ -1,10 +1,11 @@
 import type {
   ClinicalEncounterProcedureDraft,
+  ProcedureClassification,
   ClinicalEncounterTargetType,
 } from "@/features/clinical-encounter/types/clinical-encounter";
 import { DEFAULT_CURRENCY, normalizeCurrency, parseAmountToMinor } from "@/features/billing/utils/money";
 
-export interface ProcedureFormValues {
+export interface ProcedureFormValues extends ProcedureClassification {
   targetType: ClinicalEncounterTargetType;
   toothNumber: string;
   targetDescription: string;
@@ -38,6 +39,18 @@ export const targetOptions: { value: ClinicalEncounterTargetType; label: string 
 
 const FDI_PATTERN = /^(1[1-8]|2[1-8]|3[1-8]|4[1-8]|5[1-5]|6[1-5]|7[1-5]|8[1-5])$/;
 
+export const faceLabels: Record<string, string> = {
+  M: "Mesial", D: "Distal", V: "Vestibular", P: "Palatina", L: "Lingual", I: "Incisal", O: "Oclusal",
+};
+
+export function commonSurfaces(toothNumber: string) {
+  const pieces = toothNumber.split(/[,\s]+/).filter(Boolean);
+  if (!pieces.length || pieces.some((piece) => !FDI_PATTERN.test(piece))) return [];
+  return Object.keys(faceLabels).filter((face) => pieces.every((piece) =>
+    ["M", "D", "V", "1256".includes(piece[0]) ? "P" : "L", Number(piece[1]) < 4 ? "I" : "O"].includes(face)
+  ));
+}
+
 /**
  * Convierte los valores del formulario en filas de procedimiento. Varias piezas
  * separadas por coma o espacio producen una fila por pieza. Los objetivos que no
@@ -70,9 +83,17 @@ export function toProcedureDrafts(values: ProcedureFormValues): ClinicalEncounte
       );
     }
 
+    const available = commonSurfaces(values.toothNumber);
+    if (values.surfaces?.some((face) => !available.includes(face))) {
+      throw new ProcedureValidationError("Revisa las superficies de las piezas seleccionadas.");
+    }
     return Array.from(new Set(pieces)).map((piece) => ({
       targetType: "TOOTH",
       toothNumber: piece,
+      ...(values.serviceId && { serviceId: values.serviceId }),
+      ...(values.finding && { finding: values.finding }),
+      ...(values.intervention && { intervention: values.intervention }),
+      ...(values.surfaces?.length ? { surfaces: values.surfaces } : {}),
       ...(targetDescription ? { targetDescription } : {}),
       description,
       treatmentProcedureId,

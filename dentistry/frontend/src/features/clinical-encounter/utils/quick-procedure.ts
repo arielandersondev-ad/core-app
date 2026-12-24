@@ -1,5 +1,6 @@
 import type {
   ClinicalEncounterTargetType,
+  ProcedureClassification,
   RegisterQuickProcedureInput,
 } from "@/features/clinical-encounter/types/clinical-encounter";
 import { buildInstant } from "@/features/clinical-encounter/utils/dates";
@@ -8,7 +9,7 @@ import {
   toProcedureDrafts,
 } from "@/features/clinical-encounter/utils/procedures";
 
-export interface QuickProcedureFormValues {
+export interface QuickProcedureFormValues extends ProcedureClassification {
   branchId: string;
   date: string;
   time: string;
@@ -52,14 +53,10 @@ export function toQuickProcedureInput(
 
   try {
     const procedures = toProcedureDrafts({
-      targetType: values.targetType,
-      toothNumber: values.toothNumber,
-      targetDescription: values.targetDescription,
-      description: values.description,
+      ...values,
       treatmentProcedureId: "",
-      price: values.price,
-      currency: values.currency,
-    }).map(({ targetType, toothNumber, targetDescription, description, priceMinor, currency }) => ({
+    }).map(({ targetType, toothNumber, targetDescription, description, priceMinor, currency, treatmentProcedureId: _plan, ...classification }) => ({
+      ...classification,
       targetType,
       ...(toothNumber ? { toothNumber } : {}),
       ...(targetDescription ? { targetDescription } : {}),

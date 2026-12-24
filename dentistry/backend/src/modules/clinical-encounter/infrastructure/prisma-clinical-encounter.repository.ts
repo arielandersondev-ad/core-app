@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 import { hasPostgresCode } from '../../../common/infrastructure/postgres-error.js';
 import { PrismaService } from '../../../common/infrastructure/prisma.service.js';
@@ -9,6 +9,8 @@ import {
   DEFAULT_PAGE_SIZE,
   type PaginatedResult,
 } from '../../../common/pagination/pagination.js';
+import { PlanEntitlementsReader } from '../../auth/application/ports/plan-entitlements.reader.js';
+import { isModuleEnabled } from '../../auth/application/contracts/plan-entitlements.js';
 import { lockEncounterPayment } from '../../payment/infrastructure/payment-lock.js';
 import { ClinicalErrors } from '../application/clinical-encounter.errors.js';
 import type {
@@ -44,8 +46,30 @@ const LINKABLE_APPOINTMENT_STATUSES_EXCLUDED = new Set(['CANCELED', 'NO_SHOW']);
 
 @Injectable()
 export class PrismaClinicalEncounterRepository extends ClinicalEncounterRepository {
-  constructor(private readonly prisma: PrismaService) {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly plans: PlanEntitlementsReader,
+  ) {
     super();
+  }
+
+  private async servicesFor(organizationId: string) {
+    const plan = await this.plans.read(organizationId);
+    if (!plan || !isModuleEnabled(plan, 'services')) return [];
+    return this.prisma.orm.dentistry.DentalService.where({ organizationId, isActive: true })
+      .orderBy((service) => service.name.asc())
+      .select('id', 'name', 'defaultIntervention')
+      .all();
+  }
+
+  private async checkServices(organizationId: string, procedures: ProcedureCreateData[]) {
+    if (!procedures.some((row) => row.serviceId)) return;
+    const services = await this.servicesFor(organizationId);
+    for (const row of procedures) {
+      if (!row.serviceId) continue;
+      const service = services.find((item) => item.id === row.serviceId);
+      if (!service) throw new BadRequestException('Servicio no disponible.');
+    }
   }
 
   async findPage(
@@ -159,6 +183,7 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
     procedures: ProcedureCreateData[],
     appointmentSync?: AppointmentStatusSync | null,
   ): Promise<ClinicalEncounter> {
+    await this.checkServices(data.organizationId, procedures);
     const row = await this.prisma
       .transaction(async (tx) => {
         const encounter = await tx.orm.dentistry.ClinicalEncounter.create({
@@ -250,6 +275,7 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
     procedures: ProcedureCreateData[],
     actorMembershipId: string,
   ): Promise<ClinicalEncounterProcedure[] | null> {
+    await this.checkServices(scope.organizationId, procedures);
     return this.prisma.transaction(async (tx) => {
       // Subir la versión bajo la condición IN_PROGRESS serializa el lote con
       // completar/anular: si la atención cambió, no se inserta nada.
@@ -329,7 +355,7 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
       organizationId: scope.organizationId,
       patientId: scope.patientId,
     };
-    const [branches, memberships, appointments, linked, treatments] =
+    const [branches, memberships, appointments, linked, treatments, services] =
       await Promise.all([
         this.findBranches(scope.organizationId, scope.authorizedBranchIds),
         this.resolveMembershipNames(scope.organizationId, [scope.membershipId]),
@@ -343,6 +369,7 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
           .where((treatment) => treatment.status.in(OPEN_TREATMENT_STATUSES))
           .orderBy((treatment) => treatment.createdAt.desc())
           .all(),
+        this.servicesFor(scope.organizationId),
       ]);
 
     const treatmentIds = treatments.map((treatment) => treatment.id);
@@ -368,6 +395,7 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
     );
 
     return {
+      services: services.map(({ id, name, defaultIntervention }) => ({ id, label: name, defaultIntervention })),
       branches: branches.map((branch) => ({
         id: branch.id,
         label: branch.name,
@@ -550,6 +578,10 @@ function procedureInsert(
     treatmentProcedureId: procedure.treatmentProcedureId,
     targetType: procedure.targetType,
     toothNumber: procedure.toothNumber,
+    serviceId: procedure.serviceId,
+    finding: procedure.finding,
+    intervention: procedure.intervention,
+    surfaces: procedure.surfaces ?? undefined,
     targetDescription: procedure.targetDescription,
     description: procedure.description,
     priceMinor: procedure.priceMinor,
