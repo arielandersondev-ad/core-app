@@ -169,14 +169,28 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
         <p role="status">Cargando odontograma…</p> :
         <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
           <section className="min-w-0 space-y-4 rounded-xl border border-border p-3 sm:p-4" aria-label="Piezas dentales">
-            <div className="flex flex-wrap gap-2">
-              {([["permanent", "Permanente"], ["primary", "Temporal"], ["mixed", "Mixta"]] as const).map(([value, label]) => (
-                <button key={value} type="button" className={control + " aria-pressed:bg-primary/15"} aria-pressed={dentition === value} onClick={() => {
-                  setDentition(value);
-                  if (tooth && value !== "mixed" && teeth[tooth].dentition !== value) { setTooth(null); setSelection(null); }
-                }}>{label}</button>
-              ))}
-              <button type="button" className={control} onClick={() => setIs3d(!is3d)}>{is3d ? "Volver a 2D" : "Ver en 3D"}</button>
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap gap-2">
+                {([["permanent", "Permanente"], ["primary", "Temporal"], ["mixed", "Mixta"]] as const).map(([value, label]) => (
+                  <button key={value} type="button" className={control + " aria-pressed:bg-primary/15"} aria-pressed={dentition === value} onClick={() => {
+                    setDentition(value);
+                    if (tooth && value !== "mixed" && teeth[tooth].dentition !== value) { setTooth(null); setSelection(null); }
+                  }}>{label}</button>
+                ))}
+              </div>
+              <div role="group" aria-label="Vista del odontograma" className="flex shrink-0 gap-1">
+                {[false, true].map((mode) => {
+                  const label = mode ? "Ver en 3D" : "Ver en 2D";
+                  return <button key={label} type="button" aria-label={label} title={label} aria-pressed={is3d === mode}
+                    className="grid size-11 place-items-center rounded-lg border border-border aria-pressed:border-primary aria-pressed:bg-primary/15"
+                    onClick={() => setIs3d(mode)}>
+                    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+                      {mode ? <path d="M12 2.5 21 7.5v9l-9 5-9-5v-9l9-5ZM3 7.5l9 5 9-5m-9 5v9" /> :
+                        <rect x="4" y="4" width="16" height="16" rx="1" />}
+                    </svg>
+                  </button>;
+                })}
+              </div>
             </div>
             <form className="flex min-w-0 flex-wrap items-end gap-2" onSubmit={(event) => {
               event.preventDefault();

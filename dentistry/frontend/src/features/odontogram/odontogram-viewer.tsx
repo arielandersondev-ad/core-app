@@ -10,6 +10,8 @@ import type { Mark, Selection } from "./types";
 
 const NAVY = "#10264f";
 const ASSETS = "/odontogram/" + catalog.version;
+const viewControl = "grid size-11 place-items-center rounded-lg border border-border aria-pressed:border-primary aria-pressed:bg-primary/15 disabled:opacity-50";
+const upperArch = "M3 10a9 7 0 0 1 18 0v1H3v-1Zm4-4v5m5-8v8m5-5v5";
 type Dentition = "permanent" | "primary";
 type View = "front" | "upper" | "lower";
 type Region = { mesh: Mesh; material: MeshStandardMaterial; tooth: string; surface: string; arch: string; baseColor: Color };
@@ -216,15 +218,27 @@ export default function OdontogramViewer(props: ViewerProps) {
   return <section className="w-full min-w-0 max-w-full space-y-3" aria-label="Visor 3D">
     <div className="flex flex-wrap gap-2">
       {([["front", "Mordida completa"], ["upper", "Superior"], ["lower", "Inferior"]] as const).map(([value, label]) =>
-        <button key={value} type="button" className="rounded-lg border border-border p-2 aria-pressed:bg-primary/15" aria-pressed={view === value && !isIsolated} onClick={() => { setIsolated(false); setView(value); }}>{label}</button>)}
-      <button type="button" disabled={!props.activeTooth} aria-pressed={isIsolated} className="rounded-lg border border-border p-2 aria-pressed:bg-primary/15" onClick={() => { setView("front"); setIsolated(!isIsolated); }}>{isIsolated ? "Ver mordida" : "Aislar pieza"}</button>
+        <button key={value} type="button" className={viewControl} aria-label={label} title={label}
+          aria-pressed={view === value && !isIsolated} onClick={() => { setIsolated(false); setView(value); }}>
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+            {value !== "lower" && <path d={upperArch} />}
+            {value !== "upper" && <path d={upperArch} transform="translate(0 24) scale(1 -1)" />}
+          </svg>
+        </button>)}
+      <button type="button" disabled={!props.activeTooth} aria-pressed={isIsolated} className={viewControl}
+        aria-label={isIsolated ? "Ver mordida" : "Aislar pieza"} title={isIsolated ? "Ver mordida" : "Aislar pieza"}
+        onClick={() => { setView("front"); setIsolated(!isIsolated); }}>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+          <path d="M12 5C9 5 9 3 6 4c-4 1-3 6-2 8l2 7c.5 2 2 2 2.5 0l2-5a1.6 1.6 0 0 1 3 0l2 5c.5 2 2 2 2.5 0l2-7c1-2 2-7-2-8-3-1-3 1-6 1Z" />
+        </svg>
+      </button>
       <label className="flex items-center gap-2"><input type="checkbox" checked={roots} onChange={(e) => setRoots(e.target.checked)} /> Raíces</label>
     </div>
     {isIsolated && <p className="text-xs text-muted">
       <span className="pointer-coarse:hidden">Arrastra con el botón izquierdo para girar y con el derecho para inclinar.</span>
       <span className="hidden pointer-coarse:inline">Desliza a los lados para girar o arriba y abajo para inclinar. Pellizca para acercar o alejar.</span>
     </p>}
-    <div className="relative h-[clamp(240px,45dvh,560px)] w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-border bg-[#a6aaae] dark:bg-[#6b7077] sm:h-[clamp(280px,52dvh,560px)]">
+    <div className="relative h-[clamp(240px,45dvh,560px)] w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-border bg-[#a6aaae]/50 dark:bg-[#6b7077]/50 sm:h-[clamp(280px,52dvh,560px)]">
       <Suspense fallback={<p role="status" className="p-4">Cargando mordida…</p>}>
         <Canvas orthographic frameloop="demand" dpr={[1, 1.5]} fallback={<p className="p-4">3D no disponible. Puedes seguir trabajando en 2D.</p>}>
           <ambientLight intensity={1.8} />
