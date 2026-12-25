@@ -1,5 +1,5 @@
 import { Injectable, OnModuleDestroy } from "@nestjs/common";
-import { db } from "../../prisma/db.js";
+import { db, pool } from "../../prisma/db.js";
 import type { TransactionContext } from "./prisma-tx.js";
 
 @Injectable()
@@ -26,5 +26,6 @@ export class PrismaService implements OnModuleDestroy {
 	}
 	async onModuleDestroy() {
 		await db.close();
+		await pool.end();
 	}
 }
