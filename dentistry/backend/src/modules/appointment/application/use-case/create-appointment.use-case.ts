@@ -14,6 +14,7 @@ export interface CreateAppointmentCommand {
   patientId?: string;
   personId?: string;
   practitionerMembershipId?: string | null;
+  canChoosePractitioner?: boolean;
   treatmentId?: string | null;
   scheduledStartAt: Date;
   scheduledEndAt: Date;
@@ -62,18 +63,18 @@ export class CreateAppointmentUseCase {
       );
     }
 
-    // El profesional debe estar en el directorio de la sucursal de la cita.
-    if (command.practitionerMembershipId) {
+    let practitionerMembershipId: string | null = null;
+    if (!command.canChoosePractitioner || command.practitionerMembershipId) {
       const available = await this.practitioners.list({
         organizationId: command.organizationId,
         branchIds: [command.branchId],
       });
-      if (
-        !available.some(
-          (practitioner) =>
-            practitioner.membershipId === command.practitionerMembershipId,
-        )
-      ) {
+      const candidate = command.canChoosePractitioner
+        ? command.practitionerMembershipId
+        : command.createdByMembershipId;
+      if (available.some((practitioner) => practitioner.membershipId === candidate)) {
+        practitionerMembershipId = candidate ?? null;
+      } else if (command.canChoosePractitioner) {
         throw new BadRequestException({
           statusCode: 400,
           code: 'PRACTITIONER_NOT_AVAILABLE',
@@ -87,7 +88,7 @@ export class CreateAppointmentUseCase {
       branchId: command.branchId,
       patientId: command.patientId,
       personId: command.personId,
-      practitionerMembershipId: command.practitionerMembershipId ?? null,
+      practitionerMembershipId,
       treatmentId: command.treatmentId,
       scheduledStartAt: command.scheduledStartAt,
       scheduledEndAt: command.scheduledEndAt,

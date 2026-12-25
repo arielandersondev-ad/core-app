@@ -8,6 +8,7 @@ import type {
   ClinicalEncounterStatus,
   EncounterTexts,
   ProcedureTargetType,
+  ProcedureClassification,
 } from '../entities/clinical-encounter.entity.js';
 import type { AppointmentStatusSync } from '../appointment-sync.js';
 
@@ -22,6 +23,7 @@ export type FindEncountersFilters = EncounterScope & {
   practitionerMembershipId?: string;
   appointmentId?: string;
   search?: string;
+  toothNumber?: string;
 } & PaginationInput;
 
 export type ClinicalEncounterCreateData = EncounterScope &
@@ -34,7 +36,7 @@ export type ClinicalEncounterCreateData = EncounterScope &
     createdByMembershipId: string;
   };
 
-export type ProcedureCreateData = {
+export type ProcedureCreateData = ProcedureClassification & {
   targetType: ProcedureTargetType;
   toothNumber: string | null;
   targetDescription: string | null;
@@ -72,6 +74,7 @@ export type TreatmentProcedureReference = {
 export type ReferenceOption = { id: string; label: string };
 
 export type EncounterReferenceData = {
+  services: (ReferenceOption & { defaultIntervention: string | null })[];
   branches: ReferenceOption[];
   practitioners: ReferenceOption[];
   /** `treatmentId` permite al alta sugerir el tratamiento de la cita. */
@@ -108,6 +111,7 @@ export abstract class ClinicalEncounterRepository {
     data: ClinicalEncounterCreateData,
     procedures: ProcedureCreateData[],
     appointmentSync?: AppointmentStatusSync | null,
+    odontogramUserId?: string,
   ): Promise<ClinicalEncounter>;
 
   /**
@@ -120,6 +124,7 @@ export abstract class ClinicalEncounterRepository {
     expectedRowVersion: number,
     change: EncounterTransition,
     appointmentSync?: AppointmentStatusSync | null,
+    odontogramUserId?: string,
   ): Promise<ClinicalEncounter | null>;
 
   /**

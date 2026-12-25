@@ -1,0 +1,335 @@
+[
+  {
+    "id": "column.dentistry.ClinicalEncounterProcedure.finding",
+    "label": "Add column \"finding\" to \"ClinicalEncounterProcedure\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "column",
+        "name": "finding",
+        "table": "ClinicalEncounterProcedure"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"finding\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "ClinicalEncounterProcedure",
+          "finding"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"finding\"",
+        "sql": "ALTER TABLE \"dentistry\".\"ClinicalEncounterProcedure\" ADD COLUMN \"finding\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"finding\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "ClinicalEncounterProcedure",
+          "finding"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.dentistry.ClinicalEncounterProcedure.intervention",
+    "label": "Add column \"intervention\" to \"ClinicalEncounterProcedure\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "column",
+        "name": "intervention",
+        "table": "ClinicalEncounterProcedure"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"intervention\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "ClinicalEncounterProcedure",
+          "intervention"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"intervention\"",
+        "sql": "ALTER TABLE \"dentistry\".\"ClinicalEncounterProcedure\" ADD COLUMN \"intervention\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"intervention\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "ClinicalEncounterProcedure",
+          "intervention"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.dentistry.ClinicalEncounterProcedure.serviceId",
+    "label": "Add column \"serviceId\" to \"ClinicalEncounterProcedure\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "column",
+        "name": "serviceId",
+        "table": "ClinicalEncounterProcedure"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"serviceId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "ClinicalEncounterProcedure",
+          "serviceId"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"serviceId\"",
+        "sql": "ALTER TABLE \"dentistry\".\"ClinicalEncounterProcedure\" ADD COLUMN \"serviceId\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"serviceId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "ClinicalEncounterProcedure",
+          "serviceId"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.dentistry.ClinicalEncounterProcedure.surfaces",
+    "label": "Add column \"surfaces\" to \"ClinicalEncounterProcedure\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "column",
+        "name": "surfaces",
+        "table": "ClinicalEncounterProcedure"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"surfaces\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "ClinicalEncounterProcedure",
+          "surfaces"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"surfaces\"",
+        "sql": "ALTER TABLE \"dentistry\".\"ClinicalEncounterProcedure\" ADD COLUMN \"surfaces\" jsonb"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"surfaces\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "ClinicalEncounterProcedure",
+          "surfaces"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.dentistry.DentalService.defaultIntervention",
+    "label": "Add column \"defaultIntervention\" to \"DentalService\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "column",
+        "name": "defaultIntervention",
+        "table": "DentalService"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"defaultIntervention\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "DentalService",
+          "defaultIntervention"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"defaultIntervention\"",
+        "sql": "ALTER TABLE \"dentistry\".\"DentalService\" ADD COLUMN \"defaultIntervention\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"defaultIntervention\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "DentalService",
+          "defaultIntervention"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.dentistry.OdontogramRevision.procedureIds",
+    "label": "Add column \"procedureIds\" to \"OdontogramRevision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "column",
+        "name": "procedureIds",
+        "table": "OdontogramRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"procedureIds\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "OdontogramRevision",
+          "procedureIds"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"procedureIds\"",
+        "sql": "ALTER TABLE \"dentistry\".\"OdontogramRevision\" ADD COLUMN \"procedureIds\" jsonb"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"procedureIds\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "OdontogramRevision",
+          "procedureIds"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ClinicalEncounterProcedure.ClinicalEncounterProcedure_organizationId_serviceId_id_8c10b794",
+    "label": "Create index \"ClinicalEncounterProcedure_organizationId_serviceId_id_8c10b794\" on \"ClinicalEncounterProcedure\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "index",
+        "name": "ClinicalEncounterProcedure_organizationId_serviceId_id_8c10b794",
+        "table": "ClinicalEncounterProcedure"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ClinicalEncounterProcedure_organizationId_serviceId_id_8c10b794\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"ClinicalEncounterProcedure_organizationId_serviceId_id_8c10b794\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ClinicalEncounterProcedure_organizationId_serviceId_id_8c10b794\"",
+        "sql": "CREATE INDEX \"ClinicalEncounterProcedure_organizationId_serviceId_id_8c10b794\" ON \"dentistry\".\"ClinicalEncounterProcedure\" (\"organizationId\", \"serviceId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ClinicalEncounterProcedure_organizationId_serviceId_id_8c10b794\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"ClinicalEncounterProcedure_organizationId_serviceId_id_8c10b794\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ClinicalEncounterProcedure.encounter_procedure_service_fk",
+    "label": "Add foreign key \"encounter_procedure_service_fk\" on \"ClinicalEncounterProcedure\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "foreignKey",
+        "name": "encounter_procedure_service_fk",
+        "table": "ClinicalEncounterProcedure"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"encounter_procedure_service_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "encounter_procedure_service_fk",
+          "dentistry",
+          "\"dentistry\".\"ClinicalEncounterProcedure\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"encounter_procedure_service_fk\"",
+        "sql": "ALTER TABLE \"dentistry\".\"ClinicalEncounterProcedure\"\nADD CONSTRAINT \"encounter_procedure_service_fk\"\nFOREIGN KEY (\"organizationId\", \"serviceId\")\nREFERENCES \"dentistry\".\"DentalService\" (\"organizationId\", \"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"encounter_procedure_service_fk\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "encounter_procedure_service_fk",
+          "dentistry",
+          "\"dentistry\".\"ClinicalEncounterProcedure\""
+        ]
+      }
+    ]
+  }
+]

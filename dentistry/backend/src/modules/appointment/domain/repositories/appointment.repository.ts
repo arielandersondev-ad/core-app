@@ -32,6 +32,13 @@ export interface AppointmentReferences {
   treatmentId?: string | null;
 }
 
+export type AppointmentModification = {
+  practitionerMembershipId: string | null;
+  scheduledStartAt: Date;
+  scheduledEndAt: Date;
+  reason: string | null;
+};
+
 export abstract class AppointmentRepository {
   /**
    * Inserta la cita. Si tiene profesional, comprueba en la misma transacción
@@ -55,4 +62,9 @@ export abstract class AppointmentRepository {
     appointment: Appointment,
     organizationId: string,
   ): Promise<Appointment | null>;
+  abstract updateDetails(
+    appointment: Appointment,
+    details: AppointmentModification,
+    actor: { userId: string; membershipId: string },
+  ): Promise<Appointment>;
 }

@@ -10,6 +10,7 @@ export const DENTISTRY_MODULES = [
   'treatments',
   'payments',
   'files',
+  'odontogram',
   'commands',
   'googleCalendar',
   'teamManagement',
@@ -33,6 +34,7 @@ export const MODULE_FEATURES: Readonly<Record<DentistryModule, string>> = {
   treatments: 'treatments',
   payments: 'payments',
   files: 'files',
+  odontogram: 'odontogram',
   commands: 'voiceCommands',
   googleCalendar: 'googleCalendar',
   teamManagement: 'teamManagement',
@@ -43,6 +45,7 @@ export const MODULE_FEATURES: Readonly<Record<DentistryModule, string>> = {
  * (`modules: null`) does not enable them; they need their feature set to `true`.
  */
 export const EXPLICIT_ONLY_MODULES: ReadonlySet<DentistryModule> = new Set<DentistryModule>([
+  'odontogram',
   'commands',
   'googleCalendar',
   'teamManagement',

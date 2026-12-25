@@ -34,6 +34,14 @@ const { PrismaPersonRepository } = await import(
 const { TimeZoneResolver } = await import('../dist/common/infrastructure/time-zone.resolver.js');
 const { Appointment } = await import('../dist/modules/appointment/domain/entities/appointment.entity.js');
 const { MAX_APPOINTMENT_ROWS } = await import('../dist/modules/appointment/application/appointment.errors.js');
+const { GetAppointmentByIdUseCase } = await import('../dist/modules/appointment/application/use-case/get-appointment-by-id.use-case.js');
+const { UpdateAppointmentDetailsUseCase } = await import('../dist/modules/appointment/application/use-case/update-appointment-details.use-case.js');
+const { AppointmentController } = await import('../dist/modules/appointment/presentation/http/appointment.controller.js');
+const { MANAGE_APPOINTMENTS_PERMISSION } = await import('../dist/modules/appointment/domain/appointment-permissions.js');
+const { DentistrySessionReader } = await import('../dist/modules/auth/infrastructure/dentistry-session.reader.js');
+const { DentistryJwtGuard } = await import('../dist/modules/auth/presentation/http/guards/dentistry-jwt.guard.js');
+const { DentistryPermissionGuard } = await import('../dist/modules/auth/presentation/http/guards/dentistry-permission.guard.js');
+const { Reflector } = await import('@nestjs/core');
 
 test('repositorios contra PostgreSQL aislado', { timeout: 120_000 }, async (t) => {
   const isolated = await isolatedPostgres(contract, types);
@@ -208,6 +216,102 @@ test('repositorios contra PostgreSQL aislado', { timeout: 120_000 }, async (t) =
     const range = await list({ startDate: new Date('2026-11-22T14:00:00Z'), endDate: new Date('2026-11-22T15:00:00Z') });
     assert.ok(range.length > 0);
     assert.ok(range.every((a) => a.scheduledStartAt >= new Date('2026-11-22T14:00:00Z') && a.scheduledStartAt <= new Date('2026-11-22T15:00:00Z')));
+  });
+
+  await t.test('editar una cita valida alcance, disponibilidad y versión, y audita las reasignaciones', async () => {
+    const user = await core.User.create({ email: 'appointment-owner@example.test', firstName: 'Ana', lastName: 'López' });
+    const membership = await core.OrganizationMembership.create({ organizationId: orgId, userId: user.id, status: 'ACTIVE' });
+    const editActor = { userId: user.id, membershipId: membership.id };
+    const useCase = new UpdateAppointmentDetailsUseCase(new GetAppointmentByIdUseCase(appointments), appointments, {
+      list: async ({ organizationId, branchIds }) => {
+        assert.equal(organizationId, orgId);
+        assert.deepEqual(branchIds, [laPaz.id]);
+        return [{ membershipId: dentist }, { membershipId: otherDentist }];
+      },
+    });
+    const occupied = at('2026-11-27T14:00:00Z');
+    await schedule({ ...occupied, practitionerMembershipId: otherDentist });
+    const unassigned = await schedule({
+      ...occupied, practitionerMembershipId: null, reason: 'Control', notes: 'Llamar antes de la cita',
+    });
+    const command = {
+      id: unassigned.id, organizationId: orgId, branchIds: [laPaz.id], rowVersion: unassigned.rowVersion, actor: editActor,
+      details: { ...occupied, reason: '  Revisión  ', practitionerMembershipId: otherDentist },
+    };
+    await assert.rejects(useCase.execute({ ...command, organizationId: randomUUID() }), { status: 404 });
+    await assert.rejects(useCase.execute({ ...command, branchIds: [lima.id] }), { status: 403 });
+    await assert.rejects(useCase.execute({
+      ...command, details: { ...command.details, practitionerMembershipId: randomUUID() },
+    }), (error) => error.getResponse().code === 'PRACTITIONER_NOT_AVAILABLE');
+    await assert.rejects(useCase.execute(command), (error) => error.getResponse().code === 'APPOINTMENT_PRACTITIONER_OVERLAP');
+    assert.equal((await appointments.findById(unassigned.id, orgId)).practitionerMembershipId, null);
+
+    const reassigned = await useCase.execute({
+      ...command, details: { ...command.details, ...at('2026-11-27T14:30:00Z') },
+    });
+    assert.equal(reassigned.practitionerMembershipId, otherDentist);
+    assert.equal(reassigned.patientId, unassigned.patientId);
+    assert.equal(reassigned.notes, unassigned.notes);
+    assert.equal(reassigned.status, 'SCHEDULED');
+    assert.equal(reassigned.reason, 'Revisión');
+    assert.equal(reassigned.rowVersion, unassigned.rowVersion + 1);
+    const audit = await core.AuditLog.first({ resourceId: unassigned.id, action: 'APPOINTMENT_DETAILS_UPDATED' });
+    assert.equal(audit.actorMembershipId, membership.id);
+    assert.equal(audit.metadata.practitionerMembershipId, otherDentist);
+    assert.equal(audit.metadata.scheduleChanged, true);
+    await assert.rejects(useCase.execute(command), (error) => error.getResponse().code === 'APPOINTMENT_CHANGED');
+
+    const unassignedAgain = await useCase.execute({
+      ...command, rowVersion: reassigned.rowVersion, details: {
+        ...at('2026-11-27T14:30:00Z'), reason: null, practitionerMembershipId: null,
+      },
+    });
+    assert.equal(unassignedAgain.practitionerMembershipId, null);
+    await dentistry.Appointment.where({ id: unassigned.id }).update({ status: 'IN_PROGRESS' });
+    await assert.rejects(useCase.execute({
+      ...command, rowVersion: unassignedAgain.rowVersion,
+    }), (error) => error.getResponse().code === 'APPOINTMENT_NOT_EDITABLE');
+  });
+
+  await t.test('el permiso de edición viene del rol OWNER vigente de la clínica', async () => {
+    const ownerUser = await core.User.create({ email: 'owner-role@example.test', firstName: 'Ana', lastName: 'López' });
+    const member = await core.OrganizationMembership.create({ organizationId: orgId, userId: ownerUser.id, status: 'ACTIVE' });
+    const permission = await core.Permission.create({ code: MANAGE_APPOINTMENTS_PERMISSION, name: 'Gestionar citas' });
+    const ownerRole = await core.Role.create({ organizationId: orgId, code: 'OWNER', name: 'Propietario' });
+    const staffRole = await core.Role.create({ organizationId: orgId, code: 'STAFF', name: 'Recepción' });
+    await core.RolePermission.create({ roleId: staffRole.id, permissionId: permission.id });
+    await core.OrganizationMembershipRole.create({ membershipId: member.id, roleId: staffRole.id });
+
+    const sessions = new DentistrySessionReader(db);
+    const request = { headers: { authorization: 'Bearer fixture-token' } };
+    const principal = {
+      sub: ownerUser.id, membershipId: member.id, organizationId: orgId,
+      branchIds: [laPaz.id], permissions: [MANAGE_APPOINTMENTS_PERMISSION, 'dentistry:appointments:update'],
+    };
+    const jwt = new DentistryJwtGuard(
+      { verify: async () => ({ sessionId: 'fixture-session', ...principal }) },
+      { isActive: async () => true, hasOwnerAppointmentPermission: (actor) => sessions.hasOwnerAppointmentPermission(actor) },
+    );
+    const permissions = new DentistryPermissionGuard(new Reflector());
+    const contextFor = (handler) => ({
+      switchToHttp: () => ({ getRequest: () => request }), getHandler: () => AppointmentController.prototype[handler],
+      getClass: () => AppointmentController,
+    });
+    const editContext = contextFor('updateDetails');
+    const checkDenied = async () => {
+      assert.equal(await jwt.canActivate(editContext), true);
+      assert.throws(() => permissions.canActivate(editContext), { status: 403 });
+      assert.equal(permissions.canActivate(contextFor('updateStatus')), true);
+    };
+
+    await checkDenied();
+    const ownerLink = await core.OrganizationMembershipRole.create({ membershipId: member.id, roleId: ownerRole.id });
+    await checkDenied(); // OWNER sin permiso propio, aunque otro rol de la membresía lo tenga.
+    await core.RolePermission.create({ roleId: ownerRole.id, permissionId: permission.id });
+    assert.equal(await jwt.canActivate(editContext), true);
+    assert.equal(permissions.canActivate(editContext), true);
+    await core.OrganizationMembershipRole.where({ id: ownerLink.id }).update({ deletedAt: new Date() });
+    await checkDenied();
   });
 
   await t.test(`sin rango la agenda se limita a ${MAX_APPOINTMENT_ROWS} citas`, async () => {

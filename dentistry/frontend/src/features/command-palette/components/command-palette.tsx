@@ -40,6 +40,7 @@ import {
 } from "@/features/command-palette/utils/command-messages";
 import { useGlobalModals } from "@/features/global-modals/global-modal-host";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
+import { MANAGE_APPOINTMENTS_PERMISSION } from "@/modules/clinic/api/appointments";
 import { listPractitioners, type Practitioner } from "@/modules/clinic/api/practitioners";
 import { practitionerQueryKeys, useCreateAppointment } from "@/modules/clinic/hooks";
 import { Button } from "@/shared/components/ui";
@@ -93,6 +94,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState<Step>({ kind: "idle" });
 
   const branchId = session.context.branchIds[0] ?? "";
+  const canChoosePractitioner = session.permissions.includes(MANAGE_APPOINTMENTS_PERMISSION);
   const canCreatePatient =
     isModuleEnabled(session.plan, "patients") && session.permissions.includes("dentistry:patients:create");
   const allows = (capability: CommandCapability) =>
@@ -116,8 +118,10 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   async function runCommand(command: PendingCommand, patient: ResolvedPatient | null, current: number) {
     const handler = handlerFor(command.intent);
     if (!handler) return;
-    const practitioners =
-      PRACTITIONER_INTENTS.includes(command.intent) && slotText(command.slots, "practitionerName") ? await loadPractitioners() : [];
+    const autoAssign = command.intent === "appointment.create" && !canChoosePractitioner;
+    const slots = autoAssign ? { ...command.slots, practitionerName: null } : command.slots;
+    const resolvePractitioner = PRACTITIONER_INTENTS.includes(command.intent) && slotText(slots, "practitionerName");
+    const practitioners = autoAssign || resolvePractitioner ? await loadPractitioners() : [];
     if (current !== sequence.current) return;
     const context: CommandContext = {
       navigate: (href) => router.push(href),
@@ -128,7 +132,12 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       openCreateAppointment: modals.openCreateAppointment,
       findPractitioner: (spokenName) => matchPractitioner(spokenName, practitioners),
     };
-    applyOutcome(handler.run(context, command.slots, patient), command.summary);
+    const outcome = handler.run(context, slots, patient);
+    if (autoAssign && outcome.kind === "confirm") {
+      outcome.draft.practitionerLabel = practitioners
+        .find((practitioner) => practitioner.membershipId === session.context.membershipId)?.displayName;
+    }
+    applyOutcome(outcome, command.summary);
   }
 
   function applyOutcome(outcome: CommandOutcome, summary: string) {
@@ -445,8 +454,8 @@ function AppointmentConfirmCard({
   const practitioner = draft.practitionerLabel
     ? draft.practitionerLabel
     : draft.unmatchedPractitionerName
-      ? `Sin asignar (no identifiqué a «${draft.unmatchedPractitionerName}»)`
-      : "Sin asignar";
+      ? `Por asignar (no identifiqué a «${draft.unmatchedPractitionerName}»)`
+      : "Por asignar";
   const rows: [string, string][] = [
     ["Paciente", draft.documentNumberMasked ? `${draft.patientLabel} · CI ${draft.documentNumberMasked}` : draft.patientLabel],
     ["Fecha", civilDateLabel(draft.date)],
@@ -456,7 +465,7 @@ function AppointmentConfirmCard({
   ];
   return (
     <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
-      <h2 className="font-display text-base font-semibold text-foreground">Nueva cita</h2>
+      <h2 className="text-base font-semibold text-foreground">Nueva cita</h2>
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">

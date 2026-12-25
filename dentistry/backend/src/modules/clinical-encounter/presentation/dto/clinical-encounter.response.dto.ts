@@ -9,6 +9,10 @@ export class ClinicalEncounterProcedureResponseDto {
   clinicalEncounterId: string;
   targetType: string;
   toothNumber: string | null;
+  serviceId?: string;
+  finding?: string;
+  intervention?: string;
+  surfaces?: string[];
   targetDescription: string | null;
   description: string;
   treatmentProcedureId: string | null;
@@ -27,6 +31,10 @@ export class ClinicalEncounterProcedureResponseDto {
     dto.clinicalEncounterId = procedure.clinicalEncounterId;
     dto.targetType = procedure.targetType;
     dto.toothNumber = procedure.toothNumber;
+    dto.serviceId = procedure.serviceId ?? undefined;
+    dto.finding = procedure.finding ?? undefined;
+    dto.intervention = procedure.intervention ?? undefined;
+    dto.surfaces = procedure.surfaces ?? undefined;
     dto.targetDescription = procedure.targetDescription;
     dto.description = procedure.description;
     dto.treatmentProcedureId = procedure.treatmentProcedureId;

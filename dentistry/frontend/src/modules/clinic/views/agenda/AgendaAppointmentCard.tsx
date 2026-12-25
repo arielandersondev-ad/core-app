@@ -65,7 +65,7 @@ export function AgendaAppointmentCard({
         <button
           type="button"
           onClick={onOpenDetail}
-          className={`relative z-10 block max-w-[calc(100%-2.25rem)] text-left font-display text-base font-bold text-[var(--foreground)] underline decoration-dotted decoration-[var(--muted)]/70 underline-offset-4 hover:decoration-[var(--primary)] hover:text-[var(--primary)] transition-colors cursor-pointer ${isExpanded ? "wrap-anywhere" : "truncate"}`}
+          className={`relative z-10 block max-w-[calc(100%-2.25rem)] text-left text-base font-bold text-[var(--foreground)] underline decoration-dotted decoration-[var(--muted)]/70 underline-offset-4 hover:decoration-[var(--primary)] hover:text-[var(--primary)] transition-colors cursor-pointer ${isExpanded ? "wrap-anywhere" : "truncate"}`}
         >
           {patientName}
           {isOverdue && <span className="sr-only">, cita vencida</span>}
@@ -103,7 +103,7 @@ export function AgendaAppointmentCard({
       {isExpanded && (
         <div className="mt-1 wrap-anywhere">
           {displayPhone && (
-            <p className="text-[11px] font-mono text-[var(--muted)]/75 leading-tight mt-0.5 mb-1">
+            <p className="text-[11px] tabular-nums text-[var(--muted)]/75 leading-tight mt-0.5 mb-1">
               {displayPhone}
             </p>
           )}
@@ -308,7 +308,7 @@ export function AgendaAppointmentCard({
                   </button>
                 )}
             </div>
-            <span className="font-mono text-xs text-[var(--muted)]">
+            <span className="tabular-nums text-xs text-[var(--muted)]">
               {durationMin} min
             </span>
           </div>

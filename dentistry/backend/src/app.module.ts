@@ -17,6 +17,8 @@ import { BranchModule } from './modules/branch/branch.module.js';
 import { CommandModule } from './modules/command/command.module.js';
 import { GoogleCalendarModule } from './modules/google-calendar/google-calendar.module.js';
 
+import { OdontogramModule } from './modules/odontogram/odontogram.module.js';
+
 @Module({
   imports: [
     RateLimitModule,
@@ -27,6 +29,7 @@ import { GoogleCalendarModule } from './modules/google-calendar/google-calendar.
     PatientModule,
     PersonModule,
     ClinicalEncounterModule,
+    OdontogramModule,
     ClinicalFileModule,
     TreatmentModule,
     PaymentModule,

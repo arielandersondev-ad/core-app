@@ -1,13 +1,15 @@
 import { QueryClient } from "@tanstack/react-query";
-import { shouldRetryQuery } from "@/shared/plan/module-not-in-plan";
+import { isUnavailable, shouldRetryQuery } from "@/shared/plan/module-not-in-plan";
 
 export function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
+      mutations: { retry: false },
       queries: {
         staleTime: 30_000,
         retry: shouldRetryQuery,
-        refetchOnWindowFocus: false,
+        refetchOnWindowFocus: (query) => query.options.retry !== false && isUnavailable(query.state.error),
+        refetchOnReconnect: (query) => !query.state.error || (query.options.retry !== false && isUnavailable(query.state.error)),
       },
     },
   });

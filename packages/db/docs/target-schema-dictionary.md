@@ -627,6 +627,7 @@ Campos comunes: `id`, `organizationId`, `createdByMembershipId`, `updatedByMembe
 | `name` | text | C | Nombre de oferta; no vacío. |
 | `category`, `description` | text? | C | Clasificación y alcance del servicio. |
 | `durationMinutes` | integer? | M | Duración estimada > 0, no duración real de atención. |
+| `defaultIntervention` | text? | M | Clasificación sugerida al elegir el servicio, ajustable durante la atención. |
 | `basePriceMinor`, `labCostMinor` | integer? | M | Importes estimados no negativos. |
 | `currency` | text? | M | Obligatorio si existe alguno de los importes. |
 | `active → isActive` | boolean | R | Disponible para nuevas selecciones; conserva referencias históricas al desactivar. |
@@ -1011,6 +1012,8 @@ Relación: `Treatment` 1:N `TreatmentProcedure`. La FK compuesta asegura que el 
 
 ### `ClinicalEncounterProcedure`
 
+El servicio opcional `serviceId` pertenece a la organización. Para una pieza se conservan el hallazgo `finding`, la intervención `intervention` y los códigos de superficies `surfaces` (lista opcional). Sin superficies se conserva el registro en el historial de la pieza.
+
 Representa una acción realizada durante una atención. Campos: `organizationId`, `patientId`, `clinicalEncounterId`, `treatmentProcedureId` opcional, `targetType`, `toothNumber`, `targetDescription`, `description`, `status`, autoría, fechas, `rowVersion` y datos de anulación. `description` es texto libre. Los estados son `RECORDED` y `VOIDED`; anular requiere fecha, autor y motivo. `priceMinor` y `currency` son el precio nominal opcional de la acción (entero >= 0 y moneda de tres letras mayúsculas, ambos o ninguno; restricciones `encounter_procedure_price` y `encounter_procedure_currency`). Los precios de una atención comparten moneda. La suma de los no anulados se propone como cobro al finalizar la atención; lo realizado no es lo cobrado y solo el `Payment` recibido mueve el saldo.
 
 Relaciones: `ClinicalEncounter` 1:N `ClinicalEncounterProcedure`; cada acción puede vincularse a un `TreatmentProcedure` del mismo paciente. Una atención puede contener acciones de varios tratamientos y acciones independientes. Se guarda una fila por pieza o ámbito; una selección común de varias piezas en la UI crea varias filas con la misma descripción. Las acciones de región o boca completa no requieren `toothNumber`.
@@ -1026,3 +1029,11 @@ Vincula una organización y su profesional con un calendario secundario. El índ
 - `status` es ACTIVE, RECONNECT_REQUIRED o DISCONNECTING. `removeUpcomingEvents` indica si el titular pidió retirar las copias futuras antes de desconectar.
 - `nextSyncAt` programa el siguiente intento. `lastSyncedAt` registra la última conciliación exitosa y `lastErrorCode` guarda un código estable sin datos del proveedor.
 - `leaseId` identifica el turno del proceso que tomó el trabajo y `leaseExpiresAt` permite recuperarlo tras una interrupción. Campos de fechas comunes: `createdAt`, `updatedAt`.
+
+## Odontograma clínico versionado
+
+### `OdontogramRevision`
+
+Las evoluciones generadas al completar una atención guardan en `procedureIds` los identificadores de las acciones que originaron las marcas.
+
+Revisión inmutable del odontograma de un paciente. FK compuesta desde `organizationId` y `patientId` a Patient. `revisionNumber` y `operationId` son únicos por organización y paciente. `authorMembershipId` identifica a la membresía que registró la revisión. `clinicalDate` es fecha civil y `recordedAt` es el instante de escritura. `templateVersion` identifica el catálogo visual. `state` es la instantánea validada por Dentistry, organizada por pieza y superficie. `clinicalEncounterId` enlaza opcionalmente una atención del mismo paciente. `correctionOfRevisionId` y `correctionReason` identifican la adenda sin sobrescribir el registro original.

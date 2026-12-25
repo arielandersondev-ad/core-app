@@ -1,0 +1,743 @@
+{
+  "version": "1.3.0",
+  "assets": {
+    "permanent": {
+      "lite": "Permanente_lite.glb",
+      "detail": "Permanente.glb"
+    },
+    "primary": {
+      "lite": "Temporal_lite.glb",
+      "detail": "Temporal.glb"
+    }
+  },
+  "teeth": {
+    "11": {
+      "dentition": "permanent",
+      "arch": "upper",
+      "name": "incisivo central superior derecho",
+      "crown": "Tooth_11",
+      "roots": "Roots_11",
+      "surfaces": {
+        "M": "Tooth_11_M",
+        "D": "Tooth_11_D",
+        "V": "Tooth_11_V",
+        "P": "Tooth_11_P",
+        "I": "Tooth_11_I"
+      }
+    },
+    "12": {
+      "dentition": "permanent",
+      "arch": "upper",
+      "name": "incisivo lateral superior derecho",
+      "crown": "Tooth_12",
+      "roots": "Roots_12",
+      "surfaces": {
+        "M": "Tooth_12_M",
+        "D": "Tooth_12_D",
+        "V": "Tooth_12_V",
+        "P": "Tooth_12_P",
+        "I": "Tooth_12_I"
+      }
+    },
+    "13": {
+      "dentition": "permanent",
+      "arch": "upper",
+      "name": "canino superior derecho",
+      "crown": "Tooth_13",
+      "roots": "Roots_13",
+      "surfaces": {
+        "M": "Tooth_13_M",
+        "D": "Tooth_13_D",
+        "V": "Tooth_13_V",
+        "P": "Tooth_13_P",
+        "I": "Tooth_13_I"
+      }
+    },
+    "14": {
+      "dentition": "permanent",
+      "arch": "upper",
+      "name": "primer premolar superior derecho",
+      "crown": "Tooth_14",
+      "roots": "Roots_14",
+      "surfaces": {
+        "M": "Tooth_14_M",
+        "D": "Tooth_14_D",
+        "V": "Tooth_14_V",
+        "P": "Tooth_14_P",
+        "O": "Tooth_14_O"
+      }
+    },
+    "15": {
+      "dentition": "permanent",
+      "arch": "upper",
+      "name": "segundo premolar superior derecho",
+      "crown": "Tooth_15",
+      "roots": "Roots_15",
+      "surfaces": {
+        "M": "Tooth_15_M",
+        "D": "Tooth_15_D",
+        "V": "Tooth_15_V",
+        "P": "Tooth_15_P",
+        "O": "Tooth_15_O"
+      }
+    },
+    "16": {
+      "dentition": "permanent",
+      "arch": "upper",
+      "name": "primer molar superior derecho",
+      "crown": "Tooth_16",
+      "roots": "Roots_16",
+      "surfaces": {
+        "M": "Tooth_16_M",
+        "D": "Tooth_16_D",
+        "V": "Tooth_16_V",
+        "P": "Tooth_16_P",
+        "O": "Tooth_16_O"
+      }
+    },
+    "17": {
+      "dentition": "permanent",
+      "arch": "upper",
+      "name": "segundo molar superior derecho",
+      "crown": "Tooth_17",
+      "roots": "Roots_17",
+      "surfaces": {
+        "M": "Tooth_17_M",
+        "D": "Tooth_17_D",
+        "V": "Tooth_17_V",
+        "P": "Tooth_17_P",
+        "O": "Tooth_17_O"
+      }
+    },
+    "18": {
+      "dentition": "permanent",
+      "arch": "upper",
+      "name": "tercer molar superior derecho",
+      "crown": "Tooth_18",
+      "roots": "Roots_18",
+      "surfaces": {
+        "M": "Tooth_18_M",
+        "D": "Tooth_18_D",
+        "V": "Tooth_18_V",
+        "P": "Tooth_18_P",
+        "O": "Tooth_18_O"
+      }
+    },
+    "21": {
+      "dentition": "permanent",
+      "arch": "upper",
+      "name": "incisivo central superior izquierdo",
+      "crown": "Tooth_21",
+      "roots": "Roots_21",
+      "surfaces": {
+        "M": "Tooth_21_M",
+        "D": "Tooth_21_D",
+        "V": "Tooth_21_V",
+        "P": "Tooth_21_P",
+        "I": "Tooth_21_I"
+      }
+    },
+    "22": {
+      "dentition": "permanent",
+      "arch": "upper",
+      "name": "incisivo lateral superior izquierdo",
+      "crown": "Tooth_22",
+      "roots": "Roots_22",
+      "surfaces": {
+        "M": "Tooth_22_M",
+        "D": "Tooth_22_D",
+        "V": "Tooth_22_V",
+        "P": "Tooth_22_P",
+        "I": "Tooth_22_I"
+      }
+    },
+    "23": {
+      "dentition": "permanent",
+      "arch": "upper",
+      "name": "canino superior izquierdo",
+      "crown": "Tooth_23",
+      "roots": "Roots_23",
+      "surfaces": {
+        "M": "Tooth_23_M",
+        "D": "Tooth_23_D",
+        "V": "Tooth_23_V",
+        "P": "Tooth_23_P",
+        "I": "Tooth_23_I"
+      }
+    },
+    "24": {
+      "dentition": "permanent",
+      "arch": "upper",
+      "name": "primer premolar superior izquierdo",
+      "crown": "Tooth_24",
+      "roots": "Roots_24",
+      "surfaces": {
+        "M": "Tooth_24_M",
+        "D": "Tooth_24_D",
+        "V": "Tooth_24_V",
+        "P": "Tooth_24_P",
+        "O": "Tooth_24_O"
+      }
+    },
+    "25": {
+      "dentition": "permanent",
+      "arch": "upper",
+      "name": "segundo premolar superior izquierdo",
+      "crown": "Tooth_25",
+      "roots": "Roots_25",
+      "surfaces": {
+        "M": "Tooth_25_M",
+        "D": "Tooth_25_D",
+        "V": "Tooth_25_V",
+        "P": "Tooth_25_P",
+        "O": "Tooth_25_O"
+      }
+    },
+    "26": {
+      "dentition": "permanent",
+      "arch": "upper",
+      "name": "primer molar superior izquierdo",
+      "crown": "Tooth_26",
+      "roots": "Roots_26",
+      "surfaces": {
+        "M": "Tooth_26_M",
+        "D": "Tooth_26_D",
+        "V": "Tooth_26_V",
+        "P": "Tooth_26_P",
+        "O": "Tooth_26_O"
+      }
+    },
+    "27": {
+      "dentition": "permanent",
+      "arch": "upper",
+      "name": "segundo molar superior izquierdo",
+      "crown": "Tooth_27",
+      "roots": "Roots_27",
+      "surfaces": {
+        "M": "Tooth_27_M",
+        "D": "Tooth_27_D",
+        "V": "Tooth_27_V",
+        "P": "Tooth_27_P",
+        "O": "Tooth_27_O"
+      }
+    },
+    "28": {
+      "dentition": "permanent",
+      "arch": "upper",
+      "name": "tercer molar superior izquierdo",
+      "crown": "Tooth_28",
+      "roots": "Roots_28",
+      "surfaces": {
+        "M": "Tooth_28_M",
+        "D": "Tooth_28_D",
+        "V": "Tooth_28_V",
+        "P": "Tooth_28_P",
+        "O": "Tooth_28_O"
+      }
+    },
+    "31": {
+      "dentition": "permanent",
+      "arch": "lower",
+      "name": "incisivo central inferior izquierdo",
+      "crown": "Tooth_31",
+      "roots": "Roots_31",
+      "surfaces": {
+        "M": "Tooth_31_M",
+        "D": "Tooth_31_D",
+        "V": "Tooth_31_V",
+        "L": "Tooth_31_L",
+        "I": "Tooth_31_I"
+      }
+    },
+    "32": {
+      "dentition": "permanent",
+      "arch": "lower",
+      "name": "incisivo lateral inferior izquierdo",
+      "crown": "Tooth_32",
+      "roots": "Roots_32",
+      "surfaces": {
+        "M": "Tooth_32_M",
+        "D": "Tooth_32_D",
+        "V": "Tooth_32_V",
+        "L": "Tooth_32_L",
+        "I": "Tooth_32_I"
+      }
+    },
+    "33": {
+      "dentition": "permanent",
+      "arch": "lower",
+      "name": "canino inferior izquierdo",
+      "crown": "Tooth_33",
+      "roots": "Roots_33",
+      "surfaces": {
+        "M": "Tooth_33_M",
+        "D": "Tooth_33_D",
+        "V": "Tooth_33_V",
+        "L": "Tooth_33_L",
+        "I": "Tooth_33_I"
+      }
+    },
+    "34": {
+      "dentition": "permanent",
+      "arch": "lower",
+      "name": "primer premolar inferior izquierdo",
+      "crown": "Tooth_34",
+      "roots": "Roots_34",
+      "surfaces": {
+        "M": "Tooth_34_M",
+        "D": "Tooth_34_D",
+        "V": "Tooth_34_V",
+        "L": "Tooth_34_L",
+        "O": "Tooth_34_O"
+      }
+    },
+    "35": {
+      "dentition": "permanent",
+      "arch": "lower",
+      "name": "segundo premolar inferior izquierdo",
+      "crown": "Tooth_35",
+      "roots": "Roots_35",
+      "surfaces": {
+        "M": "Tooth_35_M",
+        "D": "Tooth_35_D",
+        "V": "Tooth_35_V",
+        "L": "Tooth_35_L",
+        "O": "Tooth_35_O"
+      }
+    },
+    "36": {
+      "dentition": "permanent",
+      "arch": "lower",
+      "name": "primer molar inferior izquierdo",
+      "crown": "Tooth_36",
+      "roots": "Roots_36",
+      "surfaces": {
+        "M": "Tooth_36_M",
+        "D": "Tooth_36_D",
+        "V": "Tooth_36_V",
+        "L": "Tooth_36_L",
+        "O": "Tooth_36_O"
+      }
+    },
+    "37": {
+      "dentition": "permanent",
+      "arch": "lower",
+      "name": "segundo molar inferior izquierdo",
+      "crown": "Tooth_37",
+      "roots": "Roots_37",
+      "surfaces": {
+        "M": "Tooth_37_M",
+        "D": "Tooth_37_D",
+        "V": "Tooth_37_V",
+        "L": "Tooth_37_L",
+        "O": "Tooth_37_O"
+      }
+    },
+    "38": {
+      "dentition": "permanent",
+      "arch": "lower",
+      "name": "tercer molar inferior izquierdo",
+      "crown": "Tooth_38",
+      "roots": "Roots_38",
+      "surfaces": {
+        "M": "Tooth_38_M",
+        "D": "Tooth_38_D",
+        "V": "Tooth_38_V",
+        "L": "Tooth_38_L",
+        "O": "Tooth_38_O"
+      }
+    },
+    "41": {
+      "dentition": "permanent",
+      "arch": "lower",
+      "name": "incisivo central inferior derecho",
+      "crown": "Tooth_41",
+      "roots": "Roots_41",
+      "surfaces": {
+        "M": "Tooth_41_M",
+        "D": "Tooth_41_D",
+        "V": "Tooth_41_V",
+        "L": "Tooth_41_L",
+        "I": "Tooth_41_I"
+      }
+    },
+    "42": {
+      "dentition": "permanent",
+      "arch": "lower",
+      "name": "incisivo lateral inferior derecho",
+      "crown": "Tooth_42",
+      "roots": "Roots_42",
+      "surfaces": {
+        "M": "Tooth_42_M",
+        "D": "Tooth_42_D",
+        "V": "Tooth_42_V",
+        "L": "Tooth_42_L",
+        "I": "Tooth_42_I"
+      }
+    },
+    "43": {
+      "dentition": "permanent",
+      "arch": "lower",
+      "name": "canino inferior derecho",
+      "crown": "Tooth_43",
+      "roots": "Roots_43",
+      "surfaces": {
+        "M": "Tooth_43_M",
+        "D": "Tooth_43_D",
+        "V": "Tooth_43_V",
+        "L": "Tooth_43_L",
+        "I": "Tooth_43_I"
+      }
+    },
+    "44": {
+      "dentition": "permanent",
+      "arch": "lower",
+      "name": "primer premolar inferior derecho",
+      "crown": "Tooth_44",
+      "roots": "Roots_44",
+      "surfaces": {
+        "M": "Tooth_44_M",
+        "D": "Tooth_44_D",
+        "V": "Tooth_44_V",
+        "L": "Tooth_44_L",
+        "O": "Tooth_44_O"
+      }
+    },
+    "45": {
+      "dentition": "permanent",
+      "arch": "lower",
+      "name": "segundo premolar inferior derecho",
+      "crown": "Tooth_45",
+      "roots": "Roots_45",
+      "surfaces": {
+        "M": "Tooth_45_M",
+        "D": "Tooth_45_D",
+        "V": "Tooth_45_V",
+        "L": "Tooth_45_L",
+        "O": "Tooth_45_O"
+      }
+    },
+    "46": {
+      "dentition": "permanent",
+      "arch": "lower",
+      "name": "primer molar inferior derecho",
+      "crown": "Tooth_46",
+      "roots": "Roots_46",
+      "surfaces": {
+        "M": "Tooth_46_M",
+        "D": "Tooth_46_D",
+        "V": "Tooth_46_V",
+        "L": "Tooth_46_L",
+        "O": "Tooth_46_O"
+      }
+    },
+    "47": {
+      "dentition": "permanent",
+      "arch": "lower",
+      "name": "segundo molar inferior derecho",
+      "crown": "Tooth_47",
+      "roots": "Roots_47",
+      "surfaces": {
+        "M": "Tooth_47_M",
+        "D": "Tooth_47_D",
+        "V": "Tooth_47_V",
+        "L": "Tooth_47_L",
+        "O": "Tooth_47_O"
+      }
+    },
+    "48": {
+      "dentition": "permanent",
+      "arch": "lower",
+      "name": "tercer molar inferior derecho",
+      "crown": "Tooth_48",
+      "roots": "Roots_48",
+      "surfaces": {
+        "M": "Tooth_48_M",
+        "D": "Tooth_48_D",
+        "V": "Tooth_48_V",
+        "L": "Tooth_48_L",
+        "O": "Tooth_48_O"
+      }
+    },
+    "51": {
+      "dentition": "primary",
+      "arch": "upper",
+      "name": "incisivo central superior derecho",
+      "crown": "Tooth_51",
+      "roots": "Roots_51",
+      "surfaces": {
+        "M": "Tooth_51_M",
+        "D": "Tooth_51_D",
+        "V": "Tooth_51_V",
+        "P": "Tooth_51_P",
+        "I": "Tooth_51_I"
+      }
+    },
+    "52": {
+      "dentition": "primary",
+      "arch": "upper",
+      "name": "incisivo lateral superior derecho",
+      "crown": "Tooth_52",
+      "roots": "Roots_52",
+      "surfaces": {
+        "M": "Tooth_52_M",
+        "D": "Tooth_52_D",
+        "V": "Tooth_52_V",
+        "P": "Tooth_52_P",
+        "I": "Tooth_52_I"
+      }
+    },
+    "53": {
+      "dentition": "primary",
+      "arch": "upper",
+      "name": "canino superior derecho",
+      "crown": "Tooth_53",
+      "roots": "Roots_53",
+      "surfaces": {
+        "M": "Tooth_53_M",
+        "D": "Tooth_53_D",
+        "V": "Tooth_53_V",
+        "P": "Tooth_53_P",
+        "I": "Tooth_53_I"
+      }
+    },
+    "54": {
+      "dentition": "primary",
+      "arch": "upper",
+      "name": "primer molar superior derecho",
+      "crown": "Tooth_54",
+      "roots": "Roots_54",
+      "surfaces": {
+        "M": "Tooth_54_M",
+        "D": "Tooth_54_D",
+        "V": "Tooth_54_V",
+        "P": "Tooth_54_P",
+        "O": "Tooth_54_O"
+      }
+    },
+    "55": {
+      "dentition": "primary",
+      "arch": "upper",
+      "name": "segundo molar superior derecho",
+      "crown": "Tooth_55",
+      "roots": "Roots_55",
+      "surfaces": {
+        "M": "Tooth_55_M",
+        "D": "Tooth_55_D",
+        "V": "Tooth_55_V",
+        "P": "Tooth_55_P",
+        "O": "Tooth_55_O"
+      }
+    },
+    "61": {
+      "dentition": "primary",
+      "arch": "upper",
+      "name": "incisivo central superior izquierdo",
+      "crown": "Tooth_61",
+      "roots": "Roots_61",
+      "surfaces": {
+        "M": "Tooth_61_M",
+        "D": "Tooth_61_D",
+        "V": "Tooth_61_V",
+        "P": "Tooth_61_P",
+        "I": "Tooth_61_I"
+      }
+    },
+    "62": {
+      "dentition": "primary",
+      "arch": "upper",
+      "name": "incisivo lateral superior izquierdo",
+      "crown": "Tooth_62",
+      "roots": "Roots_62",
+      "surfaces": {
+        "M": "Tooth_62_M",
+        "D": "Tooth_62_D",
+        "V": "Tooth_62_V",
+        "P": "Tooth_62_P",
+        "I": "Tooth_62_I"
+      }
+    },
+    "63": {
+      "dentition": "primary",
+      "arch": "upper",
+      "name": "canino superior izquierdo",
+      "crown": "Tooth_63",
+      "roots": "Roots_63",
+      "surfaces": {
+        "M": "Tooth_63_M",
+        "D": "Tooth_63_D",
+        "V": "Tooth_63_V",
+        "P": "Tooth_63_P",
+        "I": "Tooth_63_I"
+      }
+    },
+    "64": {
+      "dentition": "primary",
+      "arch": "upper",
+      "name": "primer molar superior izquierdo",
+      "crown": "Tooth_64",
+      "roots": "Roots_64",
+      "surfaces": {
+        "M": "Tooth_64_M",
+        "D": "Tooth_64_D",
+        "V": "Tooth_64_V",
+        "P": "Tooth_64_P",
+        "O": "Tooth_64_O"
+      }
+    },
+    "65": {
+      "dentition": "primary",
+      "arch": "upper",
+      "name": "segundo molar superior izquierdo",
+      "crown": "Tooth_65",
+      "roots": "Roots_65",
+      "surfaces": {
+        "M": "Tooth_65_M",
+        "D": "Tooth_65_D",
+        "V": "Tooth_65_V",
+        "P": "Tooth_65_P",
+        "O": "Tooth_65_O"
+      }
+    },
+    "71": {
+      "dentition": "primary",
+      "arch": "lower",
+      "name": "incisivo central inferior izquierdo",
+      "crown": "Tooth_71",
+      "roots": "Roots_71",
+      "surfaces": {
+        "M": "Tooth_71_M",
+        "D": "Tooth_71_D",
+        "V": "Tooth_71_V",
+        "L": "Tooth_71_L",
+        "I": "Tooth_71_I"
+      }
+    },
+    "72": {
+      "dentition": "primary",
+      "arch": "lower",
+      "name": "incisivo lateral inferior izquierdo",
+      "crown": "Tooth_72",
+      "roots": "Roots_72",
+      "surfaces": {
+        "M": "Tooth_72_M",
+        "D": "Tooth_72_D",
+        "V": "Tooth_72_V",
+        "L": "Tooth_72_L",
+        "I": "Tooth_72_I"
+      }
+    },
+    "73": {
+      "dentition": "primary",
+      "arch": "lower",
+      "name": "canino inferior izquierdo",
+      "crown": "Tooth_73",
+      "roots": "Roots_73",
+      "surfaces": {
+        "M": "Tooth_73_M",
+        "D": "Tooth_73_D",
+        "V": "Tooth_73_V",
+        "L": "Tooth_73_L",
+        "I": "Tooth_73_I"
+      }
+    },
+    "74": {
+      "dentition": "primary",
+      "arch": "lower",
+      "name": "primer molar inferior izquierdo",
+      "crown": "Tooth_74",
+      "roots": "Roots_74",
+      "surfaces": {
+        "M": "Tooth_74_M",
+        "D": "Tooth_74_D",
+        "V": "Tooth_74_V",
+        "L": "Tooth_74_L",
+        "O": "Tooth_74_O"
+      }
+    },
+    "75": {
+      "dentition": "primary",
+      "arch": "lower",
+      "name": "segundo molar inferior izquierdo",
+      "crown": "Tooth_75",
+      "roots": "Roots_75",
+      "surfaces": {
+        "M": "Tooth_75_M",
+        "D": "Tooth_75_D",
+        "V": "Tooth_75_V",
+        "L": "Tooth_75_L",
+        "O": "Tooth_75_O"
+      }
+    },
+    "81": {
+      "dentition": "primary",
+      "arch": "lower",
+      "name": "incisivo central inferior derecho",
+      "crown": "Tooth_81",
+      "roots": "Roots_81",
+      "surfaces": {
+        "M": "Tooth_81_M",
+        "D": "Tooth_81_D",
+        "V": "Tooth_81_V",
+        "L": "Tooth_81_L",
+        "I": "Tooth_81_I"
+      }
+    },
+    "82": {
+      "dentition": "primary",
+      "arch": "lower",
+      "name": "incisivo lateral inferior derecho",
+      "crown": "Tooth_82",
+      "roots": "Roots_82",
+      "surfaces": {
+        "M": "Tooth_82_M",
+        "D": "Tooth_82_D",
+        "V": "Tooth_82_V",
+        "L": "Tooth_82_L",
+        "I": "Tooth_82_I"
+      }
+    },
+    "83": {
+      "dentition": "primary",
+      "arch": "lower",
+      "name": "canino inferior derecho",
+      "crown": "Tooth_83",
+      "roots": "Roots_83",
+      "surfaces": {
+        "M": "Tooth_83_M",
+        "D": "Tooth_83_D",
+        "V": "Tooth_83_V",
+        "L": "Tooth_83_L",
+        "I": "Tooth_83_I"
+      }
+    },
+    "84": {
+      "dentition": "primary",
+      "arch": "lower",
+      "name": "primer molar inferior derecho",
+      "crown": "Tooth_84",
+      "roots": "Roots_84",
+      "surfaces": {
+        "M": "Tooth_84_M",
+        "D": "Tooth_84_D",
+        "V": "Tooth_84_V",
+        "L": "Tooth_84_L",
+        "O": "Tooth_84_O"
+      }
+    },
+    "85": {
+      "dentition": "primary",
+      "arch": "lower",
+      "name": "segundo molar inferior derecho",
+      "crown": "Tooth_85",
+      "roots": "Roots_85",
+      "surfaces": {
+        "M": "Tooth_85_M",
+        "D": "Tooth_85_D",
+        "V": "Tooth_85_V",
+        "L": "Tooth_85_L",
+        "O": "Tooth_85_O"
+      }
+    }
+  }
+}

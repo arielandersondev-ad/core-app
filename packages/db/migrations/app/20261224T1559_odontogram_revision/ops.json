@@ -1,0 +1,410 @@
+[
+  {
+    "id": "table.OdontogramRevision",
+    "label": "Create table \"OdontogramRevision\"",
+    "summary": "Creates table \"OdontogramRevision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "table",
+        "name": "OdontogramRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"OdontogramRevision\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"OdontogramRevision\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"OdontogramRevision\"",
+        "sql": "CREATE TABLE \"dentistry\".\"OdontogramRevision\" (\n  \"authorMembershipId\" uuid NOT NULL,\n  \"clinicalDate\" date NOT NULL,\n  \"clinicalEncounterId\" uuid,\n  \"correctionOfRevisionId\" uuid,\n  \"correctionReason\" text,\n  \"id\" uuid NOT NULL,\n  \"operationId\" uuid NOT NULL,\n  \"organizationId\" uuid NOT NULL,\n  \"patientId\" uuid NOT NULL,\n  \"recordedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"revisionNumber\" int4 NOT NULL,\n  \"state\" jsonb NOT NULL,\n  \"templateVersion\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"OdontogramRevision\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"OdontogramRevision\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.OdontogramRevision.OdontogramRevision_organizationId_patientId_id_key",
+    "label": "Add unique constraint on \"OdontogramRevision\" (organizationId, patientId, id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "unique",
+        "name": "OdontogramRevision_organizationId_patientId_id_key",
+        "table": "OdontogramRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"OdontogramRevision_organizationId_patientId_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OdontogramRevision_organizationId_patientId_id_key",
+          "dentistry",
+          "\"dentistry\".\"OdontogramRevision\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"OdontogramRevision_organizationId_patientId_id_key\"",
+        "sql": "ALTER TABLE \"dentistry\".\"OdontogramRevision\" ADD CONSTRAINT \"OdontogramRevision_organizationId_patientId_id_key\" UNIQUE (\"organizationId\", \"patientId\", \"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"OdontogramRevision_organizationId_patientId_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OdontogramRevision_organizationId_patientId_id_key",
+          "dentistry",
+          "\"dentistry\".\"OdontogramRevision\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.OdontogramRevision.OdontogramRevision_organizationId_patientId_revisionNumber_key",
+    "label": "Add unique constraint on \"OdontogramRevision\" (organizationId, patientId, revisionNumber)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "unique",
+        "name": "OdontogramRevision_organizationId_patientId_revisionNumber_key",
+        "table": "OdontogramRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"OdontogramRevision_organizationId_patientId_revisionNumber_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OdontogramRevision_organizationId_patientId_revisionNumber_key",
+          "dentistry",
+          "\"dentistry\".\"OdontogramRevision\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"OdontogramRevision_organizationId_patientId_revisionNumber_key\"",
+        "sql": "ALTER TABLE \"dentistry\".\"OdontogramRevision\" ADD CONSTRAINT \"OdontogramRevision_organizationId_patientId_revisionNumber_key\" UNIQUE (\"organizationId\", \"patientId\", \"revisionNumber\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"OdontogramRevision_organizationId_patientId_revisionNumber_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OdontogramRevision_organizationId_patientId_revisionNumber_key",
+          "dentistry",
+          "\"dentistry\".\"OdontogramRevision\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.OdontogramRevision.OdontogramRevision_organizationId_patientId_operationId_key",
+    "label": "Add unique constraint on \"OdontogramRevision\" (organizationId, patientId, operationId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "unique",
+        "name": "OdontogramRevision_organizationId_patientId_operationId_key",
+        "table": "OdontogramRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"OdontogramRevision_organizationId_patientId_operationId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OdontogramRevision_organizationId_patientId_operationId_key",
+          "dentistry",
+          "\"dentistry\".\"OdontogramRevision\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"OdontogramRevision_organizationId_patientId_operationId_key\"",
+        "sql": "ALTER TABLE \"dentistry\".\"OdontogramRevision\" ADD CONSTRAINT \"OdontogramRevision_organizationId_patientId_operationId_key\" UNIQUE (\"organizationId\", \"patientId\", \"operationId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"OdontogramRevision_organizationId_patientId_operationId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OdontogramRevision_organizationId_patientId_operationId_key",
+          "dentistry",
+          "\"dentistry\".\"OdontogramRevision\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.OdontogramRevision.OdontogramRevision_organizationId_patientId_clinicalEn_165e4cfa",
+    "label": "Create index \"OdontogramRevision_organizationId_patientId_clinicalEn_165e4cfa\" on \"OdontogramRevision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "index",
+        "name": "OdontogramRevision_organizationId_patientId_clinicalEn_165e4cfa",
+        "table": "OdontogramRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"OdontogramRevision_organizationId_patientId_clinicalEn_165e4cfa\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"OdontogramRevision_organizationId_patientId_clinicalEn_165e4cfa\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"OdontogramRevision_organizationId_patientId_clinicalEn_165e4cfa\"",
+        "sql": "CREATE INDEX \"OdontogramRevision_organizationId_patientId_clinicalEn_165e4cfa\" ON \"dentistry\".\"OdontogramRevision\" (\"organizationId\", \"patientId\", \"clinicalEncounterId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"OdontogramRevision_organizationId_patientId_clinicalEn_165e4cfa\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"OdontogramRevision_organizationId_patientId_clinicalEn_165e4cfa\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.OdontogramRevision.OdontogramRevision_organizationId_patientId_correction_55e3624b",
+    "label": "Create index \"OdontogramRevision_organizationId_patientId_correction_55e3624b\" on \"OdontogramRevision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "index",
+        "name": "OdontogramRevision_organizationId_patientId_correction_55e3624b",
+        "table": "OdontogramRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"OdontogramRevision_organizationId_patientId_correction_55e3624b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"OdontogramRevision_organizationId_patientId_correction_55e3624b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"OdontogramRevision_organizationId_patientId_correction_55e3624b\"",
+        "sql": "CREATE INDEX \"OdontogramRevision_organizationId_patientId_correction_55e3624b\" ON \"dentistry\".\"OdontogramRevision\" (\"organizationId\", \"patientId\", \"correctionOfRevisionId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"OdontogramRevision_organizationId_patientId_correction_55e3624b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"OdontogramRevision_organizationId_patientId_correction_55e3624b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.OdontogramRevision.OdontogramRevision_organizationId_patientId_idx_7c150195",
+    "label": "Create index \"OdontogramRevision_organizationId_patientId_idx_7c150195\" on \"OdontogramRevision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "index",
+        "name": "OdontogramRevision_organizationId_patientId_idx_7c150195",
+        "table": "OdontogramRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"OdontogramRevision_organizationId_patientId_idx_7c150195\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"OdontogramRevision_organizationId_patientId_idx_7c150195\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"OdontogramRevision_organizationId_patientId_idx_7c150195\"",
+        "sql": "CREATE INDEX \"OdontogramRevision_organizationId_patientId_idx_7c150195\" ON \"dentistry\".\"OdontogramRevision\" (\"organizationId\", \"patientId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"OdontogramRevision_organizationId_patientId_idx_7c150195\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"OdontogramRevision_organizationId_patientId_idx_7c150195\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.OdontogramRevision.OdontogramRevision_organizationId_patientId_fkey",
+    "label": "Add foreign key \"OdontogramRevision_organizationId_patientId_fkey\" on \"OdontogramRevision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "foreignKey",
+        "name": "OdontogramRevision_organizationId_patientId_fkey",
+        "table": "OdontogramRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"OdontogramRevision_organizationId_patientId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OdontogramRevision_organizationId_patientId_fkey",
+          "dentistry",
+          "\"dentistry\".\"OdontogramRevision\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"OdontogramRevision_organizationId_patientId_fkey\"",
+        "sql": "ALTER TABLE \"dentistry\".\"OdontogramRevision\"\nADD CONSTRAINT \"OdontogramRevision_organizationId_patientId_fkey\"\nFOREIGN KEY (\"organizationId\", \"patientId\")\nREFERENCES \"dentistry\".\"Patient\" (\"organizationId\", \"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"OdontogramRevision_organizationId_patientId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OdontogramRevision_organizationId_patientId_fkey",
+          "dentistry",
+          "\"dentistry\".\"OdontogramRevision\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.OdontogramRevision.odontogram_revision_encounter_fk",
+    "label": "Add foreign key \"odontogram_revision_encounter_fk\" on \"OdontogramRevision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "foreignKey",
+        "name": "odontogram_revision_encounter_fk",
+        "table": "OdontogramRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"odontogram_revision_encounter_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "odontogram_revision_encounter_fk",
+          "dentistry",
+          "\"dentistry\".\"OdontogramRevision\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"odontogram_revision_encounter_fk\"",
+        "sql": "ALTER TABLE \"dentistry\".\"OdontogramRevision\"\nADD CONSTRAINT \"odontogram_revision_encounter_fk\"\nFOREIGN KEY (\"organizationId\", \"patientId\", \"clinicalEncounterId\")\nREFERENCES \"dentistry\".\"ClinicalEncounter\" (\"organizationId\", \"patientId\", \"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"odontogram_revision_encounter_fk\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "odontogram_revision_encounter_fk",
+          "dentistry",
+          "\"dentistry\".\"OdontogramRevision\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.OdontogramRevision.odontogram_revision_correction_fk",
+    "label": "Add foreign key \"odontogram_revision_correction_fk\" on \"OdontogramRevision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "foreignKey",
+        "name": "odontogram_revision_correction_fk",
+        "table": "OdontogramRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"odontogram_revision_correction_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "odontogram_revision_correction_fk",
+          "dentistry",
+          "\"dentistry\".\"OdontogramRevision\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"odontogram_revision_correction_fk\"",
+        "sql": "ALTER TABLE \"dentistry\".\"OdontogramRevision\"\nADD CONSTRAINT \"odontogram_revision_correction_fk\"\nFOREIGN KEY (\"organizationId\", \"patientId\", \"correctionOfRevisionId\")\nREFERENCES \"dentistry\".\"OdontogramRevision\" (\"organizationId\", \"patientId\", \"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"odontogram_revision_correction_fk\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "odontogram_revision_correction_fk",
+          "dentistry",
+          "\"dentistry\".\"OdontogramRevision\""
+        ]
+      }
+    ]
+  }
+]

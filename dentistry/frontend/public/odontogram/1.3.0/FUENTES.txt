@@ -1,0 +1,164 @@
+Dentistry · Odontograma 1.3.0
+Geometría original y color de referencia de University of Dundee, School of Dentistry (DundeeDental).
+CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+Proyecto adaptado con asistencia de Codex. Posicionamiento, reflejo de contralaterales, segmentación por regiones, separación radicular, materiales nuevos y reducción de malla. Conservar atribución, licencia, enlaces y aviso de cambios al redistribuir. La universidad no ha validado estas modificaciones.
+Guía de arcadas · https://sketchfab.com/3d-models/permanent-dentition-2f69d7b59c3e4a6a8bcae041bd8e591b
+Colección temporal · https://sketchfab.com/DundeeDental/collections/primary-dentition-bc922887f72d4f1e85cb540dfb8cf040
+Los números corresponden a la asignación del proyecto. Los títulos conservan la lateralidad de origen.
+
+FDI 11 · Maxillary Left Central Incisor
+https://sketchfab.com/3d-models/maxillary-left-central-incisor-c8a7c2d9280d4c92bc651cfa1459866a
+
+FDI 12 · Maxillary Lateral Incisor
+https://sketchfab.com/3d-models/maxillary-lateral-incisor-5e89ddbfc6454e2e8e09c645574b8932
+
+FDI 13 · Maxillary Canine
+https://sketchfab.com/3d-models/maxillary-canine-bd930c9b9da14f2a9a8c9b130b0e08a2
+
+FDI 14 · Maxillary First Premolar
+https://sketchfab.com/3d-models/maxillary-first-premolar-f9b48a29d34f4923b683433f030c5c70
+
+FDI 15 · Maxillary Second Premolar
+https://sketchfab.com/3d-models/maxillary-second-premolar-69f3142830064588b000b04bea0ee09f
+
+FDI 16 · Maxillary First Molar
+https://sketchfab.com/3d-models/maxillary-first-molar-e719a474ef7e4bd7abec508f85f1e984
+
+FDI 17 · Maxillary Second Molar
+https://sketchfab.com/3d-models/maxillary-second-molar-e035713849d1438791306e25235ac452
+
+FDI 18 · Maxillary Third Molar
+https://sketchfab.com/3d-models/maxillary-third-molar-1b3c50ded70c4b6297d4526a733a9cf1
+
+FDI 21 · Maxillary Left Central Incisor
+https://sketchfab.com/3d-models/maxillary-left-central-incisor-c8a7c2d9280d4c92bc651cfa1459866a
+
+FDI 22 · Maxillary Lateral Incisor
+https://sketchfab.com/3d-models/maxillary-lateral-incisor-5e89ddbfc6454e2e8e09c645574b8932
+
+FDI 23 · Maxillary Canine
+https://sketchfab.com/3d-models/maxillary-canine-bd930c9b9da14f2a9a8c9b130b0e08a2
+
+FDI 24 · Maxillary First Premolar
+https://sketchfab.com/3d-models/maxillary-first-premolar-f9b48a29d34f4923b683433f030c5c70
+
+FDI 25 · Maxillary Second Premolar
+https://sketchfab.com/3d-models/maxillary-second-premolar-69f3142830064588b000b04bea0ee09f
+
+FDI 26 · Maxillary First Molar
+https://sketchfab.com/3d-models/maxillary-first-molar-e719a474ef7e4bd7abec508f85f1e984
+
+FDI 27 · Maxillary Second Molar
+https://sketchfab.com/3d-models/maxillary-second-molar-e035713849d1438791306e25235ac452
+
+FDI 28 · Maxillary Third Molar
+https://sketchfab.com/3d-models/maxillary-third-molar-1b3c50ded70c4b6297d4526a733a9cf1
+
+FDI 31 · Mandibular Left Lateral Incisor
+https://sketchfab.com/3d-models/mandibular-left-lateral-incisor-00fa4f74e10b4769830bf60469c65e27
+
+FDI 32 · Mandibular Left Central Incisor
+https://sketchfab.com/3d-models/mandibular-left-central-incisor-90dcbf474e5a4d97b8783b7eb2b9c4b7
+
+FDI 33 · Mandibular Left Canine
+https://sketchfab.com/3d-models/mandibular-left-canine-1082011ab5aa46bb96b2af6a02a4ec0c
+
+FDI 34 · Mandibular First Premolar
+https://sketchfab.com/3d-models/mandibular-first-premolar-935637a703dc49eb9eeec9b15a8a5c4c
+
+FDI 35 · Mandibular Left Second Premolar
+https://sketchfab.com/3d-models/mandibular-left-second-premolar-fe59fe04725446479bc1115bb12d0ad8
+
+FDI 36 · Mandibular First Molar
+https://sketchfab.com/3d-models/mandibular-first-molar-e1c919d6603846eca873154eeededdd6
+
+FDI 37 · Mandibular Second Molar
+https://sketchfab.com/3d-models/mandibular-second-molar-b77dcbc5052e4740b87cdb1964649742
+
+FDI 38 · Mandibular Third Molar
+https://sketchfab.com/3d-models/mandibular-third-molar-561bb06b3b084b84978163906de1c2b5
+
+FDI 41 · Mandibular Left Lateral Incisor
+https://sketchfab.com/3d-models/mandibular-left-lateral-incisor-00fa4f74e10b4769830bf60469c65e27
+
+FDI 42 · Mandibular Left Central Incisor
+https://sketchfab.com/3d-models/mandibular-left-central-incisor-90dcbf474e5a4d97b8783b7eb2b9c4b7
+
+FDI 43 · Mandibular Left Canine
+https://sketchfab.com/3d-models/mandibular-left-canine-1082011ab5aa46bb96b2af6a02a4ec0c
+
+FDI 44 · Mandibular First Premolar
+https://sketchfab.com/3d-models/mandibular-first-premolar-935637a703dc49eb9eeec9b15a8a5c4c
+
+FDI 45 · Mandibular Left Second Premolar
+https://sketchfab.com/3d-models/mandibular-left-second-premolar-fe59fe04725446479bc1115bb12d0ad8
+
+FDI 46 · Mandibular First Molar
+https://sketchfab.com/3d-models/mandibular-first-molar-e1c919d6603846eca873154eeededdd6
+
+FDI 47 · Mandibular Second Molar
+https://sketchfab.com/3d-models/mandibular-second-molar-b77dcbc5052e4740b87cdb1964649742
+
+FDI 48 · Mandibular Third Molar
+https://sketchfab.com/3d-models/mandibular-third-molar-561bb06b3b084b84978163906de1c2b5
+
+
+FDI 51 · Primary upper left central incisor (FDI 61)
+https://sketchfab.com/3d-models/primary-upper-left-central-incisor-fdi-61-608b92d539504e7c849b0bb5096301a1
+
+FDI 52 · Primary upper left lateral incisor (FDI 62)
+https://sketchfab.com/3d-models/primary-upper-left-lateral-incisor-fdi-62-81ff650c0fe14c308c13fc3b4ffd7dc5
+
+FDI 53 · Primary upper left canine (FDI 63)
+https://sketchfab.com/3d-models/primary-upper-left-canine-fdi-63-905b91b732504abc8e0923c70cbe7efa
+
+FDI 54 · Primary upper left first molar (FDI 64)
+https://sketchfab.com/3d-models/primary-upper-left-first-molar-fdi-64-3a097dbbf59b45e380452cc473c1136f
+
+FDI 55 · Primary upper left second molar (FDI 65)
+https://sketchfab.com/3d-models/primary-upper-left-second-molar-fdi-65-2a1f94a0b3c14ffea25adba6c4ad0c21
+
+FDI 61 · Primary upper left central incisor (FDI 61)
+https://sketchfab.com/3d-models/primary-upper-left-central-incisor-fdi-61-608b92d539504e7c849b0bb5096301a1
+
+FDI 62 · Primary upper left lateral incisor (FDI 62)
+https://sketchfab.com/3d-models/primary-upper-left-lateral-incisor-fdi-62-81ff650c0fe14c308c13fc3b4ffd7dc5
+
+FDI 63 · Primary upper left canine (FDI 63)
+https://sketchfab.com/3d-models/primary-upper-left-canine-fdi-63-905b91b732504abc8e0923c70cbe7efa
+
+FDI 64 · Primary upper left first molar (FDI 64)
+https://sketchfab.com/3d-models/primary-upper-left-first-molar-fdi-64-3a097dbbf59b45e380452cc473c1136f
+
+FDI 65 · Primary upper left second molar (FDI 65)
+https://sketchfab.com/3d-models/primary-upper-left-second-molar-fdi-65-2a1f94a0b3c14ffea25adba6c4ad0c21
+
+FDI 71 · Primary lower left central incisor (FDI 71)
+https://sketchfab.com/3d-models/primary-lower-left-central-incisor-fdi-71-14f64de96c2b40bebaceb04ff582686f
+
+FDI 72 · Primary lower left lateral Incisor (FDI 72)
+https://sketchfab.com/3d-models/primary-lower-left-lateral-incisor-fdi-72-5db37732979d42858a63835c448ae938
+
+FDI 73 · Primary lower left canine (FDI 73)
+https://sketchfab.com/3d-models/primary-lower-left-canine-fdi-73-7af5b4caf60f4453a4142b6845b9d898
+
+FDI 74 · Primary lower left first molar (FDI 74)
+https://sketchfab.com/3d-models/primary-lower-left-first-molar-fdi-74-4b693b87f0504c5c8b507bf4b9360ad0
+
+FDI 75 · Primary lower left second molar (FDI 75)
+https://sketchfab.com/3d-models/primary-lower-left-second-molar-fdi-75-3499c29351e94e96b7b5983ab4bc1a23
+
+FDI 81 · Primary lower left central incisor (FDI 71)
+https://sketchfab.com/3d-models/primary-lower-left-central-incisor-fdi-71-14f64de96c2b40bebaceb04ff582686f
+
+FDI 82 · Primary lower left lateral Incisor (FDI 72)
+https://sketchfab.com/3d-models/primary-lower-left-lateral-incisor-fdi-72-5db37732979d42858a63835c448ae938
+
+FDI 83 · Primary lower left canine (FDI 73)
+https://sketchfab.com/3d-models/primary-lower-left-canine-fdi-73-7af5b4caf60f4453a4142b6845b9d898
+
+FDI 84 · Primary lower left first molar (FDI 74)
+https://sketchfab.com/3d-models/primary-lower-left-first-molar-fdi-74-4b693b87f0504c5c8b507bf4b9360ad0
+
+FDI 85 · Primary lower left second molar (FDI 75)
+https://sketchfab.com/3d-models/primary-lower-left-second-molar-fdi-75-3499c29351e94e96b7b5983ab4bc1a23

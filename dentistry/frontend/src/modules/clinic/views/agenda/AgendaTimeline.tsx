@@ -92,7 +92,7 @@ export function AgendaTimeline({
         <div className="flex min-w-0 flex-col gap-3">
           {isLoading ? (
             <div className="flex flex-col gap-3 p-4">
-              <div className="p-6 text-center text-xs font-mono text-[var(--muted)] animate-pulse bg-[var(--surface)] border border-[var(--border)] rounded-2xl flex flex-col items-center justify-center gap-2">
+              <div className="p-6 text-center text-xs text-[var(--muted)] animate-pulse bg-[var(--surface)] border border-[var(--border)] rounded-2xl flex flex-col items-center justify-center gap-2">
                 <div className="w-5 h-5 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
                 <span>Cargando agenda de citas...</span>
               </div>
@@ -158,7 +158,7 @@ export function AgendaTimeline({
                     {/* 1) Columna Izquierda — Riel de Timeline */}
                     <div className="w-12 sm:w-14 flex flex-col items-center pt-3.5 shrink-0">
                       <span
-                        className={`font-mono text-xs sm:text-sm font-bold ${
+                        className={`text-xs sm:text-sm font-bold ${
                           isOverdue
                             ? "text-rose-500/80 dark:text-rose-400/80 line-through decoration-rose-500/50"
                             : "text-[var(--foreground)]"
@@ -206,7 +206,7 @@ export function AgendaTimeline({
         <div className="flex min-w-0 rounded-2xl border border-border bg-surface p-2 pt-4 sm:p-4">
           <div className="w-12 shrink-0 sm:w-16">
             {hours.map((h) => (
-              <div key={h} className="font-mono text-[11px] text-muted -translate-y-2" style={{ height: HOUR_ROW_PX }}>
+              <div key={h} className="tabular-nums text-[11px] text-muted -translate-y-2" style={{ height: HOUR_ROW_PX }}>
                 {h}
               </div>
             ))}
@@ -258,8 +258,8 @@ export function AgendaTimeline({
                   >
                     <span className={`absolute inset-y-1 left-0 w-1 rounded-r ${isOverdue ? "bg-rose-500" : statusDotColors[apt.status]}`} />
                     <span className="flex items-center gap-1.5">
-                      <span className="truncate font-display text-xs font-bold">{patientName}</span>
-                      <span className="ml-auto shrink-0 font-mono text-[11px] text-muted">{apt.startTime} – {apt.endTime}</span>
+                      <span className="truncate text-xs font-bold">{patientName}</span>
+                      <span className="ml-auto shrink-0 tabular-nums text-[11px] text-muted">{apt.startTime} – {apt.endTime}</span>
                     </span>
                     <span className="flex items-center gap-1 text-[11px] text-muted">
                       <span className="truncate">{apt.reasonLabel || DEFAULT_APPOINTMENT_LABEL}</span>

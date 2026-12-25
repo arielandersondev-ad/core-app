@@ -1,9 +1,11 @@
 import { api } from "@/infrastructure/http/api";
 import { ApiError } from "@/infrastructure/http/api-error";
 
-export class AppointmentApiError extends Error {
-  constructor(message: string, readonly status: number) {
-    super(message);
+export const MANAGE_APPOINTMENTS_PERMISSION = "dentistry:appointments:manage";
+
+export class AppointmentApiError extends ApiError {
+  constructor(message: string, status: number) {
+    super(status, message);
     this.name = "AppointmentApiError";
   }
 }
@@ -54,6 +56,14 @@ export interface CreateAppointmentRequest {
   createdByMembershipId?: string;
 }
 
+export type AppointmentDetailsRequest = {
+  rowVersion: number;
+  practitionerMembershipId: string | null;
+  scheduledStartAt: string;
+  scheduledEndAt: string;
+  reason: string | null;
+};
+
 export interface ListAppointmentsParams {
   organizationId?: string;
   branchId?: string;
@@ -79,7 +89,7 @@ export async function fetchAppointments(
     return Array.isArray(data) ? data : [];
   } catch (error) {
     if (error instanceof ApiError) {
-      throw new Error(`Error al obtener citas: ${error.message}`);
+      throw new ApiError(error.status, `Error al obtener citas: ${error.message}`, error.messages, error.code);
     }
     throw error;
   }
@@ -137,6 +147,11 @@ export async function updateAppointmentStatus(
     // Se conserva el ApiError (status y code) para que la vista distinga reglas de negocio de fallos del servidor.
     throw error;
   }
+}
+
+export async function updateAppointmentDetails(id: string, payload: AppointmentDetailsRequest): Promise<AppointmentDto> {
+  const { data } = await api.patch<AppointmentDto>(`/dentistry/appointments/${encodeURIComponent(id)}`, payload);
+  return data;
 }
 
 export async function cancelAppointment(

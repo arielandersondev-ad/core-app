@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayUnique,
   ArrayMinSize,
   IsArray,
   IsIn,
@@ -19,6 +20,9 @@ import {
 import { PaginationQueryDto } from '../../../../common/presentation/dto/pagination.query.dto.js';
 import {
   CLINICAL_ENCOUNTER_STATUSES,
+  FDI_TOOTH_PATTERN,
+  FINDINGS,
+  INTERVENTIONS,
   PROCEDURE_TARGET_TYPES,
   type ClinicalEncounterStatus,
   type ProcedureTargetType,
@@ -42,6 +46,10 @@ export class ListClinicalEncountersQueryDto extends PaginationQueryDto {
   @IsString()
   @MaxLength(100)
   search?: string;
+
+  @IsOptional()
+  @Matches(FDI_TOOTH_PATTERN)
+  toothNumber?: string;
 }
 
 export class CreateClinicalEncounterDto {
@@ -91,7 +99,28 @@ export class CreateClinicalEncounterDto {
   notes?: string | null;
 }
 
-export class ProcedureDraftDto {
+class ClassificationDto {
+  @IsOptional()
+  @IsIn(FINDINGS)
+  finding?: string;
+
+  @IsOptional()
+  @IsIn(INTERVENTIONS)
+  intervention?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5)
+  @ArrayUnique()
+  @IsString({ each: true })
+  surfaces?: string[];
+
+  @IsOptional()
+  @IsUUID('all')
+  serviceId?: string;
+}
+
+export class ProcedureDraftDto extends ClassificationDto {
   @IsIn(PROCEDURE_TARGET_TYPES)
   targetType: ProcedureTargetType;
 
@@ -132,7 +161,7 @@ export class AddClinicalEncounterProceduresDto {
   procedures: ProcedureDraftDto[];
 }
 
-export class QuickProcedureDraftDto {
+export class QuickProcedureDraftDto extends ClassificationDto {
   @IsIn(PROCEDURE_TARGET_TYPES)
   targetType: ProcedureTargetType;
 

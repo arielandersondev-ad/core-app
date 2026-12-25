@@ -146,7 +146,7 @@ test('el mapper conserva valores y asociaciones con los nombres nuevos de citas'
   assert.equal('professionalMembershipId' in appointment, false);
 });
 
-test('las citas se crean sin servicios y solo con profesionales del directorio', async () => {
+test('el propietario puede crear citas sin servicios y asignar a profesionales del directorio', async () => {
   const { CreateAppointmentUseCase } = await import(
     '../dist/modules/appointment/application/use-case/create-appointment.use-case.js'
   );
@@ -170,6 +170,7 @@ test('las citas se crean sin servicios y solo con profesionales del directorio',
     branchId,
     authorizedBranchIds: [branchId],
     patientId: randomUUID(),
+    canChoosePractitioner: true,
     practitionerMembershipId: actor,
     createdByMembershipId: actor,
     scheduledStartAt: new Date('2026-10-22T14:00:00Z'),

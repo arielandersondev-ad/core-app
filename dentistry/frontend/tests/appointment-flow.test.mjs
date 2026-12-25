@@ -279,6 +279,7 @@ test('Frontend BFF Proxy: valida la lista blanca de rutas permitidas para citas,
     ['GET', 'appointments'],
     ['POST', 'appointments'],
     ['GET', `appointments/${testId}`],
+    ['PATCH', `appointments/${testId}`],
     ['PATCH', `appointments/${testId}/status`],
     ['POST', `appointments/${testId}/cancel`],
     ['GET', 'persons'],
@@ -680,7 +681,7 @@ test('HAG-60 Frontend: Subrayado Bybit en nombre, sin Ver ficha, teléfono al ex
   // 4. Número de teléfono sutil debajo del nombre SOLO cuando está expandida
   assert.match(
     agendaContent,
-    /isExpanded\s*&&\s*\([\s\S]*?\{displayPhone\s*&&\s*\(\s*<p className="text-\[11px\] font-mono text-\[var\(--muted\)\]\/75 leading-tight mt-0\.5 mb-1">\s*\{displayPhone\}/,
+    /isExpanded\s*&&\s*\([\s\S]*?\{displayPhone\s*&&\s*\(\s*<p className="[^"]*tabular-nums[^"]*">\s*\{displayPhone\}/,
     'Debe mostrar displayPhone sutil debajo del nombre solo cuando isExpanded',
   );
 

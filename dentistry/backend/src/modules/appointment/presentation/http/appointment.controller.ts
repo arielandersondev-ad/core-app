@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -13,10 +14,13 @@ import { CreateAppointmentUseCase } from '../../application/use-case/create-appo
 import { ListAppointmentsUseCase } from '../../application/use-case/list-appointments.use-case.js';
 import { GetAppointmentByIdUseCase } from '../../application/use-case/get-appointment-by-id.use-case.js';
 import { UpdateAppointmentStatusUseCase } from '../../application/use-case/update-appointment-status.use-case.js';
+import { UpdateAppointmentDetailsUseCase } from '../../application/use-case/update-appointment-details.use-case.js';
 import { CancelAppointmentUseCase } from '../../application/use-case/cancel-appointment.use-case.js';
+import { MANAGE_APPOINTMENTS_PERMISSION } from '../../domain/appointment-permissions.js';
 import { CreateAppointmentDto } from '../dto/create-appointment.dto.js';
 import { ListAppointmentsQueryDto } from '../dto/list-appointments.query.dto.js';
 import { UpdateAppointmentStatusDto } from '../dto/update-appointment-status.dto.js';
+import { UpdateAppointmentDetailsDto } from '../dto/update-appointment-details.dto.js';
 import { CancelAppointmentDto } from '../dto/cancel-appointment.dto.js';
 import { ForbiddenException, ParseUUIDPipe, UseGuards } from '@nestjs/common';
 import type { DentistryPrincipal } from '../../../auth/application/contracts/dentistry-principal.js';
@@ -43,6 +47,7 @@ export class AppointmentController {
     private readonly updateAppointmentStatusUseCase: UpdateAppointmentStatusUseCase,
     private readonly cancelAppointmentUseCase: CancelAppointmentUseCase,
     private readonly timeZones: TimeZoneResolver,
+    private readonly updateAppointmentDetailsUseCase: UpdateAppointmentDetailsUseCase,
   ) {}
 
   @Post()
@@ -62,6 +67,7 @@ export class AppointmentController {
       patientId: dto.patientId,
       personId: dto.personId,
       practitionerMembershipId: dto.practitionerMembershipId,
+      canChoosePractitioner: principal.permissions.includes(MANAGE_APPOINTMENTS_PERMISSION),
       treatmentId: dto.treatmentId,
       scheduledStartAt: parseZonedInstant(dto.scheduledStartAt, timeZone, 'scheduledStartAt'),
       scheduledEndAt: parseZonedInstant(dto.scheduledEndAt, timeZone, 'scheduledEndAt'),
@@ -123,6 +129,31 @@ export class AppointmentController {
       principal.organizationId,
       principal.branchIds,
     );
+  }
+
+  @Patch(':id')
+  @RequirePermission(MANAGE_APPOINTMENTS_PERMISSION)
+  async updateDetails(
+    @CurrentPrincipal() principal: DentistryPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateAppointmentDetailsDto,
+  ) {
+    if (needsTimeZone(dto.scheduledStartAt, dto.scheduledEndAt)) {
+      throw new BadRequestException('El inicio y el fin deben incluir un huso horario.');
+    }
+    return this.updateAppointmentDetailsUseCase.execute({
+      id,
+      organizationId: principal.organizationId,
+      branchIds: principal.branchIds,
+      rowVersion: dto.rowVersion,
+      actor: { userId: principal.sub, membershipId: principal.membershipId },
+      details: {
+        practitionerMembershipId: dto.practitionerMembershipId,
+        scheduledStartAt: parseZonedInstant(dto.scheduledStartAt, 'UTC', 'scheduledStartAt'),
+        scheduledEndAt: parseZonedInstant(dto.scheduledEndAt, 'UTC', 'scheduledEndAt'),
+        reason: dto.reason,
+      },
+    });
   }
 
   @Patch(':id/status')

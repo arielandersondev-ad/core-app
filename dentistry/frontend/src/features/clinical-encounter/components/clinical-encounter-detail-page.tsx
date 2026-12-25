@@ -20,6 +20,7 @@ import { TargetBadge } from "@/features/clinical-encounter/components/clinical-e
 import { TextBlock } from "@/features/clinical-encounter/components/clinical-encounter-text-block";
 import { ToastStack } from "@/features/clinical-encounter/components/clinical-encounter-toast-stack";
 import { CompleteEncounterModal } from "@/features/clinical-encounter/components/modals/complete-encounter-modal";
+import { ProcedureTags } from "./procedure-classification";
 import { ProcedureModal } from "@/features/clinical-encounter/components/modals/procedure-modal";
 import { VoidEncounterModal } from "@/features/clinical-encounter/components/modals/void-encounter-modal";
 import {
@@ -276,6 +277,9 @@ function EncounterDetailContent({
             <Button variant="outline" onClick={() => router.push(listHref)}>
               Volver al listado
             </Button>
+            <Link className="inline-flex min-h-11 items-center rounded-lg border border-border px-3" href={`/patients/${encodeURIComponent(patient.id)}/odontogram?encounterId=${encodeURIComponent(encounter.id)}`}>
+              Ver odontograma
+            </Link>
             {canCompleteNow && (
               <Button
                 variant="primary"
@@ -454,6 +458,7 @@ function EncounterDetailContent({
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm text-foreground">{procedure.description}</p>
+                          <ProcedureTags value={procedure} />
                           <p className="mt-0.5 text-xs text-muted">
                             {procedure.targetDescription ? `${procedure.targetDescription} · ` : ""}
                             {planLabel}
@@ -533,6 +538,7 @@ function EncounterDetailContent({
           open
           onClose={() => setProcedureOpen(false)}
           onConfirm={(procedures) => { void handleAddProcedures(procedures); }}
+          services={referenceData?.services}
           treatmentProcedures={treatmentProcedures}
           defaultTreatmentId={encounter.treatmentId}
           submitting={addProceduresMutation.isPending}

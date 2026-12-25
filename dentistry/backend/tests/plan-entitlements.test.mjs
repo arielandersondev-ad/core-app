@@ -81,10 +81,12 @@ test('HAG-155: la función voiceCommands habilita el módulo commands', () => {
 test('HAG-155: un snapshot antiguo (modules null) no habilita los módulos de pago', () => {
   const legacy = parsePlanEntitlements({ schemaVersion: 1 });
   assert.equal(legacy.modules, null);
-  assert.deepEqual([...EXPLICIT_ONLY_MODULES], ['commands', 'googleCalendar', 'teamManagement']);
+  assert.deepEqual([...EXPLICIT_ONLY_MODULES], ['odontogram', 'commands', 'googleCalendar', 'teamManagement']);
   assert.equal(isModuleEnabled(legacy, 'commands'), false);
   assert.equal(isModuleEnabled(legacy, 'googleCalendar'), false);
   assert.equal(isModuleEnabled(legacy, 'teamManagement'), false);
+  assert.equal(isModuleEnabled(legacy, 'odontogram'), false);
+  assert.equal(isModuleEnabled(parsePlanEntitlements({ features: { odontogram: true } }), 'odontogram'), true);
   for (const teamManagement of [true, false, undefined, 'true']) {
     const plan = parsePlanEntitlements({ features: { teamManagement } });
     assert.equal(isModuleEnabled(plan, 'teamManagement'), teamManagement === true);

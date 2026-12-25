@@ -16,7 +16,21 @@ export type ProcedureTargetType = (typeof PROCEDURE_TARGET_TYPES)[number];
 
 export type ClinicalEncounterProcedureStatus = 'RECORDED' | 'VOIDED';
 
-export type ClinicalEncounterProcedure = {
+export const FINDINGS = ['CARIES', 'FOLLOW_UP'] as const;
+export const INTERVENTIONS = ['SEALANT', 'RESTORATION', 'EXTRACTION', 'ENDODONTICS', 'CROWN', 'IMPLANT', 'CLEANING', 'EVALUATION', 'OTHER'] as const;
+
+export function toothSurfaces(tooth: string) {
+  return ['M', 'D', 'V', '1256'.includes(tooth[0]) ? 'P' : 'L', Number(tooth[1]) < 4 ? 'I' : 'O'];
+}
+
+export type ProcedureClassification = {
+  finding?: string | null;
+  intervention?: string | null;
+  surfaces?: string[] | null;
+  serviceId?: string | null;
+};
+
+export type ClinicalEncounterProcedure = ProcedureClassification & {
   id: string;
   clinicalEncounterId: string;
   targetType: ProcedureTargetType;

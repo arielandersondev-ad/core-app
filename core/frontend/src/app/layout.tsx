@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { inter, workSans, dmMono } from "./fonts";
-import { THEME_INIT_SCRIPT } from "@app/ui/theme";
+import { ThemeInit } from "./theme-init";
 import { ThemeDecorations } from "@app/ui/theme-decorations";
 import "./globals.css";
 
@@ -16,10 +16,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
       className={`${inter.variable} ${workSans.variable} ${dmMono.variable} h-full antialiased`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
       <body className="min-h-full flex flex-col">
+        <ThemeInit />
         {children}
         <ThemeDecorations />
       </body>

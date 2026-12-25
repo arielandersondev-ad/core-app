@@ -25,7 +25,7 @@ import {
   useCreateAppointment,
   usePractitioners,
 } from "@/modules/clinic/hooks";
-import type { AppointmentDto } from "@/modules/clinic/api/appointments";
+import { MANAGE_APPOINTMENTS_PERMISSION, type AppointmentDto } from "@/modules/clinic/api/appointments";
 import {
   DEFAULT_APPOINTMENT_DURATION_MINUTES,
   addMinutesToWallTime,
@@ -89,6 +89,7 @@ export function CreateAppointmentModal({
   const { data: session } = useCurrentSession();
   const createApptMutation = useCreateAppointment();
   const activeBranchId = propBranchId || session?.context.branchIds?.[0] || "";
+  const canChoosePractitioner = session?.permissions.includes(MANAGE_APPOINTMENTS_PERMISSION) ?? false;
 
   // Profesionales reales de la sucursal de la cita (GET /practitioners).
   const practitionersQuery = usePractitioners(activeBranchId || undefined, {
@@ -106,13 +107,10 @@ export function CreateAppointmentModal({
   ];
   // null: el usuario no eligió; por defecto la prop o uno mismo si atiende en la sucursal.
   const [practitionerChoice, setPractitionerChoice] = useState<string | null>(null);
-  const selfMembershipId = session?.context.membershipId;
+  const selfPractitioner = practitioners.find((practitioner) => practitioner.membershipId === session?.context.membershipId);
   const defaultPractitionerId =
     propPractitionerId ??
-    (selfMembershipId &&
-    practitioners.some((practitioner) => practitioner.membershipId === selfMembershipId)
-      ? selfMembershipId
-      : "");
+    selfPractitioner?.membershipId ?? "";
   const activePractitionerId = practitionerChoice ?? defaultPractitionerId;
 
   // Booking target: Paciente registrado o Persona (Registro Rápido)
@@ -314,7 +312,7 @@ export function CreateAppointmentModal({
       const newAppt = await createApptMutation.mutateAsync({
         branchId: activeBranchId,
         patientId: finalPatientId,
-        practitionerMembershipId: activePractitionerId || undefined,
+        ...(canChoosePractitioner ? { practitionerMembershipId: activePractitionerId || undefined } : {}),
         scheduledStartAt,
         scheduledEndAt,
         // La agenda, el dashboard y WhatsApp muestran `reason`: el campo del
@@ -402,7 +400,7 @@ export function CreateAppointmentModal({
             <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-xs font-bold shrink-0 shadow-2xs">
               1
             </span>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--foreground)] font-mono">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">
               Destinatario de la Cita
             </h3>
           </div>
@@ -455,7 +453,7 @@ export function CreateAppointmentModal({
                 emptyMessage="No se encontraron pacientes registrados"
                 error={errors.patientId}
               />
-              <p className="text-[11px] text-[var(--muted)] mt-1 font-mono">
+              <p className="text-[11px] text-[var(--muted)] mt-1">
                 Búsqueda en tiempo real conectada a la base de datos de
                 pacientes.
               </p>
@@ -558,7 +556,7 @@ export function CreateAppointmentModal({
             <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-xs font-bold shrink-0 shadow-2xs">
               2
             </span>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--foreground)] font-mono">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">
               Programación de Horario
             </h3>
           </div>
@@ -593,11 +591,12 @@ export function CreateAppointmentModal({
             </div>
           </div>
 
-          <div className="mt-3">
-            <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
-              Profesional Odontólogo Asignado (Opcional)
+          {canChoosePractitioner ? <div className="mt-3">
+            <label htmlFor="create-appointment-practitioner" className="mb-1 block text-sm font-medium text-foreground">
+              Profesional asignado
             </label>
             <Select
+              id="create-appointment-practitioner"
               selectSize="sm"
               value={activePractitionerId}
               onChange={(e) => setPractitionerChoice(e.target.value)}
@@ -625,7 +624,14 @@ export function CreateAppointmentModal({
                 No hay profesionales asignados a esta sucursal; la cita quedará sin asignar.
               </p>
             )}
-          </div>
+          </div> : <div className="mt-3 text-sm">
+            <p className="text-muted">Profesional asignado</p>
+            <p className="font-medium text-foreground">
+              {practitionersQuery.isPending || practitionersQuery.isError
+                ? "Se determina al guardar"
+                : selfPractitioner?.displayName ?? "Por asignar"}
+            </p>
+          </div>}
         </div>
 
         {/* Resumen & Notas (Opcional) */}

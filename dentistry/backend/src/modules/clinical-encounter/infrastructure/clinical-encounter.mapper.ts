@@ -38,6 +38,10 @@ export interface ClinicalEncounterProcedureRow {
   clinicalEncounterId: string;
   targetType: string;
   toothNumber: string | null;
+  serviceId: string | null;
+  finding: string | null;
+  intervention: string | null;
+  surfaces: unknown;
   targetDescription: string | null;
   description: string;
   treatmentProcedureId: string | null;
@@ -75,6 +79,10 @@ export function toProcedureEntity(
     clinicalEncounterId: row.clinicalEncounterId,
     targetType: row.targetType as ProcedureTargetType,
     toothNumber: row.toothNumber,
+    serviceId: row.serviceId,
+    finding: row.finding,
+    intervention: row.intervention,
+    surfaces: Array.isArray(row.surfaces) ? row.surfaces : [],
     targetDescription: row.targetDescription,
     description: row.description,
     treatmentProcedureId: row.treatmentProcedureId,

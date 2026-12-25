@@ -43,6 +43,7 @@ const ROUTES: readonly ProxyRule[] = [
   },
   { method: "POST", pattern: /^appointments$/ },
   { method: "GET", pattern: new RegExp(`^appointments/${UUID}$`) },
+  { method: "PATCH", pattern: new RegExp(`^appointments/${UUID}$`) },
   { method: "PATCH", pattern: new RegExp(`^appointments/${UUID}/status$`) },
   { method: "POST", pattern: new RegExp(`^appointments/${UUID}/cancel$`) },
   {
@@ -70,12 +71,15 @@ const ROUTES: readonly ProxyRule[] = [
   { method: "GET", pattern: new RegExp(`^patients/${UUID}$`) },
   { method: "PATCH", pattern: new RegExp(`^patients/${UUID}$`) },
   { method: "DELETE", pattern: new RegExp(`^patients/${UUID}$`) },
+  { method: "GET", pattern: new RegExp(`^patients/${UUID}/odontogram/revisions$`) },
+  { method: "GET", pattern: new RegExp(`^patients/${UUID}/odontogram/revisions/${UUID}$`) },
+  { method: "POST", pattern: new RegExp(`^patients/${UUID}/odontogram/revisions$`) },
   // Atenciones clínicas y perfil de salud (docs/clinical-encounter-api-requirements.md §7).
   {
     method: "GET",
     pattern: new RegExp(`^patients/${UUID}/clinical-encounters$`),
     query: {
-      parameters: ["status", "practitionerMembershipId", "appointmentId", "search", "page", "pageSize"],
+      parameters: ["status", "practitionerMembershipId", "appointmentId", "toothNumber", "search", "page", "pageSize"],
       maxValueLength: 100,
       errorMessage: "Filtro de atenciones inválido.",
     },

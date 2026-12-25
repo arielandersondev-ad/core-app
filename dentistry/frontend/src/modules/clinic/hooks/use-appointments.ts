@@ -5,9 +5,11 @@ import {
   fetchAppointments,
   fetchAppointmentById,
   createAppointment,
+  updateAppointmentDetails,
   updateAppointmentStatus,
   cancelAppointment,
   type AppointmentDto,
+  type AppointmentDetailsRequest,
   type CreateAppointmentRequest,
   type ListAppointmentsParams,
 } from "../api/appointments";
@@ -70,6 +72,17 @@ export function useUpdateAppointmentStatus() {
       await queryClient.invalidateQueries({
         queryKey: appointmentQueryKeys.all,
       });
+    },
+  });
+}
+
+export function useUpdateAppointmentDetails() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: AppointmentDetailsRequest }) => updateAppointmentDetails(id, payload),
+    onSuccess: (appointment) => {
+      queryClient.setQueryData(appointmentQueryKeys.detail(appointment.id), appointment);
+      void queryClient.invalidateQueries({ queryKey: appointmentQueryKeys.all });
     },
   });
 }
