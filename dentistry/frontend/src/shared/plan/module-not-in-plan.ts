@@ -24,11 +24,15 @@ export function moduleNotInPlanMessage(hasPlan: boolean): string {
 
 /**
  * Política de reintentos de las consultas: un único reintento ante fallos de red o
- * del servidor (5xx). Los 4xx —incluido MODULE_NOT_IN_PLAN— no cambian al reintentar.
+ * del servidor (5xx). Salvo timeout, los 4xx —incluido MODULE_NOT_IN_PLAN— no cambian al reintentar.
  */
 export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
   if (failureCount >= 1) return false;
   if (!(error instanceof ApiError)) return true;
-  if (isModuleNotInPlanError(error)) return false;
-  return error.status === 0 || error.status >= 500;
+  return isUnavailable(error);
+}
+
+export function isUnavailable(error: unknown): boolean {
+  return error instanceof ApiError && !isModuleNotInPlanError(error) &&
+    (error.status === 0 || error.status === 408 || error.status >= 500);
 }

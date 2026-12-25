@@ -4,6 +4,7 @@ import { AUTH_ENDPOINTS } from '@/features/auth/api/endpoints';
 import type { CurrentSession } from '@/features/auth/types/current-session';
 import { env } from '@/infrastructure/config/env';
 import { getSessionToken } from '@/infrastructure/auth/server-session';
+import { readSession } from "@/infrastructure/http/read-session";
 import { requestBffHeaders } from '@/infrastructure/http/request-client-ip';
 
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -18,11 +19,7 @@ export const getCurrentSession = cache(async (): Promise<CurrentSession | null> 
   const token = await getSessionToken();
   if (!token) return null;
   try {
-    const response = await fetch(new URL(AUTH_ENDPOINTS.me, env.apiUrl), {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', ...(await requestBffHeaders()) },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    const response = await readSession(new URL(AUTH_ENDPOINTS.me, env.apiUrl), { Authorization: `Bearer ${token}`, Accept: 'application/json', ...(await requestBffHeaders()) }, REQUEST_TIMEOUT_MS);
     if (!response.ok) return null;
     const data = (await response.json()) as {
       user?: { id?: unknown; email?: unknown; firstName?: unknown; lastName?: unknown };
