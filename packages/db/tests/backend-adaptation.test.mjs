@@ -849,7 +849,9 @@ test('odontograma: acceso por asignación, revisiones inmutables, reintento, con
   const previousContract = read(`../snapshots/${metadata.from}/contract.json`);
   const fixture = await isolatedPostgres(previousContract, types);
   t.after(() => fixture.close());
-  for (const operation of read(`${folder}/ops.json`)) {
+  const procedures = readdirSync(migrations).find((name) => name.endsWith('_odontogram_procedures'));
+  assert.equal(read(`${procedures}/migration.json`).from, metadata.to);
+  for (const operation of [...read(`${folder}/ops.json`), ...read(`${procedures}/ops.json`)]) {
     assert.equal(operation.operationClass, 'additive');
     for (const statement of operation.precheck) {
       assert.equal((await fixture.database.query(statement.sql, statement.params)).rows[0].result, true);
