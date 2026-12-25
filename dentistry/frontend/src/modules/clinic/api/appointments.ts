@@ -3,9 +3,9 @@ import { ApiError } from "@/infrastructure/http/api-error";
 
 export const MANAGE_APPOINTMENTS_PERMISSION = "dentistry:appointments:manage";
 
-export class AppointmentApiError extends Error {
-  constructor(message: string, readonly status: number) {
-    super(message);
+export class AppointmentApiError extends ApiError {
+  constructor(message: string, status: number) {
+    super(status, message);
     this.name = "AppointmentApiError";
   }
 }
@@ -89,7 +89,7 @@ export async function fetchAppointments(
     return Array.isArray(data) ? data : [];
   } catch (error) {
     if (error instanceof ApiError) {
-      throw new Error(`Error al obtener citas: ${error.message}`);
+      throw new ApiError(error.status, `Error al obtener citas: ${error.message}`, error.messages, error.code);
     }
     throw error;
   }
