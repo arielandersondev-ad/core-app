@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Work_Sans, DM_Mono } from "next/font/google";
 import { DevPersonaSwitcherServer } from "@/features/dev-auth/components/DevPersonaSwitcherServer";
+import Script from "next/script";
 import { THEME_INIT_SCRIPT } from "@app/ui/theme";
 import { ThemeDecorations } from "@app/ui/theme-decorations";
 import { PRODUCT_DESCRIPTION, PRODUCT_NAME } from "@/shared/brand/brand";
@@ -46,9 +47,7 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${inter.variable} ${workSans.variable} ${dmMono.variable} h-full antialiased`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
+      <Script id="theme-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       <body className="h-full flex flex-col overflow-hidden">
         {children}
         <DevPersonaSwitcherServer />
