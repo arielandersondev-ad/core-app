@@ -12,15 +12,14 @@ const REQUEST_TIMEOUT_MS = 10_000;
 /**
  * Usuario y permisos de Core de la sesión actual, leídos del backend con el token de la
  * cookie httpOnly (nunca llega al navegador). Memorizado por petición con React.cache.
- * Devuelve null si no hay sesión o el backend no responde: la interfaz oculta entonces las
- * acciones que dependen de permisos, y el backend sigue decidiendo.
+ * Devuelve null sin sesión y undefined si no se pudo consultar el servicio.
  */
-export const getCurrentSession = cache(async (): Promise<CurrentSession | null> => {
+export const getCurrentSession = cache(async (): Promise<CurrentSession | null | undefined> => {
   const token = await getSessionToken();
   if (!token) return null;
   try {
     const response = await readSession(new URL(AUTH_ENDPOINTS.me, env.apiUrl), { Authorization: `Bearer ${token}`, Accept: 'application/json', ...(await requestBffHeaders()) }, REQUEST_TIMEOUT_MS);
-    if (!response.ok) return null;
+    if (!response.ok) return response.status === 401 || response.status === 403 ? null : undefined;
     const data = (await response.json()) as {
       user?: { id?: unknown; email?: unknown; firstName?: unknown; lastName?: unknown };
       context?: { organizationId?: unknown };
@@ -37,6 +36,6 @@ export const getCurrentSession = cache(async (): Promise<CurrentSession | null> 
       permissions: data.permissions.filter((code): code is string => typeof code === 'string'),
     };
   } catch {
-    return null;
+    return undefined;
   }
 });
