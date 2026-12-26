@@ -257,7 +257,7 @@ test('Frontend UI: genera contexto de WhatsApp exacto para paciente y para perso
 // ============================================================================
 
 test('Frontend BFF Proxy: valida la lista blanca de rutas permitidas para citas, personas y profesionales', async (t) => {
-  // Se ejercita el proxy real: una lista copiada aquí se desincroniza (p.ej. `services`, retirado en HAG-95).
+  // Se ejercita el proxy real: una lista copiada aquí se desincroniza.
   const { proxyToDentistry } = createBffLoader()('src/infrastructure/http/dentistry-proxy.ts');
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url) => {
@@ -276,6 +276,10 @@ test('Frontend BFF Proxy: valida la lista blanca de rutas permitidas para citas,
   const testId = randomUUID();
 
   const allowed = [
+    ['GET','services'],
+    ['GET',`services/${testId}`],
+    ['POST','services'],
+    ['PATCH',`services/${testId}`],
     ['GET', 'appointments'],
     ['POST', 'appointments'],
     ['GET', `appointments/${testId}`],
@@ -297,8 +301,7 @@ test('Frontend BFF Proxy: valida la lista blanca de rutas permitidas para citas,
     ['DELETE', 'appointments'],
     ['PUT', `appointments/${testId}`],
     ['GET', 'appointments/../../admin'],
-    ['GET', 'services'],
-    ['GET', `services/${testId}`],
+    ['DELETE', `services/${testId}`],
     ['POST', 'users'],
   ];
   for (const [method, target] of rejected) {

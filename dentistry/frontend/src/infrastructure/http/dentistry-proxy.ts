@@ -28,6 +28,10 @@ type ProxyRule = {
 };
 
 const ROUTES: readonly ProxyRule[] = [
+  { method: "GET", pattern: /^services$/ },
+  { method: "GET", pattern: new RegExp(`^services/${UUID}$`) },
+  { method: "POST", pattern: /^services$/ },
+  { method: "PATCH", pattern: new RegExp(`^services/${UUID}$`) },
   { method: "GET", pattern: /^team$/, coreTeam: true },
   { method: "PATCH", pattern: new RegExp(`^team/${UUID}/(roles|status)$`), coreTeam: true },
   { method: "GET", pattern: /^integrations\/google-calendar$/ },
