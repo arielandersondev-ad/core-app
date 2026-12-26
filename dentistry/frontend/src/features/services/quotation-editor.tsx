@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { usePatients } from "@/features/patient/hooks/use-patients";
+import { QuotationPatient } from "./quotation-patient";
 import { MAX_MINOR, minorToInputValue, parseAmountToMinor } from "@/features/billing/utils/money";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 import { Button, Combobox, Input, ResponsiveModal } from "@/shared/components/ui";
@@ -44,17 +44,13 @@ export function QuotationEditor({ services, source, duplicate, close, saved }: P
   const canChoosePatient =
     isModuleEnabled(session.plan, "patients") && session.permissions.includes("dentistry:patients:read");
   const [patient, setPatient] = useState(
-    source?.patientId ? { value: source.patientId, label: source.patientName ?? "" } : null,
+    source?.patientId && source.patientName ? { value: source.patientId, label: source.patientName ?? "" } : null,
   );
   const [title, setTitle] = useState(source?.title ?? "");
   const [validUntil, setValidUntil] = useState(() =>
     editing ? (source.validUntilDate?.slice(0, 10) ?? "") : expiry(todayIn(zone)),
   );
   const [notes, setNotes] = useState(source?.notes ?? "");
-  const [search, setSearch] = useState("");
-  const patients = usePatients({ search: search.trim() || undefined, pageSize: 20 }, canChoosePatient);
-  const options = (patients.data?.items ?? []).map((row) => ({ value: row.id, label: row.fullName }));
-  if (patient && !options.some((row) => row.value === patient.value)) options.unshift(patient);
   const [lines, setLines] = useState<Line[]>(
     () =>
       source?.items.map((item) => ({
@@ -192,22 +188,7 @@ export function QuotationEditor({ services, source, duplicate, close, saved }: P
             onChange={(e) => setValidUntil(e.target.value)}
           />
         </div>
-        {canChoosePatient && (
-          <Combobox
-            id="patient"
-            label="Paciente (opcional)"
-            placeholder="Buscar paciente"
-            options={[{ value: "", label: "Sin paciente" }, ...options]}
-            loading={patients.isFetching}
-            error={patients.isError ? "No se pudo consultar pacientes." : undefined}
-            value={patient?.value ?? ""}
-            onSearchChange={setSearch}
-            onChange={(value) => {
-              setPatient(options.find((row) => row.value === value) ?? null);
-              setSearch("");
-            }}
-          />
-        )}
+        {canChoosePatient && <QuotationPatient patient={patient} onChange={setPatient} />}
         <Combobox
           id="add-service"
           label="Agregar servicio"

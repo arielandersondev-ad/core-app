@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { isModuleEnabled } from "@/shared/plan/plan-access";
+import { QuotationConversion } from "./quotation-conversion";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
@@ -52,7 +55,9 @@ export function QuotationHistory({ open }: { open: (id: string) => void }) {
             render: (_, row) => (
               <div>
                 {row.title}
-                <p className="text-xs text-muted">{row.patientName ?? "Sin paciente"}</p>
+                <p className="text-xs text-muted">
+                  {row.patientName ?? (row.status === "CONVERTED" ? "Asignado al convertir" : "Sin paciente")}
+                </p>
               </div>
             ),
           },
@@ -80,11 +85,17 @@ export function QuotationHistory({ open }: { open: (id: string) => void }) {
 
 const actions = { issue: "Emitir", cancel: "Anular", reject: "Marcar como rechazada" };
 type Action = keyof typeof actions;
-type Props = { id: string; close: () => void; edit: (source: Quotation, duplicate: boolean) => void };
+type Props = { id: string; close: () => void; edit?: (source: Quotation, duplicate: boolean) => void };
 
 export function QuotationDetail({ id, close, edit }: Props) {
   const session = useAuthenticatedSession();
   const can = (action: string) => session.permissions.includes("dentistry:quotations:" + action);
+  const [converting, setConverting] = useState<Quotation>();
+  const patientsEnabled =
+    isModuleEnabled(session.plan, "patients") && session.permissions.includes("dentistry:patients:read");
+  const treatmentsEnabled = patientsEnabled && isModuleEnabled(session.plan, "treatments");
+  const mayConvert =
+    treatmentsEnabled && can("convert") && session.permissions.includes("dentistry:treatments:create");
   const [pending, setConfirm] = useState<{ action: Action; rowVersion: number }>();
   const zone = useTimeZone();
   const client = useQueryClient();
@@ -102,6 +113,7 @@ export function QuotationDetail({ id, close, edit }: Props) {
   const draft = quote?.status === "DRAFT";
   const issued = quote?.status === "ISSUED";
   const busy = transition.isPending || result.isFetching;
+  if (converting) return <QuotationConversion quote={converting} back={() => setConverting(undefined)} />;
   return (
     <ResponsiveModal
       forceMode="modal"
@@ -132,12 +144,17 @@ export function QuotationDetail({ id, close, edit }: Props) {
             ) : (
               <>
                 {quote.number !== null && <QuotationDownload id={quote.id} number={quote.number} />}
-                {can("create") && (
+                {edit && issued && mayConvert && (
+                  <Button disabled={busy} onClick={() => setConverting(quote)}>
+                    Crear tratamiento
+                  </Button>
+                )}
+                {edit && can("create") && (
                   <Button variant="outline" onClick={() => edit(quote, true)}>
                     Duplicar
                   </Button>
                 )}
-                {draft && can("update") && (
+                {edit && draft && can("update") && (
                   <>
                     <Button variant="outline" onClick={() => edit(quote, false)}>
                       Editar
@@ -167,7 +184,9 @@ export function QuotationDetail({ id, close, edit }: Props) {
               <strong>
                 {quoteNumber(quote.number)} · {statuses[quote.status]}
               </strong>
-              <span>{quote.patientName ?? "Sin paciente"}</span>
+              <span>
+                {quote.patientName ?? (quote.status === "CONVERTED" ? "Asignado al convertir" : "Sin paciente")}
+              </span>
             </div>
             <div className="flex flex-wrap justify-between gap-2 text-muted">
               {quote.issuedAt && (
@@ -195,12 +214,25 @@ export function QuotationDetail({ id, close, edit }: Props) {
             <p className="text-right text-lg font-semibold">
               Total {formatMinorCurrency(quote.totalMinor, quote.currency)}
             </p>
+            {edit &&
+              quote.status === "CONVERTED" &&
+              quote.patientId &&
+              treatmentsEnabled &&
+              session.permissions.includes("dentistry:treatments:read") && (
+                <Link
+                  className="block font-medium text-primary hover:underline"
+                  href={`/patients/${quote.patientId}/account`}
+                >
+                  Ver cuenta del paciente
+                </Link>
+              )}
             {quote.notes && <p className="break-words">{quote.notes}</p>}
             {confirm ? (
               <p role="alert" className="font-medium">
                 ¿{actions[confirm]} esta cotización? Esta acción es definitiva.
               </p>
             ) : (
+              edit &&
               can("cancel") &&
               (draft || issued) && (
                 <div className="flex flex-wrap">

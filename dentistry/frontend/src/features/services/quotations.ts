@@ -1,6 +1,12 @@
 import { requestJson } from "@/infrastructure/http/request-json";
 
-export const statuses = { DRAFT: "Borrador", ISSUED: "Emitida", CANCELED: "Anulada", REJECTED: "Rechazada" };
+export const statuses = {
+  DRAFT: "Borrador",
+  ISSUED: "Emitida",
+  CONVERTED: "Convertida",
+  CANCELED: "Anulada",
+  REJECTED: "Rechazada",
+};
 export type Summary = {
   id: string;
   title: string;
