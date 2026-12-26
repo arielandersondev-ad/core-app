@@ -24,7 +24,13 @@ async function setup(t) {
     verifyMarker: false,
   });
   const actor = {
-    organizationId: randomUUID(),
+    organizationId: (
+      await db.orm.core.Organization.create({
+        name: 'Clínica Test',
+        country: 'BO',
+        timezone: 'America/La_Paz',
+      })
+    ).id,
     membershipId: randomUUID(),
     permissions: [],
   };
@@ -113,6 +119,7 @@ test('cotizaciones por clínica, importes históricos, emisión y control de ver
     { status: 400 },
   );
   const { id, rowVersion } = await service.save(actor, draft);
+  await assert.rejects(service.document(org, id), { status: 409 });
   const other = { ...actor, organizationId: randomUUID() };
   await assert.rejects(service.get(other.organizationId, id), { status: 404 });
   await assert.rejects(service.save(other, draft), { status: 409 });
@@ -143,6 +150,23 @@ test('cotizaciones por clínica, importes históricos, emisión y control de ver
     'ISSUED',
   );
   assert.equal(issued.number, 1);
+  await db.orm.core.Organization.where({ id: org }).update({ name: 'Cambio' });
+  const document = await service.document(org, id);
+  assert.equal(document.issuerName, 'Clínica Test');
+  const { renderQuotation } = await import(
+    '../dist/modules/quotation/quotation-pdf.js'
+  );
+  const { buffer } = await import('node:stream/consumers');
+  const pdf = await buffer(
+    renderQuotation({
+      ...document,
+      items: Array.from({ length: 100 }, () => document.items[0]),
+    }),
+  );
+  const contents = pdf.toString('latin1');
+  assert.match(contents, /^%PDF-/);
+  assert.ok(contents.match(/\/Type \/Page\b/g).length > 1);
+  assert.match(contents, /%%EOF\s*$/);
   await assert.rejects(
     service.transition(actor, id, issued.rowVersion, 'ISSUED'),
     { status: 409 },

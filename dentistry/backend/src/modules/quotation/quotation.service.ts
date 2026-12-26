@@ -61,6 +61,28 @@ export class QuotationService {
     return quote;
   }
 
+  async document(organizationId: string, id: string) {
+    const quote = await this.prisma.orm.dentistry.Quotation.first({
+      organizationId,
+      id,
+    });
+    if (!quote) throw new NotFoundException('Cotización no encontrada.');
+    const { number, issuedAt } = quote;
+    if (number === null || issuedAt === null) {
+      throw new ConflictException(
+        'Emite la cotización antes de descargar el PDF.',
+      );
+    }
+    const items = await this.prisma.orm.dentistry.QuotationItem.where({
+      organizationId,
+      quotationId: id,
+    })
+      .orderBy((line) => line.position.asc())
+      .select('serviceName', 'quantity', 'unitPriceMinor')
+      .all();
+    return { ...quote, number, issuedAt, items };
+  }
+
   async save(
     actor: DentistryPrincipal,
     dto: DraftDto,
@@ -153,6 +175,7 @@ export class QuotationService {
       const issue =
         status === 'ISSUED'
           ? {
+              ...(await issuerDetails(tx, organizationId)),
               number: await nextNumber(tx, organizationId),
               issuedAt: new Date(),
             }
@@ -167,6 +190,22 @@ export class QuotationService {
       return result;
     });
   }
+}
+
+async function issuerDetails(tx: TransactionContext, organizationId: string) {
+  const organization = await tx.orm.core.Organization.where({
+    id: organizationId,
+  })
+    .select('name', 'phone', 'email', 'timezone')
+    .first();
+  if (!organization) throw new NotFoundException('Clínica no encontrada.');
+  return {
+    issuerName: organization.name,
+    issuerContact:
+      [organization.phone, organization.email].filter(Boolean).join(' · ') ||
+      null,
+    issuerTimeZone: organization.timezone,
+  };
 }
 
 // Numeración por clínica, incluyendo cotizaciones anuladas después de emitirse.

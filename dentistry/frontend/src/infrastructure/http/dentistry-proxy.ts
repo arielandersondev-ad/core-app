@@ -18,6 +18,7 @@ type QueryPolicy = {
 type ProxyRule = {
   method: ProxyMethod;
   coreTeam?: true;
+  pdf?: true;
   pattern: RegExp;
   query?: QueryPolicy;
   /**
@@ -28,6 +29,7 @@ type ProxyRule = {
 };
 
 const ROUTES: readonly ProxyRule[] = [
+  { method: "GET", pattern: new RegExp(`^quotations/${UUID}/pdf$`), pdf: true },
   { method: "GET", pattern: /^quotations$/ },
   { method: "POST", pattern: /^quotations$/ },
   { method: "GET", pattern: new RegExp(`^quotations/${UUID}$`) },
@@ -259,7 +261,7 @@ export async function proxyToDentistry(request: NextRequest, segments: string[])
       method,
       headers: {
         Authorization: `Bearer ${token}`,
-        Accept: "application/json",
+        Accept: route.pdf ? "application/pdf" : "application/json",
         ...(body ? { "Content-Type": "application/json" } : {}),
         // IP del navegador para el límite global de Dentistry (HAG-124).
         ...bffHeaders(clientIpFromHeaders(request.headers)),
@@ -276,7 +278,21 @@ export async function proxyToDentistry(request: NextRequest, segments: string[])
     }
     if (response.status === 204) return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
     const contentType = response.headers.get("content-type") ?? "";
-    if (contentType.split(";")[0].trim().toLowerCase() !== "application/json") return jsonError("Respuesta clínica inválida.", 502);
+    const mediaType = contentType.split(";")[0].trim().toLowerCase();
+    if (route.pdf && response.ok) {
+      if (mediaType !== "application/pdf") return jsonError("Documento inválido.", 502);
+      const disposition = response.headers.get("content-disposition") ?? "";
+      return new Response(response.body, {
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": /^attachment; filename="COT-\d+\.pdf"$/.test(disposition)
+            ? disposition
+            : 'attachment; filename="cotizacion.pdf"',
+          "Cache-Control": "private, no-store",
+        },
+      });
+    }
+    if (mediaType !== "application/json") return jsonError("Respuesta clínica inválida.", 502);
     const retryAfter = response.status === 429 ? response.headers.get("retry-after") : null;
     return new Response(response.body, {
       status: response.status,

@@ -317,6 +317,17 @@ test('Frontend BFF Proxy: valida la lista blanca de rutas permitidas para citas,
     assert.notEqual((await send(method, target)).status, 200, `${method} ${target}`);
   }
   assert.equal(calls.length, allowed.length, 'las rutas no permitidas no llegan al backend');
+  const pdfPath = `quotations/${testId}/pdf`;
+  assert.equal((await send('GET', pdfPath)).status, 502, 'un JSON exitoso no es un PDF');
+  globalThis.fetch.mock.mockImplementation(async () => new Response('%PDF-documento', {
+    headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="COT-000001.pdf"' },
+  }));
+  const pdf = await send('GET', pdfPath);
+  assert.equal(pdf.headers.get('cache-control'), 'private, no-store');
+  assert.match(pdf.headers.get('content-disposition'), /COT-000001/);
+  assert.equal(await pdf.text(), '%PDF-documento');
+  assert.equal((await send('GET', 'services')).status, 502);
+  assert.equal((await send('POST', pdfPath)).status, 404);
 });
 
 // ============================================================================

@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  Header,
+  StreamableFile,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -16,6 +18,7 @@ import { DentistryJwtGuard } from '../auth/presentation/http/guards/dentistry-jw
 import { DentistryModuleGuard } from '../auth/presentation/http/guards/dentistry-module.guard.js';
 import { DentistryPermissionGuard } from '../auth/presentation/http/guards/dentistry-permission.guard.js';
 import { DraftDto, EditDraftDto, VersionDto } from './quotation.dto.js';
+import { quotationNumber, renderQuotation } from './quotation-pdf.js';
 import { QuotationService } from './quotation.service.js';
 
 @Controller('quotations')
@@ -37,6 +40,21 @@ export class QuotationController {
   ) {
     return this.quotations.get(actor.organizationId, id);
   }
+
+  @Get(':id/pdf')
+  @Header('Cache-Control', 'private, no-store')
+  @RequirePermission('dentistry:quotations:read')
+  async pdf(
+    @CurrentPrincipal() actor: DentistryPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    const quote = await this.quotations.document(actor.organizationId, id);
+    return new StreamableFile(renderQuotation(quote), {
+      type: 'application/pdf',
+      disposition: `attachment; filename="${quotationNumber(quote.number)}.pdf"`,
+    });
+  }
+
   @Post()
   @RequirePermission('dentistry:quotations:create')
   create(

@@ -8,6 +8,7 @@ import { Button, ResponsiveModal, Select, StatusMessage } from "@/shared/compone
 import { useTimeZone } from "@/shared/time/use-time-zone";
 import { formatInZone } from "@/shared/time/zoned-time";
 import { formatMinorCurrency } from "@/shared/utils/formatters";
+import { QuotationDownload } from "./quotation-download";
 import { save } from "./api";
 import { getQuotation, listQuotes, quoteKey, quoteNumber, statuses, type Quotation } from "./quotations";
 
@@ -130,6 +131,7 @@ export function QuotationDetail({ id, close, edit }: Props) {
               </>
             ) : (
               <>
+                {quote.number !== null && <QuotationDownload id={quote.id} number={quote.number} />}
                 {can("create") && (
                   <Button variant="outline" onClick={() => edit(quote, true)}>
                     Duplicar
