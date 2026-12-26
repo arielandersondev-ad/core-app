@@ -17,7 +17,12 @@ import { RequirePermission } from '../auth/presentation/http/decorators/require-
 import { DentistryJwtGuard } from '../auth/presentation/http/guards/dentistry-jwt.guard.js';
 import { DentistryModuleGuard } from '../auth/presentation/http/guards/dentistry-module.guard.js';
 import { DentistryPermissionGuard } from '../auth/presentation/http/guards/dentistry-permission.guard.js';
-import { DraftDto, EditDraftDto, VersionDto } from './quotation.dto.js';
+import {
+  ConvertQuotationDto,
+  DraftDto,
+  EditDraftDto,
+  VersionDto,
+} from './quotation.dto.js';
 import { quotationNumber, renderQuotation } from './quotation-pdf.js';
 import { QuotationService } from './quotation.service.js';
 
@@ -74,6 +79,17 @@ export class QuotationController {
       id,
       rowVersion: body.rowVersion,
     });
+  }
+
+  @Post(':id/convert')
+  @RequireModule('treatments')
+  @RequirePermission('dentistry:quotations:convert')
+  convert(
+    @CurrentPrincipal() actor: DentistryPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ConvertQuotationDto,
+  ) {
+    return this.quotations.convert(actor, id, body);
   }
 
   @Post(':id/issue')

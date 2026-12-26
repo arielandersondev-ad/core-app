@@ -6,6 +6,7 @@ import type {
 export class TreatmentResponseDto {
   id: string;
   patientId: string;
+  quotationId: string | null;
   title: string | null;
   practitionerMembershipId: string | null;
   status: TreatmentStatus;
@@ -27,6 +28,7 @@ export class TreatmentResponseDto {
     return {
       id: treatment.id,
       patientId: treatment.patientId,
+      quotationId: treatment.quotationId ?? null,
       title: treatment.title,
       practitionerMembershipId: treatment.practitionerMembershipId,
       status: treatment.status,

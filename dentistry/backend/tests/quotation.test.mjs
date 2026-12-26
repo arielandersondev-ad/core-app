@@ -198,3 +198,98 @@ test('cotizaciones por clínica, importes históricos, emisión y control de ver
     { status: 409 },
   );
 });
+
+test('convertir asigna una sola vez, conserva la oferta y los abonos reducen el saldo', async (t) => {
+  const { db, actor, catalog } = await setup(t);
+  const quotes = new QuotationService(db, {
+    read: async () => ({ modules: ['patients', 'treatments', 'services'] }),
+  });
+  const org = actor.organizationId;
+  const { id: patientId } = await db.orm.dentistry.Patient.create({
+    organizationId: org,
+    firstName: 'Luz',
+    lastName: 'Díaz',
+    createdByMembershipId: actor.membershipId,
+  });
+  actor.permissions.push(
+    'dentistry:services:read',
+    'dentistry:quotations:read',
+    'dentistry:patients:read',
+  );
+  const { id: serviceId } = await catalog.save(actor, {
+    name: 'Resina',
+    basePriceMinor: 12500,
+  });
+  const draft = await quotes.save(actor, {
+    title: 'Tratamiento',
+    currency: 'BOB',
+    items: [
+      { serviceId, quantity: 3, basePriceMinor: 12500, unitPriceMinor: 12500 },
+    ],
+  });
+  const dto = {
+    title: 'Restauraciones',
+    patientId,
+    estimatedSessions: 2,
+    rowVersion: draft.rowVersion,
+  };
+  await assert.rejects(quotes.convert(actor, draft.id, dto), { status: 403 });
+  actor.permissions.push('dentistry:treatments:create');
+  await assert.rejects(quotes.convert(actor, draft.id, dto), { status: 409 });
+  const issued = await quotes.transition(
+    actor,
+    draft.id,
+    draft.rowVersion,
+    'ISSUED',
+  );
+  await assert.rejects(quotes.convert(actor, draft.id, dto), { status: 409 });
+  dto.rowVersion = issued.rowVersion;
+  await assert.rejects(
+    quotes.convert(actor, draft.id, { ...dto, patientId: randomUUID() }),
+    { status: 404 },
+  );
+  await catalog.save(
+    actor,
+    { basePriceMinor: 24000, isActive: false },
+    serviceId,
+  );
+  const result = await quotes.convert(actor, draft.id, dto);
+  assert.deepEqual(await quotes.convert(actor, draft.id, dto), result);
+  const converted = await quotes.get(org, draft.id);
+  assert.equal(converted.status, 'CONVERTED');
+  assert.equal(converted.patientId, patientId);
+  assert.equal((await quotes.list(org))[0].status, 'CONVERTED');
+  assert.equal((await quotes.document(org, draft.id)).patientName, null);
+  await assert.rejects(
+    quotes.convert(actor, draft.id, { ...dto, patientId: randomUUID() }),
+    { status: 409 },
+  );
+  await assert.rejects(
+    quotes.transition(actor, draft.id, converted.rowVersion, 'CANCELED'),
+    { status: 409 },
+  );
+  const { PrismaTreatmentRepository } = await import(
+    '../dist/modules/treatment/infrastructure/prisma-treatment.repository.js'
+  );
+  const treatments = new PrismaTreatmentRepository(db);
+  const scope = { organizationId: org, patientId };
+  const treatment = await treatments.findById(scope, result.id);
+  assert.equal(treatment.quotationId, draft.id);
+  assert.equal(treatment.status, 'ACCEPTED');
+  assert.equal(treatment.estimatedSessions, 2);
+  assert.equal(treatment.balanceMinor, 37500);
+  assert.equal(treatment.paidMinor, 0);
+  await db.orm.dentistry.Payment.create({
+    ...scope,
+    treatmentId: result.id,
+    branchId: randomUUID(),
+    amountMinor: 10000,
+    currency: 'BOB',
+    paymentMethod: 'CASH',
+    paidAt: new Date(),
+    receivedByMembershipId: actor.membershipId,
+  });
+  const page = await treatments.findPage(scope);
+  assert.equal(page.items.length, 1);
+  assert.equal(page.items[0].balanceMinor, 27500);
+});

@@ -45,3 +45,9 @@ export class EditDraftDto extends DraftDto {
 export class VersionDto {
   @IsInt() @Min(1) @Max(2147483646) rowVersion: number;
 }
+
+export class ConvertQuotationDto extends VersionDto {
+  @IsUUID() patientId: string;
+  @IsString() @Matches(/\S/) @MaxLength(120) title: string;
+  @IsOptional() @IsInt() @Min(1) @Max(1000) estimatedSessions?: number | null;
+}

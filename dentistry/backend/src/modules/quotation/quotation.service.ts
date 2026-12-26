@@ -11,7 +11,11 @@ import { db } from '../../prisma/db.js';
 import type { DentistryPrincipal } from '../auth/application/contracts/dentistry-principal.js';
 import { isModuleEnabled } from '../auth/application/contracts/plan-entitlements.js';
 import { PlanEntitlementsReader } from '../auth/application/ports/plan-entitlements.reader.js';
-import type { DraftDto } from './quotation.dto.js';
+import {
+  normalizeTitle,
+  assertValidBudget,
+} from '../treatment/application/treatment-rules.js';
+import type { DraftDto, ConvertQuotationDto } from './quotation.dto.js';
 import {
   assertTransition,
   priceDraft,
@@ -31,8 +35,10 @@ export class QuotationService {
     private readonly plans: PlanEntitlementsReader,
   ) {}
 
-  list(organizationId: string) {
-    return this.prisma.orm.dentistry.Quotation.where({ organizationId })
+  async list(organizationId: string) {
+    const rows = await this.prisma.orm.dentistry.Quotation.where({
+      organizationId,
+    })
       .orderBy((row) => row.createdAt.desc())
       .select(
         'id',
@@ -44,10 +50,12 @@ export class QuotationService {
         'totalMinor',
         'createdAt',
         'issuedAt',
+        'convertedAt',
         'validUntilDate',
         'rowVersion',
       )
       .all();
+    return rows.map(presentQuotation);
   }
 
   async get(organizationId: string, id: string) {
@@ -58,7 +66,7 @@ export class QuotationService {
       .include('items', (items) => items.orderBy((item) => item.position.asc()))
       .first();
     if (!quote) throw new NotFoundException('Cotización no encontrada.');
-    return quote;
+    return presentQuotation(quote);
   }
 
   async document(organizationId: string, id: string) {
@@ -103,6 +111,7 @@ export class QuotationService {
     const validUntilDate =
       parseCivilDate(dto.validUntilDate, 'validUntilDate') ?? null;
     return this.prisma.transaction(async (tx) => {
+      if (edit) await lockQuotation(tx, edit.id);
       const { Patient, DentalService, Quotation, QuotationItem } =
         tx.orm.dentistry;
       let patientName: string | null = null;
@@ -160,6 +169,88 @@ export class QuotationService {
     });
   }
 
+  async convert(
+    actor: DentistryPrincipal,
+    id: string,
+    dto: ConvertQuotationDto,
+  ) {
+    const { organizationId, membershipId, permissions } = actor;
+    const plan = await this.plans.read(organizationId);
+    if (
+      !permissions.includes('dentistry:treatments:create') ||
+      !permissions.includes('dentistry:patients:read') ||
+      !permissions.includes('dentistry:quotations:read') ||
+      !plan ||
+      !isModuleEnabled(plan, 'patients')
+    ) {
+      throw new ForbiddenException(
+        'Necesitas acceso al paciente, la cotización y el alta de tratamientos.',
+      );
+    }
+    const title = normalizeTitle(dto.title);
+    return this.prisma.transaction(async (tx) => {
+      await lockQuotation(tx, id);
+      const { Quotation, Treatment, Patient } = tx.orm.dentistry;
+      const quote = await Quotation.first({ organizationId, id });
+      if (!quote) throw new NotFoundException('Cotización no encontrada.');
+      if (quote.patientId && quote.patientId !== dto.patientId)
+        throw new ConflictException(
+          'La cotización corresponde a otro paciente.',
+        );
+      const patient = await Patient.first({
+        id: dto.patientId,
+        organizationId,
+        deletedAt: null,
+      });
+      if (!patient) throw new NotFoundException('Paciente no encontrado.');
+      const patientId = patient.id;
+      // Un reintento de la misma asignación devuelve el tratamiento original.
+      if (quote.convertedAt) {
+        const existing = await Treatment.where({
+          organizationId,
+          patientId,
+          quotationId: id,
+        })
+          .select('id', 'patientId')
+          .first();
+        if (existing) return existing;
+        throw stale();
+      }
+      if (quote.status !== 'ISSUED' || quote.rowVersion !== dto.rowVersion)
+        throw stale();
+      const converted = await Quotation.where({
+        organizationId,
+        id,
+        rowVersion: dto.rowVersion,
+        status: 'ISSUED',
+        convertedAt: null,
+      }).update({
+        patientId,
+        convertedAt: new Date(),
+        updatedByMembershipId: membershipId,
+        rowVersion: dto.rowVersion + 1,
+      });
+      if (!converted) throw stale();
+      const budget = {
+        agreedPriceMinor: converted.totalMinor,
+        currency: converted.currency,
+      };
+      assertValidBudget(budget);
+      const treatment = await Treatment.create({
+        organizationId,
+        patientId,
+        quotationId: id,
+        title,
+        status: 'ACCEPTED',
+        ...budget,
+        practitionerMembershipId: membershipId,
+        createdByMembershipId: membershipId,
+        estimatedSessions: dto.estimatedSessions ?? null,
+      });
+      return { id: treatment.id, patientId };
+    });
+  }
+
   async transition(
     actor: DentistryPrincipal,
     id: string,
@@ -168,9 +259,10 @@ export class QuotationService {
   ) {
     const { organizationId, membershipId } = actor;
     return this.prisma.transaction(async (tx) => {
+      await lockQuotation(tx, id);
       const where = { organizationId, id, rowVersion };
       const current = await tx.orm.dentistry.Quotation.first(where);
-      if (!current) throw stale();
+      if (!current || current.convertedAt) throw stale();
       assertTransition(current.status, status);
       const issue =
         status === 'ISSUED'
@@ -192,6 +284,12 @@ export class QuotationService {
   }
 }
 
+function presentQuotation<
+  T extends { convertedAt: Date | null; status: string },
+>(row: T) {
+  return row.convertedAt ? { ...row, status: 'CONVERTED' } : row;
+}
+
 async function issuerDetails(tx: TransactionContext, organizationId: string) {
   const organization = await tx.orm.core.Organization.where({
     id: organizationId,
@@ -208,15 +306,23 @@ async function issuerDetails(tx: TransactionContext, organizationId: string) {
   };
 }
 
-// Numeración por clínica, incluyendo cotizaciones anuladas después de emitirse.
-async function nextNumber(tx: TransactionContext, organizationId: string) {
-  const key = 'dentistry:quotation-number:' + organizationId;
+// El editor, la emisión y la conversión deben leer la versión después de tomar el mismo bloqueo.
+function lockQuotation(tx: TransactionContext, id: string) {
+  return lockKey(tx, 'dentistry:quotation:' + id.toLowerCase());
+}
+
+async function lockKey(tx: TransactionContext, key: string) {
   await tx.execute(
     db.raw
       .sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))::text AS locked`
       .returnsRow({ locked: 'pg/text@1' })
       .build(),
   );
+}
+
+// Numeración por clínica, incluyendo cotizaciones anuladas después de emitirse.
+async function nextNumber(tx: TransactionContext, organizationId: string) {
+  await lockKey(tx, 'dentistry:quotation-number:' + organizationId);
   const { last } = await tx.orm.dentistry.Quotation.where({
     organizationId,
   }).aggregate((agg) => ({ last: agg.max('number') }));

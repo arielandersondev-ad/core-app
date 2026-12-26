@@ -8,6 +8,7 @@ export interface TreatmentRow {
   id: string;
   organizationId: string;
   patientId: string;
+  quotationId: string | null;
   title: string | null;
   practitionerMembershipId: string | null;
   status: string;
@@ -34,6 +35,7 @@ export function toTreatmentEntity(row: TreatmentRow): Treatment {
     id: row.id,
     organizationId: row.organizationId,
     patientId: row.patientId,
+    quotationId: row.quotationId ?? null,
     title: row.title,
     practitionerMembershipId: row.practitionerMembershipId,
     status: row.status as TreatmentStatus,
