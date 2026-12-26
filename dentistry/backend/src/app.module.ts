@@ -11,6 +11,7 @@ import { HealthModule } from './modules/health/health.module.js';
 import { ClinicalEncounterModule } from './modules/clinical-encounter/clinical-encounter.module.js';
 import { ClinicalFileModule } from './modules/clinical-file/clinical-file.module.js';
 import { TreatmentModule } from './modules/treatment/treatment.module.js';
+import { DentalServiceModule } from './modules/dental-service/dental-service.module.js';
 import { PaymentModule } from './modules/payment/payment.module.js';
 import { PractitionerModule } from './modules/practitioner/practitioner.module.js';
 import { BranchModule } from './modules/branch/branch.module.js';
@@ -32,6 +33,7 @@ import { OdontogramModule } from './modules/odontogram/odontogram.module.js';
     OdontogramModule,
     ClinicalFileModule,
     TreatmentModule,
+    DentalServiceModule,
     PaymentModule,
     PractitionerModule,
     BranchModule,
