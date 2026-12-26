@@ -1037,3 +1037,15 @@ Vincula una organización y su profesional con un calendario secundario. El índ
 Las evoluciones generadas al completar una atención guardan en `procedureIds` los identificadores de las acciones que originaron las marcas.
 
 Revisión inmutable del odontograma de un paciente. FK compuesta desde `organizationId` y `patientId` a Patient. `revisionNumber` y `operationId` son únicos por organización y paciente. `authorMembershipId` identifica a la membresía que registró la revisión. `clinicalDate` es fecha civil y `recordedAt` es el instante de escritura. `templateVersion` identifica el catálogo visual. `state` es la instantánea validada por Dentistry, organizada por pieza y superficie. `clinicalEncounterId` enlaza opcionalmente una atención del mismo paciente. `correctionOfRevisionId` y `correctionReason` identifican la adenda sin sobrescribir el registro original.
+
+## Catálogo y cotizaciones
+
+La gestión de DentalService vuelve a estar disponible con el módulo services. Cada clínica controla su catálogo y conserva los servicios desactivados para consulta histórica.
+
+### `Quotation`
+
+Presupuesto comercial de `organizationId` con `title`, `notes`, `currency`, `totalMinor`, `validUntilDate`, autoría y fechas. `patientId` y `patientName` son opcionales. Al emitir se asignan `number` único por organización e `issuedAt`. El campo `status` distingue DRAFT, ISSUED, REJECTED y CANCELED. `rowVersion` controla escrituras concurrentes.
+
+### `QuotationItem`
+
+Línea de `quotationId` y `serviceId` de la misma `organizationId`. Conserva `serviceName`, `serviceCode`, `description`, `quantity`, `basePriceMinor`, `unitPriceMinor`, `position` y fechas. El subtotal se calcula multiplicando cantidad y precio unitario.
