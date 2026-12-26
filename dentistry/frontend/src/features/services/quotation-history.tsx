@@ -1,0 +1,234 @@
+"use client";
+
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
+import { DynamicTable } from "@/shared/components/data-table";
+import { Button, ResponsiveModal, Select, StatusMessage } from "@/shared/components/ui";
+import { useTimeZone } from "@/shared/time/use-time-zone";
+import { formatInZone } from "@/shared/time/zoned-time";
+import { formatMinorCurrency } from "@/shared/utils/formatters";
+import { save } from "./api";
+import { getQuotation, listQuotes, quoteKey, quoteNumber, statuses, type Quotation } from "./quotations";
+
+export function QuotationHistory({ open }: { open: (id: string) => void }) {
+  const [filter, setFilter] = useState("");
+  const zone = useTimeZone();
+  const result = useQuery({ queryKey: quoteKey, queryFn: listQuotes });
+  if (result.isPending) return <StatusMessage variant="loading" message="Cargando cotizaciones…" />;
+  if (result.isError) return <StatusMessage variant="error" message="No se pudieron cargar las cotizaciones." />;
+  const data = result.data
+    .filter((q) => !filter || q.status === filter)
+    .map((q) => ({ ...q, reference: quoteNumber(q.number), state: statuses[q.status] }));
+  return (
+    <>
+      <div className="mb-4 max-w-xs">
+        <Select
+          label="Estado"
+          id="quote-status"
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+        >
+          <option value="">Todos</option>
+          {Object.entries(statuses).map(([key, value]) => (
+            <option value={key} key={key}>
+              {value}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <DynamicTable
+        key={filter}
+        data={data}
+        emptyMessage="No se encontraron cotizaciones"
+        actionsMode="buttons"
+        columns={[
+          { key: "reference", label: "Número", hideOnMobile: true },
+          {
+            key: "title",
+            label: "Cotización",
+            sortable: true,
+            render: (_, row) => (
+              <div>
+                {row.title}
+                <p className="text-xs text-muted">{row.patientName ?? "Sin paciente"}</p>
+              </div>
+            ),
+          },
+          { key: "patientName", label: "Paciente", defaultVisible: false },
+          {
+            key: "createdAt",
+            label: "Creación",
+            sortable: true,
+            hideOnMobile: true,
+            render: (_, row) => formatInZone(row.createdAt, zone, { dateStyle: "short" }),
+          },
+          {
+            key: "totalMinor",
+            label: "Total",
+            sortable: true,
+            render: (_, row) => formatMinorCurrency(row.totalMinor, row.currency),
+          },
+          { key: "state", label: "Estado" },
+        ]}
+        actions={[{ label: "Ver", onClick: (row) => open(row.id) }]}
+      />
+    </>
+  );
+}
+
+const actions = { issue: "Emitir", cancel: "Anular", reject: "Marcar como rechazada" };
+type Action = keyof typeof actions;
+type Props = { id: string; close: () => void; edit: (source: Quotation, duplicate: boolean) => void };
+
+export function QuotationDetail({ id, close, edit }: Props) {
+  const session = useAuthenticatedSession();
+  const can = (action: string) => session.permissions.includes("dentistry:quotations:" + action);
+  const [pending, setConfirm] = useState<{ action: Action; rowVersion: number }>();
+  const zone = useTimeZone();
+  const client = useQueryClient();
+  const result = useQuery({ queryKey: [...quoteKey, id], queryFn: () => getQuotation(id), gcTime: 0 });
+  const quote = result.data;
+  const confirm = pending?.rowVersion === quote?.rowVersion ? pending?.action : undefined;
+  const transition = useMutation({
+    mutationFn: ({ action, rowVersion }: { action: Action; rowVersion: number }) =>
+      save(session, "quotations/" + id + "/" + action, { rowVersion }),
+    onSettled: async () => {
+      setConfirm(undefined);
+      await client.invalidateQueries({ queryKey: quoteKey });
+    },
+  });
+  const draft = quote?.status === "DRAFT";
+  const issued = quote?.status === "ISSUED";
+  const busy = transition.isPending || result.isFetching;
+  return (
+    <ResponsiveModal
+      forceMode="modal"
+      open
+      title={quote?.title ?? "Cotización"}
+      maxWidth="max-w-2xl"
+      onClose={() => {
+        if (!transition.isPending) close();
+      }}
+      footer={
+        quote &&
+        !result.isError && (
+          <div className="flex flex-wrap justify-end gap-2">
+            {confirm ? (
+              <>
+                <Button disabled={busy} variant="outline" onClick={() => setConfirm(undefined)}>
+                  Volver
+                </Button>
+                <Button
+                  disabled={busy}
+                  loading={transition.isPending}
+                  variant={confirm === "issue" ? "primary" : "danger"}
+                  onClick={() => transition.mutate({ action: confirm, rowVersion: quote.rowVersion })}
+                >
+                  Confirmar
+                </Button>
+              </>
+            ) : (
+              <>
+                {can("create") && (
+                  <Button variant="outline" onClick={() => edit(quote, true)}>
+                    Duplicar
+                  </Button>
+                )}
+                {draft && can("update") && (
+                  <>
+                    <Button variant="outline" onClick={() => edit(quote, false)}>
+                      Editar
+                    </Button>
+                    <Button
+                      disabled={busy}
+                      onClick={() => setConfirm({ action: "issue", rowVersion: quote.rowVersion })}
+                    >
+                      Emitir
+                    </Button>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        )
+      }
+    >
+      {result.isPending ? (
+        <StatusMessage variant="loading" message="Cargando detalle…" />
+      ) : result.isError ? (
+        <StatusMessage variant="error" message="No se pudo abrir la cotización." />
+      ) : (
+        quote && (
+          <div className="space-y-4 text-sm">
+            <div className="flex flex-wrap justify-between gap-2">
+              <strong>
+                {quoteNumber(quote.number)} · {statuses[quote.status]}
+              </strong>
+              <span>{quote.patientName ?? "Sin paciente"}</span>
+            </div>
+            <div className="flex flex-wrap justify-between gap-2 text-muted">
+              {quote.issuedAt && (
+                <span>Emisión {formatInZone(quote.issuedAt, zone, { dateStyle: "medium" })}</span>
+              )}
+              {quote.validUntilDate && (
+                <span>Válida hasta {quote.validUntilDate.slice(0, 10).split("-").reverse().join("/")}</span>
+              )}
+            </div>
+            <ul>
+              {quote.items.map((item) => (
+                <li key={item.serviceId} className="flex justify-between gap-3 border-b border-border py-3">
+                  <div className="min-w-0 break-words">
+                    {item.serviceName}
+                    <div className="text-muted">
+                      {item.quantity} × {formatMinorCurrency(item.unitPriceMinor, quote.currency)}
+                    </div>
+                  </div>
+                  <span className="shrink-0">
+                    {formatMinorCurrency(item.quantity * item.unitPriceMinor, quote.currency)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-right text-lg font-semibold">
+              Total {formatMinorCurrency(quote.totalMinor, quote.currency)}
+            </p>
+            {quote.notes && <p className="break-words">{quote.notes}</p>}
+            {confirm ? (
+              <p role="alert" className="font-medium">
+                ¿{actions[confirm]} esta cotización? Esta acción es definitiva.
+              </p>
+            ) : (
+              can("cancel") &&
+              (draft || issued) && (
+                <div className="flex flex-wrap">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setConfirm({ action: "cancel", rowVersion: quote.rowVersion })}
+                  >
+                    Anular
+                  </Button>
+                  {issued && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setConfirm({ action: "reject", rowVersion: quote.rowVersion })}
+                    >
+                      Marcar como rechazada
+                    </Button>
+                  )}
+                </div>
+              )
+            )}
+          </div>
+        )
+      )}
+      {transition.error && (
+        <p role="alert" className="text-danger">
+          {transition.error.message}
+        </p>
+      )}
+    </ResponsiveModal>
+  );
+}

@@ -2,6 +2,10 @@
 
 > Estado: plan, sin ejecutar. Nada de lo que sigue se aplica con SQL ni con `db:update`. Todos los pasos se hacen desde Core (UI o API) con un usuario administrador.
 
+> **Actualización de Servicios y cotizaciones (COT-01).** Las indicaciones históricas de HAG-95 para retirar todos los permisos de servicios aplican a la demo anterior. Para habilitar el catálogo, activar la función `services` en el plan efectivo y asignar `dentistry:services:read`. El alta y la edición requieren `dentistry:services:create` y `dentistry:services:update`, respectivamente. La desactivación usa el permiso de edición.
+>
+> El historial requiere además `dentistry:quotations:read`. Asignar según el rol `dentistry:quotations:create` para crear y duplicar, `dentistry:quotations:update` para editar borradores y emitir, `dentistry:quotations:override-price` para personalizar precios y `dentistry:quotations:cancel` para rechazar o anular. Para elegir paciente se necesita el módulo patients y `dentistry:patients:read`. Renovar la sesión tras los cambios en Core.
+
 ## 1. Objetivo
 
 Dejar una organización de Dentistry lista para la demo, con estos datos:

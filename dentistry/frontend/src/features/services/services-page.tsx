@@ -7,12 +7,19 @@ import { PageContainer, PageHeader } from "@/shared/components/layout";
 import { Button, Icons, Select, StatusMessage } from "@/shared/components/ui";
 import { DynamicTable } from "@/shared/components/data-table";
 import { formatMinorCurrency } from "@/shared/utils/formatters";
+import { QuotationHistory, QuotationDetail } from "./quotation-history";
+import { QuotationEditor } from "./quotation-editor";
+import type { Quotation } from "./quotations";
 import { ServiceEditor } from "./service-editor";
 import { catalogKey, listServices, type DentalService } from "./api";
 
 export function ServicesPage() {
   const session = useAuthenticatedSession();
   const can = (action: string) => session.permissions.includes("dentistry:services:" + action);
+  const canReadQuotes = session.permissions.includes("dentistry:quotations:read");
+  const [history, setHistory] = useState(false);
+  const [detail, setDetail] = useState("");
+  const [draft, setDraft] = useState<{ source?: Quotation; duplicate?: boolean }>();
   const [editing, setEditing] = useState<DentalService | null | undefined>();
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState("");
@@ -29,18 +36,45 @@ export function ServicesPage() {
   return (
     <PageContainer>
       <PageHeader
-        title="Servicios"
+        title={canReadQuotes ? "Servicios y cotizaciones" : "Servicios"}
         action={
           <div className="flex flex-wrap gap-2">
             {can("create") && (
-              <Button leftIcon={Icons.plus} onClick={() => setEditing(null)}>
+              <Button variant="outline" leftIcon={Icons.plus} onClick={() => setEditing(null)}>
                 Nuevo servicio
+              </Button>
+            )}
+            {canReadQuotes && session.permissions.includes("dentistry:quotations:create") && (
+              <Button disabled={!catalog.data} onClick={() => setDraft({})}>
+                Cotizar
               </Button>
             )}
           </div>
         }
       />
-      {catalog.isPending ? (
+      {canReadQuotes && (
+        <div className="my-4 flex gap-2 border-b border-border pb-3">
+          <Button
+            size="sm"
+            variant={history ? "ghost" : "secondary"}
+            aria-pressed={!history}
+            onClick={() => setHistory(false)}
+          >
+            Catálogo
+          </Button>
+          <Button
+            size="sm"
+            variant={history ? "secondary" : "ghost"}
+            aria-pressed={history}
+            onClick={() => setHistory(true)}
+          >
+            Cotizaciones
+          </Button>
+        </div>
+      )}
+      {canReadQuotes && history ? (
+        <QuotationHistory open={setDetail} />
+      ) : catalog.isPending ? (
         <StatusMessage variant="loading" message="Cargando servicios…" />
       ) : catalog.isError ? (
         <StatusMessage variant="error" message="No se pudo cargar el catálogo." />
@@ -65,8 +99,8 @@ export function ServicesPage() {
             actionsMode="buttons"
             emptyMessage="No se encontraron servicios"
             columns={[
-              { key: "code", label: "Código", hideOnMobile: true },
               { key: "name", label: "Servicio", sortable: true },
+              { key: "code", label: "Código", hideOnMobile: true },
               { key: "category", label: "Categoría", hideOnMobile: true, sortable: true },
               {
                 key: "basePriceMinor",
@@ -90,6 +124,28 @@ export function ServicesPage() {
             actions={can("update") ? [{ label: "Editar", onClick: setEditing }] : []}
           />
         </>
+      )}
+      {canReadQuotes && detail && (
+        <QuotationDetail
+          id={detail}
+          close={() => setDetail("")}
+          edit={(source, duplicate) => {
+            setDetail("");
+            setDraft({ source, duplicate });
+          }}
+        />
+      )}
+      {canReadQuotes && draft && (
+        <QuotationEditor
+          {...draft}
+          services={services}
+          close={() => setDraft(undefined)}
+          saved={(id) => {
+            setDraft(undefined);
+            setHistory(true);
+            setDetail(id);
+          }}
+        />
       )}
       {editing !== undefined && <ServiceEditor service={editing} close={() => setEditing(undefined)} />}
     </PageContainer>

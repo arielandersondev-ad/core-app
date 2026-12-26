@@ -28,6 +28,11 @@ type ProxyRule = {
 };
 
 const ROUTES: readonly ProxyRule[] = [
+  { method: "GET", pattern: /^quotations$/ },
+  { method: "POST", pattern: /^quotations$/ },
+  { method: "GET", pattern: new RegExp(`^quotations/${UUID}$`) },
+  { method: "PATCH", pattern: new RegExp(`^quotations/${UUID}$`) },
+  { method: "POST", pattern: new RegExp(`^quotations/${UUID}/(issue|reject|cancel)$`) },
   { method: "GET", pattern: /^services$/ },
   { method: "GET", pattern: new RegExp(`^services/${UUID}$`) },
   { method: "POST", pattern: /^services$/ },
