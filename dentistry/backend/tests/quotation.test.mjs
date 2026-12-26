@@ -1,0 +1,176 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+import postgres from '@prisma/orm-postgres/runtime';
+import { isolatedPostgres } from '../../../packages/db/tests/support/isolated-postgres.mjs';
+import contract from '@app/db/src/prisma/generated/contract.json' with { type: 'json' };
+
+process.env.DATABASE_URL =
+  'postgresql://isolated:isolated@127.0.0.1:1/never_connect';
+const { DentalServiceRepository } = await import(
+  '../dist/modules/dental-service/dental-service.repository.js'
+);
+
+async function setup(t) {
+  const isolated = await isolatedPostgres(
+    contract,
+    createRequire(import.meta.url)('pg').types,
+  );
+  t.after(() => isolated.close());
+  const db = postgres({
+    contractJson: contract,
+    binding: { kind: 'pgClient', client: isolated.client },
+    verifyMarker: false,
+  });
+  const actor = {
+    organizationId: randomUUID(),
+    membershipId: randomUUID(),
+    permissions: [],
+  };
+  return { db, actor, catalog: new DentalServiceRepository(db) };
+}
+const { QuotationService } = await import(
+  '../dist/modules/quotation/quotation.service.js'
+);
+const { DraftDto } = await import('../dist/modules/quotation/quotation.dto.js');
+const { plainToInstance } = await import('class-transformer');
+const { validate } = await import('class-validator');
+
+test('valida cantidad, precios, líneas repetidas y fechas de cotización', async () => {
+  const item = {
+    serviceId: randomUUID(),
+    quantity: 1,
+    unitPriceMinor: 0,
+    basePriceMinor: 0,
+  };
+  const errors = (items) =>
+    validate(
+      plainToInstance(DraftDto, { title: 'Consulta', currency: 'BOB', items }),
+    );
+  assert.equal((await errors([item])).length, 0);
+  for (const items of [
+    [],
+    [null],
+    [item, item],
+    [{ ...item, quantity: 0 }],
+    [{ ...item, unitPriceMinor: -1 }],
+    [{ ...item, quantity: 1.5 }],
+  ]) {
+    assert.ok((await errors(items)).length);
+  }
+});
+
+test('cotizaciones por clínica, importes históricos, emisión y control de versiones', async (t) => {
+  const { db, actor, catalog } = await setup(t);
+  const service = new QuotationService(db, {
+    read: async () => ({ modules: ['patients'] }),
+  });
+  actor.permissions.push('dentistry:services:read', 'dentistry:patients:read');
+  const org = actor.organizationId;
+  const { id: patientId } = await db.orm.dentistry.Patient.create({
+    organizationId: org,
+    firstName: 'Ana',
+    lastName: 'Paz',
+    createdByMembershipId: actor.membershipId,
+  });
+  const first = await catalog.save(actor, {
+    name: 'Resina',
+    basePriceMinor: 10000,
+  });
+  const second = await catalog.save(actor, {
+    name: 'Limpieza',
+    basePriceMinor: 15000,
+  });
+  const line = {
+    serviceId: first.id,
+    quantity: 3,
+    basePriceMinor: 10000,
+    unitPriceMinor: 10000,
+  };
+  const draft = { title: 'Restauración', currency: 'BOB', items: [line] };
+  await assert.rejects(
+    service.save(actor, { ...draft, patientId: randomUUID() }),
+    { status: 404 },
+  );
+  await assert.rejects(
+    service.save(actor, { ...draft, validUntilDate: '2026-02-31' }),
+    { status: 400 },
+  );
+  await assert.rejects(service.save(actor, { ...draft, currency: 'USD' }), {
+    status: 409,
+  });
+  const discounted = { ...line, unitPriceMinor: 9500 };
+  await assert.rejects(service.save(actor, { ...draft, items: [discounted] }), {
+    status: 403,
+  });
+  actor.permissions.push('dentistry:quotations:override-price');
+  await assert.rejects(
+    service.save(actor, {
+      ...draft,
+      items: [{ ...line, unitPriceMinor: 2147483647 }],
+    }),
+    { status: 400 },
+  );
+  const { id, rowVersion } = await service.save(actor, draft);
+  const other = { ...actor, organizationId: randomUUID() };
+  await assert.rejects(service.get(other.organizationId, id), { status: 404 });
+  await assert.rejects(service.save(other, draft), { status: 409 });
+  const edit = { id, rowVersion };
+  const items = [
+    discounted,
+    {
+      serviceId: second.id,
+      quantity: 1,
+      basePriceMinor: 15000,
+      unitPriceMinor: 15000,
+    },
+  ];
+  const updated = await service.save(
+    actor,
+    { ...draft, items, patientId, validUntilDate: '2027-01-12' },
+    edit,
+  );
+  assert.equal(updated.totalMinor, 43500);
+  await assert.rejects(service.save(actor, draft, edit), { status: 409 });
+  await assert.rejects(service.transition(actor, id, rowVersion, 'ISSUED'), {
+    status: 409,
+  });
+  const issued = await service.transition(
+    actor,
+    id,
+    updated.rowVersion,
+    'ISSUED',
+  );
+  assert.equal(issued.number, 1);
+  await assert.rejects(
+    service.transition(actor, id, issued.rowVersion, 'ISSUED'),
+    { status: 409 },
+  );
+  await assert.rejects(
+    service.save(actor, draft, { id, rowVersion: issued.rowVersion }),
+    { status: 409 },
+  );
+  await catalog.save(
+    actor,
+    { name: 'Nueva resina', basePriceMinor: 12000, isActive: false },
+    first.id,
+  );
+  await assert.rejects(service.save(actor, draft), { status: 409 });
+  const saved = await service.get(org, id);
+  assert.equal(saved.patientName, 'Ana Paz');
+  assert.deepEqual(
+    saved.items.map((i) => [i.serviceName, i.unitPriceMinor]),
+    [
+      ['Resina', 9500],
+      ['Limpieza', 15000],
+    ],
+  );
+  assert.equal((await service.list(org)).length, 1);
+  assert.equal((await service.list(other.organizationId)).length, 0);
+  await service.transition(actor, id, issued.rowVersion, 'REJECTED');
+  await assert.rejects(
+    service.transition(actor, id, issued.rowVersion + 1, 'CANCELED'),
+    { status: 409 },
+  );
+});

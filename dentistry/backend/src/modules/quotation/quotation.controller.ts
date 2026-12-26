@@ -1,0 +1,90 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import type { DentistryPrincipal } from '../auth/application/contracts/dentistry-principal.js';
+import { CurrentPrincipal } from '../auth/presentation/http/decorators/current-principal.decorator.js';
+import { RequireModule } from '../auth/presentation/http/decorators/require-module.decorator.js';
+import { RequirePermission } from '../auth/presentation/http/decorators/require-permission.decorator.js';
+import { DentistryJwtGuard } from '../auth/presentation/http/guards/dentistry-jwt.guard.js';
+import { DentistryModuleGuard } from '../auth/presentation/http/guards/dentistry-module.guard.js';
+import { DentistryPermissionGuard } from '../auth/presentation/http/guards/dentistry-permission.guard.js';
+import { DraftDto, EditDraftDto, VersionDto } from './quotation.dto.js';
+import { QuotationService } from './quotation.service.js';
+
+@Controller('quotations')
+@UseGuards(DentistryJwtGuard, DentistryPermissionGuard, DentistryModuleGuard)
+@RequireModule('services')
+export class QuotationController {
+  constructor(private readonly quotations: QuotationService) {}
+
+  @Get()
+  @RequirePermission('dentistry:quotations:read')
+  list(@CurrentPrincipal() actor: DentistryPrincipal) {
+    return this.quotations.list(actor.organizationId);
+  }
+  @Get(':id')
+  @RequirePermission('dentistry:quotations:read')
+  get(
+    @CurrentPrincipal() actor: DentistryPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.quotations.get(actor.organizationId, id);
+  }
+  @Post()
+  @RequirePermission('dentistry:quotations:create')
+  create(
+    @CurrentPrincipal() actor: DentistryPrincipal,
+    @Body() body: DraftDto,
+  ) {
+    return this.quotations.save(actor, body);
+  }
+  @Patch(':id')
+  @RequirePermission('dentistry:quotations:update')
+  edit(
+    @CurrentPrincipal() actor: DentistryPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: EditDraftDto,
+  ) {
+    return this.quotations.save(actor, body, {
+      id,
+      rowVersion: body.rowVersion,
+    });
+  }
+
+  @Post(':id/issue')
+  @RequirePermission('dentistry:quotations:update')
+  issue(
+    @CurrentPrincipal() actor: DentistryPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: VersionDto,
+  ) {
+    return this.quotations.transition(actor, id, body.rowVersion, 'ISSUED');
+  }
+
+  @Post(':id/reject')
+  @RequirePermission('dentistry:quotations:cancel')
+  reject(
+    @CurrentPrincipal() actor: DentistryPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: VersionDto,
+  ) {
+    return this.quotations.transition(actor, id, body.rowVersion, 'REJECTED');
+  }
+
+  @Post(':id/cancel')
+  @RequirePermission('dentistry:quotations:cancel')
+  cancel(
+    @CurrentPrincipal() actor: DentistryPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: VersionDto,
+  ) {
+    return this.quotations.transition(actor, id, body.rowVersion, 'CANCELED');
+  }
+}
