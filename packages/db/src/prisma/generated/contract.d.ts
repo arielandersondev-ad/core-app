@@ -30,7 +30,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'d3401a081e31ab8263de8167565fcd474e4c6f432b6c58e8c2b6c69bc6f51317'>;
+  StorageHashBase<'d4ab8362c31defc090bf32ec968a3a27e9736249d984c6d4dc150a28e5357a42'>;
 export type ExecutionHash =
   ExecutionHashBase<'8569265de63db78f5514052213beed39596df742f9565781c103bddb1e0f31a7'>;
 export type ProfileHash =
@@ -671,6 +671,10 @@ export type FieldOutputTypes = {
       readonly organizationId: CodecTypes['pg/uuid@1']['output'];
       readonly patientId: CodecTypes['pg/uuid@1']['output'] | null;
       readonly patientName: CodecTypes['pg/text@1']['output'] | null;
+      readonly issuerName: CodecTypes['pg/text@1']['output'] | null;
+      readonly issuerContact: CodecTypes['pg/text@1']['output'] | null;
+      readonly issuerTimeZone: CodecTypes['pg/text@1']['output'] | null;
+      readonly convertedAt: CodecTypes['pg/timestamptz@1']['output'] | null;
       readonly number: CodecTypes['pg/int4@1']['output'] | null;
       readonly title: CodecTypes['pg/text@1']['output'];
       readonly status: CodecTypes['pg/text@1']['output'];
@@ -717,6 +721,7 @@ export type FieldOutputTypes = {
       readonly organizationId: CodecTypes['pg/uuid@1']['output'];
       readonly patientId: CodecTypes['pg/uuid@1']['output'];
       readonly serviceId: CodecTypes['pg/uuid@1']['output'] | null;
+      readonly quotationId: CodecTypes['pg/uuid@1']['output'] | null;
       readonly title: CodecTypes['pg/text@1']['output'] | null;
       readonly practitionerMembershipId: CodecTypes['pg/uuid@1']['output'] | null;
       readonly status: CodecTypes['pg/text@1']['output'];
@@ -1230,6 +1235,10 @@ export type FieldInputTypes = {
       readonly organizationId: CodecTypes['pg/uuid@1']['input'];
       readonly patientId: CodecTypes['pg/uuid@1']['input'] | null;
       readonly patientName: CodecTypes['pg/text@1']['input'] | null;
+      readonly issuerName: CodecTypes['pg/text@1']['input'] | null;
+      readonly issuerContact: CodecTypes['pg/text@1']['input'] | null;
+      readonly issuerTimeZone: CodecTypes['pg/text@1']['input'] | null;
+      readonly convertedAt: CodecTypes['pg/timestamptz@1']['input'] | null;
       readonly number: CodecTypes['pg/int4@1']['input'] | null;
       readonly title: CodecTypes['pg/text@1']['input'];
       readonly status: CodecTypes['pg/text@1']['input'];
@@ -1276,6 +1285,7 @@ export type FieldInputTypes = {
       readonly organizationId: CodecTypes['pg/uuid@1']['input'];
       readonly patientId: CodecTypes['pg/uuid@1']['input'];
       readonly serviceId: CodecTypes['pg/uuid@1']['input'] | null;
+      readonly quotationId: CodecTypes['pg/uuid@1']['input'] | null;
       readonly title: CodecTypes['pg/text@1']['input'] | null;
       readonly practitionerMembershipId: CodecTypes['pg/uuid@1']['input'] | null;
       readonly status: CodecTypes['pg/text@1']['input'];
@@ -1785,11 +1795,15 @@ export type StorageColumnTypes = {
       readonly updatedByMembershipId: CodecTypes['pg/uuid@1']['output'] | null;
     };
     readonly Quotation: {
+      readonly convertedAt: CodecTypes['pg/timestamptz@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz@1']['output'];
       readonly createdByMembershipId: CodecTypes['pg/uuid@1']['output'];
       readonly currency: CodecTypes['pg/text@1']['output'];
       readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly issuedAt: CodecTypes['pg/timestamptz@1']['output'] | null;
+      readonly issuerContact: CodecTypes['pg/text@1']['output'] | null;
+      readonly issuerName: CodecTypes['pg/text@1']['output'] | null;
+      readonly issuerTimeZone: CodecTypes['pg/text@1']['output'] | null;
       readonly notes: CodecTypes['pg/text@1']['output'] | null;
       readonly number: CodecTypes['pg/int4@1']['output'] | null;
       readonly organizationId: CodecTypes['pg/uuid@1']['output'];
@@ -1843,6 +1857,7 @@ export type StorageColumnTypes = {
       readonly organizationId: CodecTypes['pg/uuid@1']['output'];
       readonly patientId: CodecTypes['pg/uuid@1']['output'];
       readonly practitionerMembershipId: CodecTypes['pg/uuid@1']['output'] | null;
+      readonly quotationId: CodecTypes['pg/uuid@1']['output'] | null;
       readonly serviceId: CodecTypes['pg/uuid@1']['output'] | null;
       readonly startedAt: CodecTypes['pg/timestamptz@1']['output'] | null;
       readonly status: CodecTypes['pg/text@1']['output'];
@@ -2345,11 +2360,15 @@ export type StorageColumnInputTypes = {
       readonly updatedByMembershipId: CodecTypes['pg/uuid@1']['input'] | null;
     };
     readonly Quotation: {
+      readonly convertedAt: CodecTypes['pg/timestamptz@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz@1']['input'];
       readonly createdByMembershipId: CodecTypes['pg/uuid@1']['input'];
       readonly currency: CodecTypes['pg/text@1']['input'];
       readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly issuedAt: CodecTypes['pg/timestamptz@1']['input'] | null;
+      readonly issuerContact: CodecTypes['pg/text@1']['input'] | null;
+      readonly issuerName: CodecTypes['pg/text@1']['input'] | null;
+      readonly issuerTimeZone: CodecTypes['pg/text@1']['input'] | null;
       readonly notes: CodecTypes['pg/text@1']['input'] | null;
       readonly number: CodecTypes['pg/int4@1']['input'] | null;
       readonly organizationId: CodecTypes['pg/uuid@1']['input'];
@@ -2403,6 +2422,7 @@ export type StorageColumnInputTypes = {
       readonly organizationId: CodecTypes['pg/uuid@1']['input'];
       readonly patientId: CodecTypes['pg/uuid@1']['input'];
       readonly practitionerMembershipId: CodecTypes['pg/uuid@1']['input'] | null;
+      readonly quotationId: CodecTypes['pg/uuid@1']['input'] | null;
       readonly serviceId: CodecTypes['pg/uuid@1']['input'] | null;
       readonly startedAt: CodecTypes['pg/timestamptz@1']['input'] | null;
       readonly status: CodecTypes['pg/text@1']['input'];
@@ -6100,6 +6120,26 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                 };
+                readonly issuerName: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly issuerContact: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly issuerTimeZone: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly convertedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz@1';
+                  readonly nullable: true;
+                };
                 readonly number: {
                   readonly nativeType: 'int4';
                   readonly codecId: 'pg/int4@1';
@@ -6176,7 +6216,10 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['organizationId', 'id'] }];
+              uniques: readonly [
+                { readonly columns: readonly ['organizationId', 'id'] },
+                { readonly columns: readonly ['organizationId', 'patientId', 'id'] },
+              ];
               indexes: readonly [
                 {
                   readonly name: 'quotation_number_uidx_7925fbc5';
@@ -6431,6 +6474,11 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/uuid@1';
                   readonly nullable: true;
                 };
+                readonly quotationId: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                };
                 readonly title: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
@@ -6509,6 +6557,7 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [
+                { readonly columns: readonly ['quotationId'] },
                 { readonly columns: readonly ['organizationId', 'id'] },
                 { readonly columns: readonly ['organizationId', 'patientId', 'id'] },
               ];
@@ -6526,6 +6575,12 @@ type ContractBase = Omit<
                   readonly unique: false;
                 },
                 {
+                  readonly name: 'Treatment_organizationId_patientId_quotationId_idx_7c65295d';
+                  readonly prefix: 'Treatment_organizationId_patientId_quotationId_idx';
+                  readonly columns: readonly ['organizationId', 'patientId', 'quotationId'];
+                  readonly unique: false;
+                },
+                {
                   readonly name: 'Treatment_organizationId_serviceId_idx_8c10b794';
                   readonly prefix: 'Treatment_organizationId_serviceId_idx';
                   readonly columns: readonly ['organizationId', 'serviceId'];
@@ -6533,6 +6588,18 @@ type ContractBase = Omit<
                 },
               ];
               foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'dentistry' & NamespaceId;
+                    readonly tableName: 'Treatment';
+                    readonly columns: readonly ['organizationId', 'patientId', 'quotationId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'dentistry' & NamespaceId;
+                    readonly tableName: 'Quotation';
+                    readonly columns: readonly ['organizationId', 'patientId', 'id'];
+                  };
+                },
                 {
                   readonly source: {
                     readonly namespaceId: 'dentistry' & NamespaceId;
@@ -10168,6 +10235,22 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly issuerName: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly issuerContact: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly issuerTimeZone: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly convertedAt: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/timestamptz@1' };
+              };
               readonly number: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -10233,6 +10316,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['organizationId', 'id'];
                 };
               };
+              readonly treatment: {
+                readonly to: {
+                  readonly namespace: 'dentistry' & NamespaceId;
+                  readonly model: 'Treatment';
+                };
+                readonly cardinality: '1:1';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['quotationId'];
+                };
+              };
               readonly items: {
                 readonly to: {
                   readonly namespace: 'dentistry' & NamespaceId;
@@ -10253,6 +10347,10 @@ type ContractBase = Omit<
                 readonly organizationId: { readonly column: 'organizationId' };
                 readonly patientId: { readonly column: 'patientId' };
                 readonly patientName: { readonly column: 'patientName' };
+                readonly issuerName: { readonly column: 'issuerName' };
+                readonly issuerContact: { readonly column: 'issuerContact' };
+                readonly issuerTimeZone: { readonly column: 'issuerTimeZone' };
+                readonly convertedAt: { readonly column: 'convertedAt' };
                 readonly number: { readonly column: 'number' };
                 readonly title: { readonly column: 'title' };
                 readonly status: { readonly column: 'status' };
@@ -10459,6 +10557,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly quotationId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
               readonly title: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -10539,6 +10641,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['organizationId', 'id'];
                 };
               };
+              readonly quotation: {
+                readonly to: {
+                  readonly namespace: 'dentistry' & NamespaceId;
+                  readonly model: 'Quotation';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['organizationId', 'patientId', 'quotationId'];
+                  readonly targetFields: readonly ['organizationId', 'patientId', 'id'];
+                };
+              };
               readonly appointments: {
                 readonly to: {
                   readonly namespace: 'dentistry' & NamespaceId;
@@ -10603,6 +10716,7 @@ type ContractBase = Omit<
                 readonly organizationId: { readonly column: 'organizationId' };
                 readonly patientId: { readonly column: 'patientId' };
                 readonly serviceId: { readonly column: 'serviceId' };
+                readonly quotationId: { readonly column: 'quotationId' };
                 readonly title: { readonly column: 'title' };
                 readonly practitionerMembershipId: { readonly column: 'practitionerMembershipId' };
                 readonly status: { readonly column: 'status' };

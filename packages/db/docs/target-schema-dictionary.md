@@ -692,6 +692,7 @@ Campos comunes: `id`, `organizationId`, `createdByMembershipId`, `updatedByMembe
 | `currency` | text? | M | Obligatorio si existe precio acordado. Una sola moneda por tratamiento: sus pagos usan la misma y no puede cambiar con pagos registrados. |
 | `diagnosis → diagnosisSummary` | text? | R | Justificación diagnóstica narrativa. |
 | `notes` | text? | C | Aclaraciones del tratamiento individual. |
+| `quotationId` | UUID? | A | Cotización de origen del mismo paciente y organización. |
 
 FK compuestas a Patient y DentalService. Mantener relaciones existentes con citas/atenciones/pagos/archivos. Un campo treatmentId singular no resuelve varios tratamientos por atención: el módulo medio deberá añadir su relación explícita cuando se cierre ese requisito. No crear TreatmentPlan ni EncounterProcedure como parte de la versión base.
 
@@ -1044,7 +1045,7 @@ La gestión de DentalService vuelve a estar disponible con el módulo services. 
 
 ### `Quotation`
 
-Presupuesto comercial de `organizationId` con `title`, `notes`, `currency`, `totalMinor`, `validUntilDate`, autoría y fechas. `patientId` y `patientName` son opcionales. Al emitir se asignan `number` único por organización e `issuedAt`. El campo `status` distingue DRAFT, ISSUED, REJECTED y CANCELED. `rowVersion` controla escrituras concurrentes.
+Presupuesto comercial de `organizationId` con `title`, `notes`, `currency`, `totalMinor`, `validUntilDate`, autoría y fechas. `patientId` y `patientName` son opcionales. Al emitir se asignan `number` único por organización e `issuedAt`. Al emitir se conservan `issuerName`, `issuerContact` e `issuerTimeZone` para el PDF. El campo `status` distingue DRAFT, ISSUED, REJECTED y CANCELED. Una emitida con `convertedAt` se presenta como CONVERTED y queda vinculada a un único tratamiento. `rowVersion` controla escrituras concurrentes.
 
 ### `QuotationItem`
 
