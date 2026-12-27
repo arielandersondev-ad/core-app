@@ -293,3 +293,116 @@ test('convertir asigna una sola vez, conserva la oferta y los abonos reducen el 
   assert.equal(page.items.length, 1);
   assert.equal(page.items[0].balanceMinor, 27500);
 });
+
+async function setupPlan(t) {
+  const { db, actor, catalog } = await setup(t);
+  const { PrismaTreatmentRepository } = await import(
+    '../dist/modules/treatment/infrastructure/prisma-treatment.repository.js'
+  );
+  const { TreatmentPlanUseCase } = await import(
+    '../dist/modules/treatment/application/use-case/treatment-plan.use-case.js'
+  );
+  const { organizationId, membershipId } = actor;
+  actor.permissions.push(
+    'dentistry:services:read',
+    'dentistry:quotations:read',
+    'dentistry:patients:read',
+    'dentistry:treatments:create',
+  );
+  const modules = ['patients', 'treatments', 'services', 'odontogram'];
+  const plans = { read: async () => ({ modules }) };
+  const quotes = new QuotationService(db, plans);
+  const { id: patientId } = await db.orm.dentistry.Patient.create({
+    organizationId,
+    firstName: 'Eva',
+    lastName: 'Reyes',
+    createdByMembershipId: membershipId,
+  });
+  const { id: serviceId } = await catalog.save(actor, {
+    name: 'Resina',
+    basePriceMinor: 12500,
+  });
+  const draft = await quotes.save(actor, {
+    title: 'Restauraciones',
+    currency: 'BOB',
+    items: [
+      { serviceId, quantity: 1, basePriceMinor: 12500, unitPriceMinor: 12500 },
+    ],
+  });
+  const issued = await quotes.transition(
+    actor,
+    draft.id,
+    draft.rowVersion,
+    'ISSUED',
+  );
+  const { id } = await quotes.convert(actor, draft.id, {
+    title: 'Restauraciones',
+    patientId,
+    rowVersion: issued.rowVersion,
+  });
+  const scope = { organizationId, patientId };
+  const repository = new PrismaTreatmentRepository(db);
+  const plan = new TreatmentPlanUseCase(
+    { assertPatient: async () => {} },
+    repository,
+  );
+  const { items } = await quotes.get(organizationId, draft.id);
+  const step = {
+    id: randomUUID(),
+    quotationItemId: items[0].id,
+    targetType: 'TOOTH',
+    toothNumber: '16',
+    description: 'Resina',
+  };
+  return {
+    db,
+    scope,
+    plan,
+    plans,
+    repository,
+    step,
+    id,
+    membershipId,
+    serviceId,
+  };
+}
+
+test('plan clínico por servicio, reintentos, paciente, pieza, cancelación y cierre', async (t) => {
+  const { db, scope, plan, repository, step, id, membershipId } =
+    await setupPlan(t);
+  const add = (input) => plan.add(scope, id, membershipId, input);
+  assert.deepEqual(await plan.list(scope, id), []);
+  await assert.rejects(plan.list({ ...scope, patientId: randomUUID() }, id), {
+    status: 404,
+  });
+  await assert.rejects(
+    plan.list({ ...scope, organizationId: randomUUID() }, id),
+    { status: 404 },
+  );
+  await assert.rejects(add({ ...step, quotationItemId: randomUUID() }), {
+    status: 404,
+  });
+  await assert.rejects(add({ ...step, toothNumber: '49' }), { status: 400 });
+  await assert.rejects(
+    add({ ...step, targetType: 'REGION', toothNumber: undefined }),
+    { status: 400 },
+  );
+  const first = await add(step);
+  assert.equal(first[0].status, 'PLANNED');
+  assert.deepEqual(await add(step), first);
+  await assert.rejects(add({ ...step, toothNumber: '17' }), { status: 409 });
+  assert.equal(
+    (await add({ ...step, id: randomUUID(), toothNumber: '17' })).length,
+    2,
+  );
+  assert.equal(
+    (await plan.cancel(scope, id, membershipId, step.id))[0].status,
+    'CANCELED',
+  );
+  assert.equal((await repository.findById(scope, id)).balanceMinor, 12500);
+  await db.orm.dentistry.Treatment.where({ ...scope, id }).update({
+    status: 'CANCELED',
+  });
+  await assert.rejects(add({ ...step, id: randomUUID() }), { status: 409 });
+  assert.equal((await plan.list(scope, id)).length, 2);
+});

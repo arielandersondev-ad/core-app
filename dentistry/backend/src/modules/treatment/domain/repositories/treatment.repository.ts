@@ -1,3 +1,4 @@
+import type { PlanChange, PlannedProcedure } from '../treatment-plan.js';
 import type { PaginatedResult } from '../../../../common/pagination/pagination.js';
 import type {
   TreatmentStatus,
@@ -38,6 +39,12 @@ export type TreatmentChange = {
 };
 
 export abstract class TreatmentRepository {
+  abstract plan(
+    scope: TreatmentScope,
+    treatmentId: string,
+    change?: PlanChange,
+  ): Promise<PlannedProcedure[]>;
+
   abstract findPage(
     filters: FindTreatmentsFilters,
   ): Promise<PaginatedResult<TreatmentWithBalance>>;

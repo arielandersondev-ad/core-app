@@ -20,8 +20,15 @@ Todas bajo `patients/:patientId/treatments`, con `@RequireModule('treatments')`.
 | GET | `/:treatmentId` | `dentistry:treatments:read` |
 | POST | `/` | `dentistry:treatments:create` |
 | PATCH | `/:treatmentId` | `dentistry:treatments:update` |
+| GET | `/:treatmentId/procedures` | `dentistry:treatments:read` |
+| POST | `/:treatmentId/procedures` | `dentistry:treatments:update` |
+| POST | `/:treatmentId/procedures/:stepId/cancel` | `dentistry:treatments:update` |
 
-La respuesta incluye `paidMinor` y `balanceMinor` (`null` si no hay presupuesto).
+Cada servicio de la cotización convertida admite varios pasos independientes de la cantidad facturada.
+El alta recibe un UUID `id` para reintentos, `quotationItemId`, descripción y objetivo clínico.
+Solo se cancelan pasos pendientes. El plan se conserva al cerrar el tratamiento y no modifica importes.
+
+La respuesta del tratamiento incluye `paidMinor` y `balanceMinor` (`null` si no hay presupuesto).
 
 ## Reglas
 

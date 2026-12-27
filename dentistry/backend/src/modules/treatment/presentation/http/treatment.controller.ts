@@ -26,6 +26,8 @@ import {
   ListTreatmentsQueryDto,
   UpdateTreatmentDto,
 } from '../dto/treatment.dto.js';
+import { TreatmentPlanUseCase } from '../../application/use-case/treatment-plan.use-case.js';
+import { PlanStepDto } from '../dto/plan-step.dto.js';
 import { TreatmentResponseDto } from '../dto/treatment.response.dto.js';
 
 type TreatmentPage = {
@@ -38,6 +40,7 @@ type TreatmentPage = {
 @RequireModule('treatments')
 export class TreatmentController {
   constructor(
+    private readonly plan: TreatmentPlanUseCase,
     private readonly listUseCase: ListTreatmentsUseCase,
     private readonly getUseCase: GetTreatmentUseCase,
     private readonly createUseCase: CreateTreatmentUseCase,
@@ -62,6 +65,51 @@ export class TreatmentController {
       items: result.items.map(TreatmentResponseDto.fromEntity),
       pagination: result.pagination,
     };
+  }
+
+  @Get(':treatmentId/procedures')
+  @RequirePermission('dentistry:treatments:read')
+  listSteps(
+    @CurrentPrincipal() principal: DentistryPrincipal,
+    @Param('patientId', ParseUUIDPipe) patientId: string,
+    @Param('treatmentId', ParseUUIDPipe) treatmentId: string,
+  ) {
+    return this.plan.list(
+      { organizationId: principal.organizationId, patientId },
+      treatmentId,
+    );
+  }
+
+  @Post(':treatmentId/procedures')
+  @RequirePermission('dentistry:treatments:update')
+  addStep(
+    @CurrentPrincipal() principal: DentistryPrincipal,
+    @Param('patientId', ParseUUIDPipe) patientId: string,
+    @Param('treatmentId', ParseUUIDPipe) treatmentId: string,
+    @Body() dto: PlanStepDto,
+  ) {
+    return this.plan.add(
+      { organizationId: principal.organizationId, patientId },
+      treatmentId,
+      principal.membershipId,
+      dto,
+    );
+  }
+
+  @Post(':treatmentId/procedures/:stepId/cancel')
+  @RequirePermission('dentistry:treatments:update')
+  cancelStep(
+    @CurrentPrincipal() principal: DentistryPrincipal,
+    @Param('patientId', ParseUUIDPipe) patientId: string,
+    @Param('treatmentId', ParseUUIDPipe) treatmentId: string,
+    @Param('stepId', ParseUUIDPipe) stepId: string,
+  ) {
+    return this.plan.cancel(
+      { organizationId: principal.organizationId, patientId },
+      treatmentId,
+      principal.membershipId,
+      stepId,
+    );
   }
 
   @Get(':treatmentId')

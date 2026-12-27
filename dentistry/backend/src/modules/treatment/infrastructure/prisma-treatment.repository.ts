@@ -1,4 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import {
+  CLOSED_TREATMENT_STATUSES,
+  type TreatmentStatus,
+} from '../domain/entities/treatment.entity.js';
+import type { PlanChange } from '../domain/treatment-plan.js';
+import { TreatmentErrors } from '../application/treatment.errors.js';
+import {
+  ConflictException,
+  NotFoundException,
+  Injectable,
+} from '@nestjs/common';
 import type { TransactionContext } from '../../../common/infrastructure/prisma-tx.js';
 import { PrismaService } from '../../../common/infrastructure/prisma.service.js';
 import {
@@ -29,6 +39,106 @@ type Client = Pick<TransactionContext, 'orm'>;
 export class PrismaTreatmentRepository extends TreatmentRepository {
   constructor(private readonly prisma: PrismaService) {
     super();
+  }
+
+  async plan(scope: TreatmentScope, treatmentId: string, change?: PlanChange) {
+    return this.prisma.transaction(async (tx) => {
+      if (change) await lockTreatmentBalance(tx, treatmentId);
+      const { Treatment, TreatmentProcedure, QuotationItem } = tx.orm.dentistry;
+      const treatment = await Treatment.first({ ...scope, id: treatmentId });
+      if (!treatment?.quotationId) throw TreatmentErrors.treatmentNotFound();
+      if (
+        change &&
+        CLOSED_TREATMENT_STATUSES.includes(treatment.status as TreatmentStatus)
+      ) {
+        throw TreatmentErrors.closed();
+      }
+      const where = { ...scope, treatmentId };
+      const rows = await TreatmentProcedure.where(where)
+        .orderBy((step) => step.position.asc())
+        .all();
+      if (change?.kind === 'add') {
+        const { step, actorMembershipId } = change;
+        const item = await QuotationItem.first({
+          organizationId: scope.organizationId,
+          quotationId: treatment.quotationId,
+          id: step.quotationItemId,
+        });
+        if (!item)
+          throw new NotFoundException(
+            'Servicio no encontrado en la cotización del tratamiento.',
+          );
+        const existing = rows.find((row) => row.id === step.id);
+        if (existing) {
+          if (
+            existing.createdByMembershipId !== actorMembershipId ||
+            Object.entries(step).some(
+              ([key, value]) => existing[key as keyof typeof step] !== value,
+            )
+          ) {
+            throw new ConflictException(
+              'Ya existe otro paso con ese identificador.',
+            );
+          }
+        } else {
+          rows.push(
+            await TreatmentProcedure.create({
+              ...where,
+              ...step,
+              createdByMembershipId: actorMembershipId,
+              position: (rows.at(-1)?.position ?? -1) + 1,
+            }),
+          );
+        }
+      }
+      if (change?.kind === 'cancel') {
+        const index = rows.findIndex(
+          (row) => row.id === change.id && row.quotationItemId,
+        );
+        if (index === -1)
+          throw new NotFoundException('Paso no encontrado en el plan.');
+        const row = rows[index];
+        const updated = await TreatmentProcedure.where({
+          ...where,
+          id: row.id,
+          status: 'PLANNED',
+          rowVersion: row.rowVersion,
+        }).update({
+          status: 'CANCELED',
+          rowVersion: row.rowVersion + 1,
+          updatedByMembershipId: change.actorMembershipId,
+        });
+        if (!updated)
+          throw new ConflictException(
+            'Solo se pueden cancelar pasos pendientes. Actualiza el plan.',
+          );
+        rows[index] = updated;
+      }
+      return rows.flatMap(
+        ({
+          id,
+          quotationItemId,
+          targetType,
+          toothNumber,
+          targetDescription,
+          description,
+          status,
+        }) =>
+          quotationItemId
+            ? [
+                {
+                  id,
+                  quotationItemId,
+                  targetType,
+                  toothNumber,
+                  targetDescription,
+                  description,
+                  status,
+                },
+              ]
+            : [],
+      );
+    });
   }
 
   async findPage(
