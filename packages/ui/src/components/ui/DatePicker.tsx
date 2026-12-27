@@ -174,7 +174,7 @@ export function DatePicker({
   return (
     <div
       ref={containerRef}
-      className={`relative flex flex-col gap-1 w-full ${className}`}
+      className={`relative min-w-0 flex flex-col gap-1 w-full ${className}`}
     >
       {label && <Label htmlFor={id}>{label}</Label>}
 
@@ -188,7 +188,7 @@ export function DatePicker({
           onBlur={handleBlur}
           disabled={disabled}
           placeholder={placeholder}
-          className={`${heightClass} w-full pl-3 pr-9 rounded-md bg-[var(--surface)] border ${
+          className={`${heightClass} w-full pl-3 pr-9 ui-field border ${
             error
               ? "border-[var(--danger)] ring-1 ring-[var(--danger)]/30"
               : isOpen
@@ -202,7 +202,7 @@ export function DatePicker({
           type="button"
           disabled={disabled}
           onClick={() => !disabled && setIsOpen((prev) => !prev)}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--primary)] transition-colors p-1 rounded-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--primary)] transition-colors p-1 rounded-full cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           title="Abrir calendario"
           aria-label="Abrir calendario"
         >
@@ -220,14 +220,14 @@ export function DatePicker({
         <div
           role="dialog"
           aria-label="Selector de fecha"
-          className="absolute z-50 top-full mt-1.5 left-0 w-64 bg-[var(--surface-elevated)] border border-[var(--border)] rounded-md shadow-xl p-3 animate-in fade-in-0 zoom-in-95 duration-100"
+          className="absolute z-50 top-full mt-1.5 left-0 w-64 ui-float p-3 animate-in fade-in-0 zoom-in-95 duration-100"
         >
           {/* Header con mes, año y navegación */}
           <div className="flex items-center justify-between mb-2">
             <button
               type="button"
               onClick={handlePrevMonth}
-              className="p-1 rounded-md text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--surface-subtle)] cursor-pointer"
+              className="p-1 rounded-full text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--surface-subtle)] cursor-pointer"
               aria-label="Mes anterior"
             >
               <svg
@@ -249,7 +249,7 @@ export function DatePicker({
             <button
               type="button"
               onClick={handleNextMonth}
-              className="p-1 rounded-md text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--surface-subtle)] cursor-pointer"
+              className="p-1 rounded-full text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--surface-subtle)] cursor-pointer"
               aria-label="Mes siguiente"
             >
               <svg
@@ -296,9 +296,9 @@ export function DatePicker({
                   key={day}
                   type="button"
                   onClick={() => handleSelectDay(day)}
-                  className={`w-7 h-7 rounded-md text-xs flex items-center justify-center font-medium transition-colors cursor-pointer ${
+                  className={`size-7 tabular-nums rounded-full text-xs flex items-center justify-center font-medium transition-colors cursor-pointer ${
                     isSelected
-                      ? "bg-[var(--primary)] text-[var(--primary-foreground)] font-bold shadow-xs"
+                      ? "bg-[var(--primary)] text-[var(--primary-foreground)] font-medium shadow-xs"
                       : isToday
                         ? "border border-[var(--primary)] text-[var(--primary)] font-semibold hover:bg-[var(--surface-subtle)]"
                         : "text-[var(--foreground)] hover:bg-[var(--surface-subtle)]"

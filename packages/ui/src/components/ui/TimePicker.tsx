@@ -122,7 +122,7 @@ export function TimePicker({
   return (
     <div
       ref={containerRef}
-      className={`relative flex flex-col gap-1 w-full ${className}`}
+      className={`relative min-w-0 flex flex-col gap-1 w-full ${className}`}
     >
       {label && <Label htmlFor={id}>{label}</Label>}
 
@@ -136,7 +136,7 @@ export function TimePicker({
           onBlur={handleBlur}
           disabled={disabled}
           placeholder={placeholder}
-          className={`${heightClass} w-full pl-3 pr-9 rounded-md bg-[var(--surface)] border ${
+          className={`${heightClass} w-full pl-3 pr-9 ui-field border ${
             error
               ? "border-[var(--danger)] ring-1 ring-[var(--danger)]/30"
               : isOpen
@@ -150,7 +150,7 @@ export function TimePicker({
           type="button"
           disabled={disabled}
           onClick={() => !disabled && setIsOpen((prev) => !prev)}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--primary)] transition-colors p-1 rounded-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--primary)] transition-colors p-1 rounded-full cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           title="Abrir selector de hora"
           aria-label="Abrir selector de hora"
         >
@@ -168,9 +168,9 @@ export function TimePicker({
         <div
           role="dialog"
           aria-label="Selector de hora"
-          className="absolute z-50 top-full mt-1.5 left-0 w-60 bg-[var(--surface-elevated)] border border-[var(--border)] rounded-md shadow-xl p-3 animate-in fade-in-0 zoom-in-95 duration-100"
+          className="absolute z-50 top-full mt-1.5 left-0 w-60 ui-float p-3 animate-in fade-in-0 zoom-in-95 duration-100"
         >
-          <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] font-semibold mb-2">
+          <div className="ui-caption mb-2">
             Horarios frecuentes
           </div>
 
@@ -183,9 +183,9 @@ export function TimePicker({
                   key={slot}
                   type="button"
                   onClick={() => handleSelectSlot(slot)}
-                  className={`py-1 rounded-md text-xs font-mono transition-colors cursor-pointer text-center ${
+                  className={`py-2 rounded-full text-xs tabular-nums transition-colors cursor-pointer text-center ${
                     isSelected
-                      ? "bg-[var(--primary)] text-[var(--primary-foreground)] font-bold shadow-xs"
+                      ? "bg-[var(--primary)] text-[var(--primary-foreground)] font-medium shadow-xs"
                       : "bg-[var(--surface-subtle)] text-[var(--foreground)] hover:bg-[var(--primary-subtle)] hover:text-[var(--primary)]"
                   }`}
                 >
