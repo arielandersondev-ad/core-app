@@ -10,7 +10,7 @@ export function Label({ children, htmlFor, className = "" }: LabelProps) {
   return (
     <label
       htmlFor={htmlFor}
-      className={`block text-[11px] font-mono font-medium uppercase tracking-wider text-[var(--muted)] mb-1 ${className}`}
+      className={`block ui-caption mb-0.5 ${className}`}
     >
       {children}
     </label>

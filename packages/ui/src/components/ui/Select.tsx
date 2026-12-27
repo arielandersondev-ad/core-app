@@ -28,16 +28,16 @@ export function Select({
   const heightClass = selectSize === "sm" ? "h-9 text-xs" : "h-11 text-sm";
 
   return (
-    <div className="flex flex-col gap-1 w-full">
+    <div className="flex min-w-0 flex-col gap-1 w-full">
       {label && <Label htmlFor={id}>{label}</Label>}
       <div className="relative w-full">
         <select
           id={id}
           disabled={disabled}
           {...props}
-          className={`${heightClass} w-full px-3 pr-8 bg-[var(--surface)] border ${
+          className={`${heightClass} w-full px-3 pr-8 ui-field border ${
             error ? "border-[var(--danger)] ring-1 ring-[var(--danger)]/30" : "border-[var(--border-strong)]"
-          } rounded-md text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]/30 focus:border-[var(--primary)] transition-all disabled:opacity-50 disabled:cursor-not-allowed appearance-none cursor-pointer ${className}`}
+          } text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]/30 focus:border-[var(--primary)] disabled:opacity-50 disabled:cursor-not-allowed appearance-none cursor-pointer ${className}`}
         >
           {options
             ? options.map((opt) => (
@@ -53,7 +53,7 @@ export function Select({
           </svg>
         </div>
       </div>
-      {error && <p className="text-[11px] text-[var(--danger)] font-medium">{error}</p>}
+      {error && <p className="text-xs text-[var(--danger)] font-medium">{error}</p>}
     </div>
   );
 }
