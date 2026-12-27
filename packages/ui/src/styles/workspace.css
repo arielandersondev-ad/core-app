@@ -1,5 +1,6 @@
 /* Las capas se calculan dentro del tema activo, también en Storybook. */
 .workspace {
+  isolation: isolate;
   --panel-radius: 1.5rem;
   --ambient-light: color-mix(in oklab, var(--surface-elevated) 66%, transparent);
   --ambient-sheen: color-mix(in oklab, var(--surface-elevated) 25%, transparent);
@@ -44,6 +45,33 @@
   --surface-shadow: 0 12px 36px rgb(0 0 0 / .11);
   --ambient-a: color-mix(in oklab, var(--primary) 20%, transparent);
   --ambient-b: color-mix(in oklab, var(--secondary) 22%, transparent);
+}
+
+/* La ilustración queda fija detrás del contenido, incluso al desplazar las listas. */
+.anthill {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  color: color-mix(in oklab, var(--primary) 65%, var(--secondary));
+  --nest-room: color-mix(in oklab, currentColor 35%, var(--background));
+  --nest-seed: var(--secondary);
+  opacity: .15;
+}
+.dark .anthill {
+  color: color-mix(in oklab, var(--primary) 72%, var(--muted));
+  --nest-seed: var(--gold-accent);
+  opacity: .12;
+}
+.anthill-portrait { display: none; }
+@media (orientation: portrait) {
+  .anthill-landscape { display: none; }
+  .anthill-portrait { display: block; }
+}
+@media print, (forced-colors: active), (prefers-reduced-transparency: reduce) {
+  .workspace .anthill { display: none; }
 }
 
 .workspace-panel, .workspace-rail, .workspace-dock {

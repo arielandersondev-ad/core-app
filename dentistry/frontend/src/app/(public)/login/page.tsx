@@ -1,3 +1,4 @@
+import { AnthillBackground } from "@app/ui/anthill";
 import Image from "next/image";
 import Link from "next/link";
 import { LoginForm } from "@/features/auth/components/login-form";
@@ -11,6 +12,7 @@ export default async function LoginPage({ searchParams }: {
   const { returnTo, reason } = await searchParams;
   return (
     <main className="workspace min-h-0 flex-1 overflow-y-auto bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
+      <AnthillBackground />
       <div className="mx-auto grid min-h-full max-w-5xl content-center gap-6 py-4 md:grid-cols-2 md:items-center md:gap-12 lg:gap-20">
         <div className="grid min-h-28 place-items-center ui-surface md:min-h-[30rem]">
           <Image

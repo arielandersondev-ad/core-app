@@ -1,3 +1,4 @@
+import { AnthillBackground } from "@app/ui/anthill";
 import type { ReactNode } from "react";
 import { AppSidebar } from "./app-sidebar";
 import { AppNavbar } from "./app-navbar";
@@ -34,6 +35,7 @@ const MAIN_SCROLLBAR =
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className={`workspace flex h-dvh ${SHELL_SPACING}`}>
+      <AnthillBackground />
       {/* Barra lateral desplegable desde 768 px */}
       <div className="hidden md:flex">
         <AppSidebar />

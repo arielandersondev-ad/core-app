@@ -1,3 +1,4 @@
+import { AnthillBackground } from "@app/ui/anthill";
 import Link from "next/link";
 import { LoginForm } from "@/features/auth/components/login-form";
 import { CrowAntBrand } from "@/shared/components/brand/CrowAntBrand";
@@ -6,7 +7,7 @@ import { ThemeToggle } from "@/shared/components/theme-toggle/theme-toggle";
 export default function LoginPage({ returnTo }: { returnTo?: string }) {
   return (
     <main className="workspace relative min-h-dvh overflow-hidden bg-background text-foreground">
-      <div className="pointer-events-none absolute inset-0 opacity-[0.045] [background-image:linear-gradient(var(--foreground)_1px,transparent_1px),linear-gradient(90deg,var(--foreground)_1px,transparent_1px)] [background-size:64px_64px]" />
+      <AnthillBackground />
 
       <div className="relative grid min-h-dvh lg:grid-cols-[1.05fr_0.95fr]">
         <section className="hidden border-r border-border bg-surface/55 p-12 lg:flex lg:flex-col xl:p-16">

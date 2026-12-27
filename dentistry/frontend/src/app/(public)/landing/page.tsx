@@ -1,3 +1,4 @@
+import { AnthillBackground } from "@app/ui/anthill";
 import { BrandMark } from "@/shared/components/layout/brand-mark";
 import Link from "next/link";
 import { PRODUCT_NAME } from "@/shared/brand/brand";
@@ -5,6 +6,7 @@ import { PRODUCT_NAME } from "@/shared/brand/brand";
 export default function LandingPage() {
   return (
     <div className="workspace min-h-dvh overflow-y-auto text-[var(--foreground)] flex flex-col justify-between">
+      <AnthillBackground />
       {/* Header */}
       <header className="ui-surface mx-3 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-3xl p-3 sm:mx-6 sm:mt-6 sm:px-6">
         <div className="flex items-center gap-2.5">

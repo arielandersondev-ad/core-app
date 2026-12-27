@@ -1,3 +1,4 @@
+import { AnthillBackground } from "@app/ui/anthill";
 import type { ReactNode } from "react";
 import { AppSidebar } from "./app-sidebar";
 import type { NavigationItem } from "@/shared/navigation/navigation.types";
@@ -12,6 +13,7 @@ type AppShellProps = {
 export function AppShell({ children, navigationItems }: AppShellProps) {
   return (
     <div className="workspace flex h-dvh max-h-dvh min-h-0 w-full overflow-hidden">
+      <AnthillBackground />
       <div className="hidden shrink-0 lg:block">
         <AppSidebar items={navigationItems} />
       </div>

@@ -1,3 +1,4 @@
+import { AnthillBackground } from "@app/ui/anthill";
 import Link from "next/link";
 import { CrowAntBrand } from "@/shared/components/brand/CrowAntBrand";
 import { ThemeToggle } from "@/shared/components/theme-toggle/theme-toggle";
@@ -34,7 +35,7 @@ const principles = [
 export default function LandingPage() {
   return (
     <main className="workspace relative min-h-screen overflow-hidden bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
-      <div className="pointer-events-none absolute inset-0 opacity-[0.045] [background-image:linear-gradient(var(--foreground)_1px,transparent_1px),linear-gradient(90deg,var(--foreground)_1px,transparent_1px)] [background-size:72px_72px]" />
+      <AnthillBackground />
       <div className="pointer-events-none absolute left-5 top-0 h-[540px] w-px bg-gradient-to-b from-primary via-primary/40 to-transparent sm:left-10" />
       <div className="pointer-events-none absolute left-[17px] top-32 size-[7px] bg-primary sm:left-[37px]" />
 
