@@ -115,6 +115,9 @@ const ROUTES: readonly ProxyRule[] = [
   { method: "POST", pattern: new RegExp(`^patients/${UUID}/treatments$`) },
   { method: "GET", pattern: new RegExp(`^patients/${UUID}/treatments/${UUID}$`) },
   { method: "PATCH", pattern: new RegExp(`^patients/${UUID}/treatments/${UUID}$`) },
+  { method: "GET", pattern: new RegExp(`^patients/${UUID}/treatments/${UUID}/procedures$`) },
+  { method: "POST", pattern: new RegExp(`^patients/${UUID}/treatments/${UUID}/procedures$`) },
+  { method: "POST", pattern: new RegExp(`^patients/${UUID}/treatments/${UUID}/procedures/${UUID}/cancel$`) },
   { method: "GET", pattern: new RegExp(`^patients/${UUID}/treatments/${UUID}/account$`) },
   { method: "POST", pattern: new RegExp(`^patients/${UUID}/treatments/${UUID}/payments$`) },
   {

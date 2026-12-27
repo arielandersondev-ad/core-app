@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { PatientContextBoundary } from "@/features/clinical-encounter/components/patient-context-boundary";
 import { PatientTabs } from "@/features/patient/components/patient-tabs";
 import { QuotationDetail } from "@/features/services/quotation-history";
+import { TreatmentPlan } from "./treatment-plan";
 import { TreatmentModal } from "@/features/billing/components/treatment-modal";
 import { TreatmentPaymentDialog } from "@/features/billing/components/treatment-payment-dialog";
 import { VoidPaymentModal } from "@/features/billing/components/void-payment-modal";
@@ -159,6 +160,7 @@ function TreatmentCard({
   onVoid: (payment: Payment) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [showPlan, setShowPlan] = useState(false);
   const [showQuote, setShowQuote] = useState(false);
   const session = useAuthenticatedSession();
   const quotationId = isModuleEnabled(session.plan, "services") && session.permissions.includes("dentistry:quotations:read")
@@ -184,6 +186,11 @@ function TreatmentCard({
               Ver servicios cotizados
             </Button>
           )}
+          {quotationId && (
+            <Button variant="outline" size="sm" aria-expanded={showPlan} onClick={() => setShowPlan(!showPlan)}>
+              {showPlan ? "Ocultar plan clínico" : "Plan clínico"}
+            </Button>
+          )}
           {collectable && (
             <Button variant="primary" size="sm" leftIcon={Icons.payments} onClick={() => onCollect(treatment)}>
               Registrar abono
@@ -202,6 +209,9 @@ function TreatmentCard({
         </dl>
       ) : (
         <p className="mt-3 text-sm text-muted">Sin presupuesto definido: aún no admite abonos.</p>
+      )}
+      {showPlan && quotationId && (
+        <TreatmentPlan patientId={patientId} treatment={treatment} quotationId={quotationId} />
       )}
       {showQuote && quotationId && <QuotationDetail id={quotationId} close={() => setShowQuote(false)} />}
       {open && <Movements patientId={patientId} treatment={treatment} canVoid={canVoid} onVoid={onVoid} />}

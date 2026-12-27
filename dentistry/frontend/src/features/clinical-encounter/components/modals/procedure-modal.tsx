@@ -1,5 +1,6 @@
 "use client";
 
+import { interventions } from "@/features/odontogram/classification";
 import { ClassificationFields } from "../procedure-classification";
 import type { ProcedureClassification, ServiceOption } from "../../types/clinical-encounter";
 
@@ -80,7 +81,27 @@ export function ProcedureModal({
 
   const available = defaultTreatmentId
     ? treatmentProcedures.filter((item) => item.treatmentId === defaultTreatmentId)
-    : treatmentProcedures;
+    : treatmentProcedures.filter((item) => !item.plannedTarget);
+  const planned = available.find((item) => item.id === treatmentProcedureId)?.plannedTarget;
+
+  function selectStep(id: string) {
+    const step = available.find((item) => item.id === id)?.plannedTarget;
+    if (planned || step) resetForm();
+    setTreatmentProcedureId(id);
+    if (!step) return;
+    setTargetType(step.targetType);
+    setToothNumber(step.toothNumber ?? "");
+    setTargetDescription(step.targetDescription ?? "");
+    setDescription(step.description);
+    const service = services?.find((item) => item.id === step.serviceId);
+    if (step.targetType === "TOOTH" && service) {
+      const suggested = service.defaultIntervention;
+      setClassification({
+        serviceId: service.id,
+        intervention: suggested && Object.hasOwn(interventions, suggested) ? suggested : undefined,
+      });
+    }
+  }
 
   const options = [
     { value: "", label: "Sin vincular a un plan" },
@@ -145,9 +166,23 @@ export function ProcedureModal({
       }
     >
       <div className="space-y-4">
+        <Combobox
+          id="ce-proc-link"
+          label="Vínculo al plan (opcional)"
+          options={options}
+          value={treatmentProcedureId}
+          onChange={selectStep}
+          searchPlaceholder="Buscar procedimiento del plan…"
+          selectSize="md"
+          helperText={planned
+            ? "Confirma lo realizado y las superficies antes de agregar el procedimiento."
+            : defaultTreatmentId ? "Selecciona un paso pendiente para cargar su objetivo."
+              : "Para usar pasos cotizados, vincula la atención al tratamiento."}
+        />
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
             id="ce-proc-target"
+            disabled={!!planned}
             label="Objetivo"
             value={targetType}
             onChange={(event) => {
@@ -163,6 +198,7 @@ export function ProcedureModal({
           {targetType === "TOOTH" ? (
             <Input
               id="ce-proc-tooth"
+              readOnly={!!planned}
               label="Pieza FDI"
               placeholder="Ej. 16 o 16, 17"
               inputMode="numeric"
@@ -172,11 +208,12 @@ export function ProcedureModal({
                 setClassification((current) => ({ ...current, surfaces: [] }));
                 setToothNumber(event.target.value);
               }}
-              hint="Varias piezas separadas por coma o espacio generan una fila por pieza."
+              hint={planned ? "Pieza del plan clínico" : "Varias piezas separadas por coma o espacio generan una fila por pieza."}
             />
           ) : (
             <Input
               id="ce-proc-target-desc"
+              readOnly={!!planned}
               label="Descripción del objetivo"
               placeholder="Ej. Cuadrante superior derecho"
               value={targetDescription}
@@ -187,7 +224,7 @@ export function ProcedureModal({
         {targetType === "TOOTH" && (
           <ClassificationFields
             toothNumber={toothNumber}
-            services={services}
+            services={planned ? services?.filter((item) => item.id === planned.serviceId) : services}
             value={classification}
             onChange={setClassification}
           />
@@ -220,17 +257,6 @@ export function ProcedureModal({
             />
           </div>
         )}
-        <Combobox
-          id="ce-proc-link"
-          label="Vínculo al plan (opcional)"
-          options={options}
-          value={treatmentProcedureId}
-          onChange={setTreatmentProcedureId}
-          searchPlaceholder="Buscar procedimiento del plan…"
-          selectSize="md"
-          clearable
-          helperText="El vínculo se valida contra el plan de tratamiento del paciente."
-        />
         <div className="rounded-lg border border-dashed border-border bg-surface-subtle px-3.5 py-3">
           <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-muted">
             Vista previa · {preview.drafts.length} fila(s)

@@ -256,6 +256,13 @@ function ClinicalEncounterCreateForm({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (values.procedures.some((procedure) => {
+      const step = data.treatmentProcedures.find((item) => item.id === procedure.treatmentProcedureId);
+      return step?.plannedTarget && step.treatmentId !== values.treatmentId;
+    })) {
+      setFormError("Hay pasos de otro tratamiento. Revisa los procedimientos antes de continuar.");
+      return;
+    }
     const result = toCreateInput(values, patientId, timeZoneOf(values.branchId));
     if ("error" in result) {
       setFormError(result.error);
@@ -537,7 +544,9 @@ function ClinicalEncounterCreateForm({
         onClose={() => setProcedureModalOpen(false)}
         onConfirm={handleProceduresAdded}
         services={data.services}
-        treatmentProcedures={data.treatmentProcedures}
+        treatmentProcedures={data.treatmentProcedures.filter((item) =>
+          !item.plannedTarget || !values.procedures.some((row) => row.treatmentProcedureId === item.id)
+        )}
         defaultTreatmentId={values.treatmentId || undefined}
         submitting={create.isPending}
       />

@@ -16,6 +16,7 @@ const ROOT = "billing";
 export const billingQueryKeys = {
   all: (patientId: string) => [ROOT, patientId] as const,
   treatments: (patientId: string) => [ROOT, patientId, "treatments"] as const,
+  plan: (patientId: string, treatmentId: string) => [ROOT, patientId, "plan", treatmentId] as const,
   account: (patientId: string, treatmentId: string) => [ROOT, patientId, "account", treatmentId] as const,
   proposal: (patientId: string, encounterId: string) => [ROOT, patientId, "proposal", encounterId] as const,
   encounterPayment: (patientId: string, encounterId: string) =>

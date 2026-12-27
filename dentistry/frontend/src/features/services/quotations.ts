@@ -24,6 +24,7 @@ export type Quotation = Summary & {
   patientId: string | null;
   notes: string | null;
   items: {
+    id: string;
     serviceId: string;
     serviceName: string;
     quantity: number;

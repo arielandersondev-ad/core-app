@@ -442,7 +442,7 @@ function EncounterDetailContent({
                         ? "Plan: Cargando…"
                         : referenceFailed
                           ? "Plan: No disponible"
-                          : `Plan: ${linked?.label ?? "No disponible"}`
+                          : linked ? `Plan: ${linked.label}` : "Vinculado al plan"
                       : "Sin vínculo a plan";
 
                     return (
