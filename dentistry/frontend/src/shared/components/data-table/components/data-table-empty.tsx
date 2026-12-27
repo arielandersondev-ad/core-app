@@ -1,21 +1,9 @@
+import { EmptyState } from '@app/ui';
+
 interface Props {
   message: string;
 }
 
 export function DataTableEmpty({ message }: Props) {
-  return (
-    <div className="py-12 text-center">
-      <div className="mb-3 text-5xl">
-        📂
-      </div>
-
-      <h3 className="font-medium">
-        {message}
-      </h3>
-
-      <p className="mt-2 text-sm text-muted">
-        Intenta cambiar los filtros.
-      </p>
-    </div>
-  );
+  return <EmptyState message={message} description="Intenta cambiar los filtros." />;
 }

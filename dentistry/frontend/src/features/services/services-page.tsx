@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 import { PageContainer, PageHeader } from "@/shared/components/layout";
-import { Button, Icons, Select, StatusMessage } from "@/shared/components/ui";
+import { Badge, Button, Icons, Select, StatusMessage } from "@/shared/components/ui";
 import { DynamicTable } from "@/shared/components/data-table";
 import { formatMinorCurrency } from "@/shared/utils/formatters";
 import { QuotationHistory, QuotationDetail } from "./quotation-history";
@@ -53,7 +53,7 @@ export function ServicesPage() {
         }
       />
       {canReadQuotes && (
-        <div className="my-4 flex gap-2 border-b border-border pb-3">
+        <div className="ui-surface flex w-fit max-w-full flex-wrap gap-1 rounded-full p-1">
           <Button
             size="sm"
             variant={history ? "ghost" : "secondary"}
@@ -79,51 +79,55 @@ export function ServicesPage() {
       ) : catalog.isError ? (
         <StatusMessage variant="error" message="No se pudo cargar el catálogo." />
       ) : (
-        <>
-          <div className="my-4 grid max-w-lg grid-cols-2 gap-3">
-            <Select id="category" label="Categoría" value={category} onChange={(e) => setCategory(e.target.value)}>
-              <option value="">Todas</option>
-              {categories.map((value) => (
-                <option key={value}>{value}</option>
-              ))}
-            </Select>
-            <Select id="status" label="Estado" value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="">Todos</option>
-              <option value="true">Activos</option>
-              <option value="false">Inactivos</option>
-            </Select>
-          </div>
-          <DynamicTable<DentalService>
-            key={JSON.stringify([category, status])}
-            data={filtered}
-            actionsMode="buttons"
-            emptyMessage="No se encontraron servicios"
-            columns={[
-              { key: "name", label: "Servicio", sortable: true },
-              { key: "code", label: "Código", hideOnMobile: true },
-              { key: "category", label: "Categoría", hideOnMobile: true, sortable: true },
-              {
-                key: "basePriceMinor",
-                label: "Precio",
-                sortable: true,
-                render: (_, row) =>
-                  row.basePriceMinor === null
+        <DynamicTable<DentalService>
+          key={JSON.stringify([category, status])}
+          data={filtered}
+          toolbarFilters={
+            <div className="grid w-full max-w-lg grid-cols-2 gap-3">
+              <Select id="category" label="Categoría" value={category} onChange={(e) => setCategory(e.target.value)}>
+                <option value="">Todas</option>
+                {categories.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </Select>
+              <Select id="status" label="Estado" value={status} onChange={(e) => setStatus(e.target.value)}>
+                <option value="">Todos</option>
+                <option value="true">Activos</option>
+                <option value="false">Inactivos</option>
+              </Select>
+            </div>
+          }
+          actionsMode="buttons"
+          emptyMessage="No se encontraron servicios"
+          columns={[
+            { key: "name", label: "Servicio", sortable: true },
+            { key: "code", label: "Código", hideOnMobile: true },
+            { key: "category", label: "Categoría", hideOnMobile: true, sortable: true },
+            {
+              key: "basePriceMinor",
+              type: "number",
+              label: "Precio",
+              sortable: true,
+              render: (_, row) => (
+                <span className="font-medium tabular-nums">
+                  {row.basePriceMinor === null
                     ? "Sin precio"
-                    : formatMinorCurrency(row.basePriceMinor, row.currency ?? "BOB"),
-              },
-              {
-                key: "isActive",
-                label: "Estado",
-                render: (_, row) => (
-                  <span className={row.isActive ? "text-success" : "text-muted"}>
-                    {row.isActive ? "Activo" : "Inactivo"}
-                  </span>
-                ),
-              },
-            ]}
-            actions={can("update") ? [{ label: "Editar", onClick: setEditing }] : []}
-          />
-        </>
+                    : formatMinorCurrency(row.basePriceMinor, row.currency ?? "BOB")}
+                </span>
+              ),
+            },
+            {
+              key: "isActive",
+              label: "Estado",
+              render: (_, row) => (
+                <Badge dot size="md" variant={row.isActive ? "active" : "inactive"}>
+                  {row.isActive ? "Activo" : "Inactivo"}
+                </Badge>
+              ),
+            },
+          ]}
+          actions={can("update") ? [{ label: "Editar", onClick: setEditing }] : []}
+        />
       )}
       {canReadQuotes && detail && (
         <QuotationDetail

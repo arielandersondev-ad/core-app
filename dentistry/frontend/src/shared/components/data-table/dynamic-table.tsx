@@ -49,6 +49,7 @@ export function DynamicTable<
   stickyHeader = true,
 
   showToolbar = true,
+  toolbarFilters,
 
   showPagination = true,
 
@@ -217,15 +218,13 @@ export function DynamicTable<
     <div
       className={`
         overflow-hidden
-        rounded-xl
-        border
-        border-border
-        bg-surface
+        ui-surface
         ${className}
       `}
     >
       {showToolbar && (
         <DataTableToolbar
+          filters={toolbarFilters}
           searchTerm={searchTerm}
           onSearch={(value) => {
             setSearchTerm(value);
@@ -263,7 +262,7 @@ export function DynamicTable<
             >
               <div className="flex items-start justify-between gap-3 mb-2">
                 {displayedColumns.length > 0 && (
-                  <div className="font-semibold text-sm text-foreground">
+                  <div className="min-w-0 wrap-anywhere font-medium text-sm text-foreground">
                     {renderCell(displayedColumns[0], row)}
                   </div>
                 )}
@@ -278,10 +277,10 @@ export function DynamicTable<
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-xs pt-1">
+              <div className="grid grid-cols-2 gap-2 wrap-anywhere text-xs pt-1">
                 {displayedColumns.slice(1).map((column) => (
                   <div key={String(column.key)}>
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-0.5">
+                    <span className="ui-caption block mb-0.5">
                       {column.label}
                     </span>
                     <div className="text-foreground">
@@ -300,7 +299,7 @@ export function DynamicTable<
         <table className="w-full">
           <thead
             className={`
-              bg-background/40
+              bg-[var(--soft-fill)]
               ${
                 stickyHeader
                   ? 'sticky top-0 z-10'
@@ -309,58 +308,31 @@ export function DynamicTable<
             `}
           >
             <tr>
-              {displayedColumns.map(
-                (column) => (
+              {displayedColumns.map((column) => {
+                const key = String(column.key);
+                const direction = sortConfig?.key === key ? sortConfig.direction : null;
+                return (
                   <th
-                    key={String(
-                      column.key
-                    )}
-                    onClick={() =>
-                      column.sortable !==
-                        false &&
-                      handleSort(
-                        String(
-                          column.key
-                        )
-                      )
-                    }
-                    className={`
-                      px-4
-                      py-3
-                      text-left
-                      text-xs
-                      font-semibold
-                      uppercase
-                      tracking-wide
-                      text-muted-foreground
-                      ${
-                        column.sortable !==
-                        false
-                          ? 'cursor-pointer'
-                          : ''
-                      }
-                    `}
+                    key={key}
+                    scope="col"
+                    aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : undefined}
+                    className="ui-caption px-4 py-2 text-left"
                   >
-                    <div className="flex items-center gap-2">
-                      {column.label}
-
-                      {sortConfig?.key ===
-                        column.key && (
-                        <span>
-                          {sortConfig.direction ===
-                          'asc'
-                            ? '↑'
-                            : '↓'}
-                        </span>
-                      )}
-                    </div>
+                    {column.sortable === false ? column.label : (
+                      <button
+                        type="button"
+                        onClick={() => handleSort(key)}
+                        className="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-lg text-left hover:text-foreground"
+                      >
+                        {column.label}
+                        {direction && <span aria-hidden="true">{direction === 'asc' ? '↑' : '↓'}</span>}
+                      </button>
+                    )}
                   </th>
-                )
-              )}
-
-              {actions.length >
-                0 && (
-                <th className="w-16 px-4 py-3" />
+                );
+              })}
+              {actions.length > 0 && (
+                <th scope="col" className="w-16 px-4 py-3"><span className="sr-only">Acciones</span></th>
               )}
             </tr>
           </thead>
@@ -458,10 +430,10 @@ export function DynamicTable<
         showResultCount) && (
         <div
           className="
-            flex
+            flex flex-wrap gap-3
             items-center
             justify-between
-            border-t
+            border-t border-border
             px-4
             py-3
           "

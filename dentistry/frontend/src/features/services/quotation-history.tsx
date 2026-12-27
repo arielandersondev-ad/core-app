@@ -211,7 +211,7 @@ export function QuotationDetail({ id, close, edit }: Props) {
                 </li>
               ))}
             </ul>
-            <p className="text-right text-lg font-semibold">
+            <p className="rounded-2xl bg-primary-subtle px-4 py-3 text-right font-display text-xl tracking-tight tabular-nums wrap-anywhere">
               Total {formatMinorCurrency(quote.totalMinor, quote.currency)}
             </p>
             {edit &&

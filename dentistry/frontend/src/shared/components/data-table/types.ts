@@ -91,6 +91,7 @@ export interface DynamicTableProps<T = unknown> {
   stickyHeader?: boolean;
 
   showToolbar?: boolean;
+  toolbarFilters?: React.ReactNode;
 
   showPagination?: boolean;
 

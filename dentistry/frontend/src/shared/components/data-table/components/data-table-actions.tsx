@@ -54,7 +54,7 @@ export function DataTableActions<T>({
               e.stopPropagation();
               action.onClick(row);
             }}
-            className="rounded-lg border border-border px-3 py-1 text-xs hover:bg-background transition-colors"
+            className="ui-button ui-button--outline min-h-9 border border-border px-3 py-1 text-xs hover:bg-background transition-colors"
           >
             {action.icon}
             {action.label}

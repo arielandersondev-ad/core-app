@@ -1,4 +1,7 @@
+import type { ReactNode } from "react";
+
 interface Props {
+  filters?: ReactNode;
   searchTerm: string;
 
   onSearch: (value: string) => void;
@@ -15,12 +18,11 @@ interface Props {
   ) => void;
 }
 
-export function DataTableToolbar({ searchTerm, onSearch }: Props) {
+export function DataTableToolbar({ searchTerm, onSearch, filters }: Props) {
   return (
     <div
       className="
-        border-b
-        bg-background
+        border-b border-[var(--panel-line)]
         p-4
       "
     >
@@ -30,24 +32,25 @@ export function DataTableToolbar({ searchTerm, onSearch }: Props) {
           flex-col
           gap-3
           lg:flex-row
-          lg:items-center
+          lg:items-end
           lg:justify-between
         "
       >
-        <div />
+        {filters}
 
-        <div className="relative w-full lg:max-w-xs flex items-center gap-2">
+        <div className="relative w-full lg:max-w-xs lg:ml-auto flex items-center gap-2">
           <input
             value={searchTerm}
             onChange={(e) =>
               onSearch(e.target.value)
             }
-            placeholder="Buscar..."
+            aria-label="Buscar en la tabla"
+            placeholder="Buscar…"
             className="
               w-full
-              rounded-xl
+              ui-field h-11 rounded-full text-sm
               border
-              border-border
+              border-border-strong
               px-4
               py-2
             "

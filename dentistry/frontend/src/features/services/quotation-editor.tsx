@@ -207,9 +207,9 @@ export function QuotationEditor({ services, source, duplicate, close, saved }: P
         {rows.map(({ line, subtotal, obsolete }) => (
           <div
             key={line.serviceId}
-            className="grid grid-cols-2 items-end gap-2 border-b border-border pb-3 sm:grid-cols-[1fr_5rem_7rem_7rem_auto]"
+            className="grid grid-cols-2 items-end gap-3 rounded-2xl bg-[var(--soft-fill)] p-3 md:grid-cols-[minmax(0,1fr)_5rem_7rem_7rem_auto]"
           >
-            <div className="col-span-2 self-center break-words text-sm font-medium sm:col-span-1">
+            <div className="col-span-2 self-center wrap-anywhere text-sm font-medium md:col-span-1">
               {line.serviceName}
               {obsolete && <p className="text-danger">Quita y vuelve a elegir este servicio para actualizarlo.</p>}
             </div>
@@ -233,7 +233,7 @@ export function QuotationEditor({ services, source, duplicate, close, saved }: P
               value={line.price}
               onChange={(e) => change(line.serviceId, { price: e.target.value })}
             />
-            <span className="self-center text-sm font-medium tabular-nums sm:text-right">
+            <span className="self-center text-sm font-medium tabular-nums wrap-anywhere md:text-right">
               {subtotal === null ? "Inválido" : formatMinorCurrency(subtotal, currency)}
             </span>
             <Button
@@ -247,7 +247,7 @@ export function QuotationEditor({ services, source, duplicate, close, saved }: P
             </Button>
           </div>
         ))}
-        <p aria-live="polite" className="text-right text-lg font-semibold">
+        <p aria-live="polite" className="rounded-2xl bg-primary-subtle px-4 py-3 text-right font-display text-xl tracking-tight tabular-nums wrap-anywhere">
           Total {invalid ? "—" : formatMinorCurrency(total, currency)}
         </p>
         {invalid && (
