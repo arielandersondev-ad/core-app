@@ -17,7 +17,7 @@ export function UserMobileCard({ user }: UserMobileCardProps) {
     user.status === 'ACTIVE' ? 'Activo' : user.status === 'SUSPENDED' ? 'Suspendido' : 'Inactivo';
 
   return (
-    <article className="rounded-xl border border-border bg-surface p-4 shadow-xs flex flex-col gap-3 transition-colors hover:border-primary/40">
+    <article className="ui-surface p-4 flex flex-col gap-3 transition-colors hover:border-primary/40">
       {/* Cabecera: Avatar, Nombre, Email y Badge */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">

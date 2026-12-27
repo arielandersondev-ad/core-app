@@ -189,18 +189,18 @@ export default function UserList() {
   );
 
   return (
-    <div className="flex h-full flex-col gap-5 p-4 md:p-8">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5 p-4 sm:p-6 lg:p-8">
       {/* 1. Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold text-foreground">Usuarios</h1>
+          <h1 className="ui-title">Usuarios</h1>
           <p className="text-sm text-muted">{catalogTotal} usuarios registrados</p>
         </div>
 
         <button
           type="button"
           onClick={() => setIsCreateUserOpen(true)}
-          className="hidden h-9 items-center gap-1.5 rounded-sm bg-primary px-4 text-sm font-display font-semibold text-primary-foreground transition-opacity hover:opacity-90 md:flex"
+          className="hidden h-9 items-center gap-1.5 ui-button ui-button--primary bg-primary px-4 text-sm font-display font-semibold text-primary-foreground transition-opacity hover:opacity-90 md:flex"
         >
           {Icons.plus} Nuevo usuario
         </button>
@@ -267,8 +267,9 @@ export default function UserList() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label="Buscar usuario o correo"
             placeholder="Buscar usuario o correo…"
-            className="h-9 w-full rounded-sm border border-border bg-surface pl-9 pr-3 text-sm focus:border-primary focus:outline-none"
+            className="ui-field h-10 w-full rounded-full border border-border-strong pl-9 pr-3 text-sm focus:border-primary focus:outline-none"
           />
         </div>
         <FilterTriggerButton
@@ -286,8 +287,9 @@ export default function UserList() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label="Buscar usuario o correo"
             placeholder="Buscar usuario o correo…"
-            className="h-9 w-full rounded-sm border border-border bg-surface pl-9 pr-3 text-sm focus:border-primary focus:outline-none"
+            className="ui-field h-10 w-full rounded-full border border-border-strong pl-9 pr-3 text-sm focus:border-primary focus:outline-none"
           />
         </div>
 
@@ -295,7 +297,7 @@ export default function UserList() {
           aria-label="Estado"
           value={status}
           onChange={(e) => setStatus(e.target.value)}
-          className="h-9 rounded-sm border border-border bg-surface px-2 text-sm focus:border-primary focus:outline-none"
+          className="ui-field h-10 max-w-full rounded-full border border-border-strong px-2 text-sm focus:border-primary focus:outline-none"
         >
           <option value="all">Todos los estados</option>
           <option value="ACTIVE">Activos</option>
@@ -307,7 +309,7 @@ export default function UserList() {
           aria-label="Organización"
           value={organizationId}
           onChange={(e) => setOrganizationId(e.target.value)}
-          className="h-9 rounded-sm border border-border bg-surface px-2 text-sm focus:border-primary focus:outline-none"
+          className="ui-field h-10 max-w-full rounded-full border border-border-strong px-2 text-sm focus:border-primary focus:outline-none"
         >
           <option value="all">Todas las organizaciones</option>
           {organizations.map((org) => (
@@ -322,7 +324,7 @@ export default function UserList() {
             aria-label="Rol"
             value={role}
             onChange={(e) => setRole(e.target.value)}
-            className="h-9 rounded-sm border border-border bg-surface px-2 text-sm focus:border-primary focus:outline-none"
+            className="ui-field h-10 max-w-full rounded-full border border-border-strong px-2 text-sm focus:border-primary focus:outline-none"
           >
             <option value="all">Todos los roles</option>
             {availableRoles.map((r) => (
@@ -393,7 +395,7 @@ export default function UserList() {
             <p className="text-xs font-mono text-muted">Cargando directorio de usuarios…</p>
           </div>
         ) : !error && displayedItems.length === 0 ? (
-          <div className="flex-1 min-h-64 flex rounded-xl border border-dashed border-border bg-surface my-2">
+          <div className="flex-1 min-h-64 flex ui-surface border-dashed my-2">
             <EmptyState
               message="No se encontraron usuarios"
               description={
@@ -405,7 +407,7 @@ export default function UserList() {
                 <button
                   type="button"
                   onClick={() => setIsCreateUserOpen(true)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                  className="inline-flex h-9 items-center gap-1.5 ui-button ui-button--primary bg-primary px-4 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
                 >
                   {Icons.plus} Crear usuario
                 </button>
@@ -422,15 +424,15 @@ export default function UserList() {
             </div>
 
             {/* VISTA DESKTOP (>= 768px / hidden md:block): Tabla tradicional completa */}
-            <div className="hidden overflow-x-auto rounded-md border border-border bg-surface md:block">
+            <div className="hidden overflow-x-auto ui-surface md:block">
               <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="border-b border-border bg-background/50 text-xs uppercase tracking-wide text-muted">
+                <thead className="border-b border-border bg-[var(--soft-fill)] text-xs text-muted">
                   <tr>
                     {['Usuario', 'Organización', 'Sucursales', 'Roles', 'Estado', 'Acciones'].map(
                       (label) => (
                         <th
                           key={label}
-                          className={`px-4 py-3 ${label === 'Acciones' ? 'text-right' : ''}`}
+                          className={`px-4 py-3 ui-caption ${label === 'Acciones' ? 'text-right' : ''}`}
                         >
                           {label}
                         </th>

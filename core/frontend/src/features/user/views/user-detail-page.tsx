@@ -119,7 +119,7 @@ export default function UserDetail({ canResetPassword, canManageMemberships, cur
         <Avatar name={user.name} size="lg" />
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-1">
-            <h2 className="font-display text-xl md:text-2xl font-bold text-foreground truncate">
+            <h2 className="ui-title truncate">
               {user.name}
             </h2>
             <Badge variant={statusVariant}>{statusLabel}</Badge>
