@@ -5,11 +5,9 @@ export interface AvatarProps {
 }
 
 const avatarColors = [
-  "bg-amber-700 text-amber-50",
-  "bg-stone-700 text-stone-50",
-  "bg-neutral-600 text-neutral-50",
-  "bg-emerald-800 text-emerald-50",
-  "bg-stone-800 text-stone-100",
+  "bg-[var(--primary-subtle)] text-[var(--primary)]",
+  "bg-[var(--neutral-subtle)] text-[var(--foreground)]",
+  "bg-[var(--accent)] text-[var(--foreground)]",
 ];
 
 function getInitials(name: string): string {
@@ -31,7 +29,7 @@ export function Avatar({ name, size = "md", className = "" }: AvatarProps) {
 
   return (
     <div
-      className={`${sizes[size]} ${color} rounded-[var(--radius-sm)] flex items-center justify-center font-display font-semibold shrink-0 select-none ${className}`}
+      className={`${sizes[size]} ${color} rounded-full inset-ring inset-ring-current/10 flex items-center justify-center font-display font-semibold shrink-0 select-none ${className}`}
     >
       {getInitials(name)}
     </div>
