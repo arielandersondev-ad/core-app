@@ -119,7 +119,7 @@ export function UnderConstruction({ module, description, upcoming = [] }: UnderC
         badge={<Badge variant="warning">Pronto</Badge>}
       />
 
-      <section className="overflow-hidden rounded-xl border border-border bg-surface shadow-xs">
+      <section className="overflow-hidden ui-surface">
         <ConstructionScene
           label={`Ilustración: una hormiga trae bloques en la espalda y un cuervo los sube a una torre a medio construir. ${module} está en construcción.`}
         />
@@ -139,7 +139,7 @@ export function UnderConstruction({ module, description, upcoming = [] }: UnderC
           )}
           <Link
             href="/dashboard"
-            className="inline-flex w-fit rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="inline-flex w-fit ui-button ui-button--primary bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             Volver al inicio
           </Link>

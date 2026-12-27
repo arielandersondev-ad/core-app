@@ -122,7 +122,7 @@ export function ClinicTeam() {
   }
   if (team.isPending) return <p role="status" className="text-sm text-muted">Cargando equipo…</p>;
   if (team.isError) return (
-    <div className="space-y-3 rounded-xl border border-border bg-surface p-5">
+    <div className="space-y-3 ui-surface p-5">
       <p role="alert">{teamError(team.error)}</p>
       <Button variant="outline" onClick={() => { void team.refetch(); }}>Reintentar</Button>
     </div>
@@ -141,7 +141,7 @@ export function ClinicTeam() {
         <>
           <ul className="space-y-3 md:hidden">
             {members.map((member) => (
-              <li key={member.userId} className="space-y-3 rounded-xl border border-border bg-surface p-4">
+              <li key={member.userId} className="space-y-3 ui-surface p-4">
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="min-w-0 font-semibold text-foreground [overflow-wrap:anywhere]">{member.name}</h3>
                   {status(member)}
@@ -151,7 +151,7 @@ export function ClinicTeam() {
               </li>
             ))}
           </ul>
-          <div className="hidden rounded-xl border border-border bg-surface md:block">
+          <div className="hidden ui-surface md:block">
             <table className="w-full table-fixed text-left text-sm">
               <caption className="sr-only">Integrantes de la clínica, sus roles y estado</caption>
               <thead className="text-muted">

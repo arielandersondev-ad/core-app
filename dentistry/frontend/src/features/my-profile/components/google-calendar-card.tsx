@@ -74,8 +74,8 @@ export function GoogleCalendarCard({ result, membershipId, organizationId }: {
   const canConnect = connection?.status === "DISCONNECTED" || (reconnect && (!paused || connection.cleanupPending));
 
   return (
-    <section aria-labelledby="google-calendar-heading" className="rounded-xl border border-border bg-surface p-4 sm:p-6">
-      <h2 id="google-calendar-heading" className="mb-1 font-display text-base font-semibold text-foreground">Google Calendar</h2>
+    <section aria-labelledby="google-calendar-heading" className="ui-surface p-4 sm:p-6">
+      <h2 id="google-calendar-heading" className="mb-1 workspace-heading">Google Calendar</h2>
       <p className="mb-3 text-sm text-muted">Consulta tus próximas citas de Dentistry en un calendario separado.</p>
       {(notice || redirectNotice) && <p role="status" className="mb-3 text-sm">{notice || redirectNotice}</p>}
       {connection?.accountEmail && <p className="mb-2 break-all text-sm">{connection.accountEmail}</p>}

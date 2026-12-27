@@ -26,7 +26,7 @@ export function MyClinicPage() {
     return (
       <PageContainer>
         <PageHeader title="Mi clínica" />
-        <div role="alert" className="rounded-xl border border-border bg-surface p-8 text-center">
+        <div role="alert" className="ui-surface p-8 text-center">
           <p className="text-sm text-foreground">No tienes acceso a las secciones de Mi clínica.</p>
           <p className="mt-1 text-xs text-muted">
             Consulta con la persona que administra tu clínica.
@@ -40,7 +40,7 @@ export function MyClinicPage() {
     <PageContainer>
       <PageHeader title="Mi clínica" />
       {canSwitch && canManage && (
-        <div role="group" aria-label="Sección de Mi clínica" className="mb-5 flex gap-1 rounded-xl border border-border bg-surface p-1 sm:w-fit">
+        <div role="group" aria-label="Sección de Mi clínica" className="flex flex-wrap gap-1 ui-surface rounded-full p-1 sm:w-fit">
           {(["branches", "team"] as const).map((value) => (
             <Button key={value} className="min-h-11 flex-1 sm:flex-none" aria-pressed={section === value}
               variant={section === value ? "primary" : "ghost"} onClick={() => setSection(value)}>
@@ -66,11 +66,11 @@ function Branches() {
         </p>
       )}
       {branchesQuery.isPending ? (
-        <p role="status" className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted">
+        <p role="status" className="ui-surface p-8 text-center text-sm text-muted">
           Cargando sucursales…
         </p>
       ) : branchesQuery.isError ? (
-        <div role="alert" className="space-y-4 rounded-xl border border-border bg-surface p-8 text-center">
+        <div role="alert" className="space-y-4 ui-surface p-8 text-center">
           <p className="text-sm text-foreground">
             {branchesQuery.error instanceof ApiError && branchesQuery.error.status === 403
               ? "No tienes permiso para ver las sucursales."
@@ -81,7 +81,7 @@ function Branches() {
           </Button>
         </div>
       ) : branchesQuery.data.branches.length === 0 ? (
-        <p className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted">
+        <p className="ui-surface p-8 text-center text-sm text-muted">
           Tu cuenta no tiene sucursales activas asignadas. Pide a un administrador que te asigne una.
         </p>
       ) : (
