@@ -9,8 +9,8 @@ import { CreateAppointmentModal } from "@/modules/clinic/components";
 import { ModuleNotInPlanNotice } from "@/shared/components/plan/ModuleNotInPlanNotice";
 import { isModuleNotInPlanError } from "@/shared/plan/module-not-in-plan";
 import { useAppointments } from "@/modules/clinic/hooks";
-import { PageContainer, PageHeader } from "@/shared/components/layout";
-import { Button, EmptyState, Icons, StatCard } from "@/shared/components/ui";
+import { AppointmentVolume } from "./appointment-volume";
+import { Button, EmptyState, Icons } from "@/shared/components/ui";
 import { isModuleEnabled } from "@/shared/plan/plan-access";
 import { userFirstName } from "@/shared/session/display-names";
 import { useTimeZone, useTimeZoneResolver } from "@/shared/time/use-time-zone";
@@ -21,12 +21,10 @@ import { TodayAgendaList } from "./today-agenda-list";
 type QuickAction = {
   label: string;
   icon: ReactNode;
-  /** Marca de "+" para distinguir crear de consultar. */
   creates?: boolean;
   onClick: () => void;
 };
 
-/** Inicio: agenda real de hoy primero y, debajo, los totales del día. */
 export function DashboardPage() {
   const router = useRouter();
   const session = useAuthenticatedSession();
@@ -50,13 +48,28 @@ export function DashboardPage() {
     [appointmentsQuery.data, timeZoneOf],
   );
   const summary = summarizeToday(rows);
+  const showChart = appointmentsQuery.isSuccess && rows.length > 0;
 
   const actions: QuickAction[] = [
     ...(hasModule("agenda") && can("dentistry:appointments:create")
-      ? [{ label: "Nueva cita", icon: Icons.calendar, creates: true, onClick: () => setIsAppointmentOpen(true) }]
+      ? [
+          {
+            label: "Nueva cita",
+            icon: Icons.calendar,
+            creates: true,
+            onClick: () => setIsAppointmentOpen(true),
+          },
+        ]
       : []),
     ...(hasModule("patients") && can("dentistry:patients:create")
-      ? [{ label: "Nuevo paciente", icon: Icons.user, creates: true, onClick: () => router.push("/patients?create=true") }]
+      ? [
+          {
+            label: "Nuevo paciente",
+            icon: Icons.user,
+            creates: true,
+            onClick: () => router.push("/patients?create=true"),
+          },
+        ]
       : []),
     ...(hasModule("payments")
       ? [{ label: "Registrar pago", icon: Icons.payments, onClick: () => router.push("/register-payment") }]
@@ -74,36 +87,62 @@ export function DashboardPage() {
   });
 
   return (
-    <PageContainer>
-      <PageHeader
-        title={firstName ? `${greeting}, ${firstName}` : greeting}
-        description="Agenda del día y resumen de la clínica"
-        badge={
-          <span className="px-2.5 py-1 rounded-md bg-[var(--surface-subtle)] text-[var(--muted)] border border-[var(--border)] text-xs font-mono capitalize">
-            Hoy · {formattedDate}
-          </span>
-        }
-        action={actions.length > 0 ? <QuickActions actions={actions} /> : undefined}
-      />
+    <div className="workspace-dashboard @container">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-2">
+        <div className="min-w-0">
+          <h1 className="workspace-title">
+            {greeting}
+            {firstName && <span className="text-muted">, {firstName}</span>}
+          </h1>
+          <p className="mt-2 text-sm text-muted first-letter:uppercase">{formattedDate}</p>
+        </div>
+        {actions.length > 0 && <QuickActions actions={actions} />}
+      </div>
 
-      <section aria-labelledby="dashboard-agenda-heading" className="flex flex-col gap-2.5">
-        <div className="flex items-center justify-between">
-          <h2
-            id="dashboard-agenda-heading"
-            className="text-xs font-mono uppercase tracking-wider text-[var(--muted)] font-semibold"
-          >
-            Agenda de hoy
-          </h2>
+      <div className="grid gap-[var(--panel-gap)] @3xl:grid-cols-[minmax(0,2.2fr)_minmax(14rem,1fr)]">
+        {showChart && (
+          <div className="workspace-panel flex flex-col justify-center">
+            <AppointmentVolume rows={rows} />
+          </div>
+        )}
+        <div
+          className={`grid gap-[var(--panel-gap)] ${showChart ? "@xs:grid-cols-2 @3xl:grid-cols-1" : "col-span-full @xs:grid-cols-2"}`}
+        >
           <button
             type="button"
+            className="workspace-panel workspace-metric"
             onClick={() => router.push("/agenda")}
-            className="text-xs text-[var(--primary)] font-mono hover:underline cursor-pointer"
           >
-            Ver agenda completa →
+            <span>Citas de hoy {Icons.calendar}</span>
+            <span className="workspace-number">{appointmentsQuery.isSuccess ? summary.total : "—"}</span>
+            {appointmentsQuery.isSuccess && (
+              <span className="block text-xs text-muted">
+                {summary.completed} completadas · {summary.inProgress} en sala o sillón
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            className="workspace-panel workspace-metric"
+            onClick={() => router.push("/patients")}
+          >
+            <span>Pacientes activos {Icons.users}</span>
+            <span className="workspace-number">
+              {activePatientsQuery.isSuccess ? activePatientsQuery.data.pagination.totalItems : "—"}
+            </span>
+            {activePatientsQuery.isError && <span className="text-xs text-muted">No se pudo cargar</span>}
           </button>
         </div>
+      </div>
 
-        <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl overflow-hidden shadow-xs">
+      <section aria-labelledby="dashboard-agenda-heading" className="workspace-panel">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 id="dashboard-agenda-heading">Agenda de hoy</h2>
+          <button type="button" onClick={() => router.push("/agenda")} className="workspace-action">
+            Ver agenda completa <span aria-hidden="true">↗</span>
+          </button>
+        </div>
+        <div>
           {appointmentsQuery.isPending ? (
             <p role="status" className="px-4 py-10 text-center text-sm text-[var(--muted)]">
               Cargando la agenda de hoy…
@@ -113,7 +152,13 @@ export function DashboardPage() {
           ) : appointmentsQuery.isError ? (
             <div role="alert" className="flex flex-col items-center gap-3 px-4 py-10 text-center text-sm">
               <p className="text-[var(--foreground)]">No se pudo cargar la agenda de hoy.</p>
-              <Button variant="outline" size="sm" onClick={() => { void appointmentsQuery.refetch(); }}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  void appointmentsQuery.refetch();
+                }}
+              >
                 Reintentar
               </Button>
             </div>
@@ -124,7 +169,12 @@ export function DashboardPage() {
               description="El sillón está libre para nuevas reservas o urgencias"
               action={
                 can("dentistry:appointments:create") ? (
-                  <Button variant="outline" size="sm" leftIcon={Icons.plus} onClick={() => setIsAppointmentOpen(true)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    leftIcon={Icons.plus}
+                    onClick={() => setIsAppointmentOpen(true)}
+                  >
                     Agendar cita
                   </Button>
                 ) : undefined
@@ -140,39 +190,18 @@ export function DashboardPage() {
         </div>
       </section>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        <StatCard
-          label="Citas de hoy"
-          value={appointmentsQuery.isSuccess ? summary.total : "—"}
-          sublabel={
-            appointmentsQuery.isSuccess
-              ? `${summary.completed} completadas · ${summary.inProgress} en sala o sillón`
-              : undefined
-          }
-          icon={Icons.calendar}
-          onClick={() => router.push("/agenda")}
-        />
-        <StatCard
-          label="Pacientes activos"
-          value={activePatientsQuery.isSuccess ? activePatientsQuery.data.pagination.totalItems : "—"}
-          sublabel={activePatientsQuery.isError ? "No se pudo cargar" : "Registrados en la clínica"}
-          icon={Icons.users}
-          onClick={() => router.push("/patients")}
-        />
-      </div>
-
       <CreateAppointmentModal
         open={isAppointmentOpen}
         onClose={() => setIsAppointmentOpen(false)}
         onSuccess={() => setIsAppointmentOpen(false)}
       />
-    </PageContainer>
+    </div>
   );
 }
 
 function QuickActions({ actions }: { actions: readonly QuickAction[] }) {
   return (
-    <div role="toolbar" aria-label="Acciones rápidas" className="flex items-center gap-2">
+    <div role="toolbar" aria-label="Acciones rápidas" className="flex flex-wrap items-center gap-2">
       {actions.map((action) => (
         <button
           key={action.label}
@@ -180,17 +209,11 @@ function QuickActions({ actions }: { actions: readonly QuickAction[] }) {
           onClick={action.onClick}
           aria-label={action.label}
           title={action.label}
-          className="relative inline-flex size-10 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] shadow-xs transition-colors hover:border-[var(--primary)]/40 hover:bg-[var(--primary-subtle)]/30 hover:text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/40 cursor-pointer"
+          className="workspace-action"
+          data-primary={action.creates && action === actions[0] ? true : undefined}
         >
-          <span aria-hidden="true" className="flex [&_svg]:size-5">{action.icon}</span>
-          {action.creates && (
-            <span
-              aria-hidden="true"
-              className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-[var(--primary)] text-white [&_svg]:size-3"
-            >
-              {Icons.plus}
-            </span>
-          )}
+          <span aria-hidden="true">{action.icon}</span>
+          <span className={action === actions[0] ? "" : "sr-only @5xl:not-sr-only"}>{action.label}</span>
         </button>
       ))}
     </div>

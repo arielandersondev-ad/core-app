@@ -69,3 +69,21 @@ export function greetingAt(now: Date, timeZone: string): string {
   if (hour < 19) return "Buenas tardes";
   return "Buenas noches";
 }
+
+/** Acumulados al final de cada hora, según el inicio local de la cita. */
+export function hourlyTotals(rows: readonly TodayAgendaRow[]) {
+  const hours = Array.from({ length: 24 }, (_, hour) => ({ hour, total: 0, completed: 0 }));
+  for (const row of rows) {
+    if (!row.startTime) continue;
+    const bucket = hours[Number(row.startTime.slice(0, 2))];
+    bucket.total++;
+    if (row.status === "COMPLETED") bucket.completed++;
+  }
+  const start = Math.max(0, Math.min(7, hours.findIndex((slot) => slot.total) - 1));
+  const end = Math.max(17, hours.findLastIndex((slot) => slot.total));
+  for (let i = 1; i < hours.length; i++) {
+    hours[i].total += hours[i - 1].total;
+    hours[i].completed += hours[i - 1].completed;
+  }
+  return hours.slice(start, end + 1);
+}
