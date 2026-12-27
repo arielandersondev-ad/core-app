@@ -59,7 +59,7 @@ export function ProductCarousel() {
         {products.map((product, index) => (
           <article
             key={product.name}
-            className="group flex min-h-[360px] w-[84vw] max-w-[360px] shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-border bg-surface p-6 transition-colors hover:border-primary/45 sm:w-[360px]"
+            className="group flex min-h-[360px] w-[84vw] max-w-[360px] shrink-0 snap-start flex-col overflow-hidden ui-surface p-6 transition-colors hover:border-primary/45 sm:w-[360px]"
           >
             <div className="flex items-start justify-between">
               <span className="grid size-14 place-items-center rounded-md border border-primary/30 bg-primary-subtle/45 font-mono text-sm font-medium tracking-[0.12em] text-primary">

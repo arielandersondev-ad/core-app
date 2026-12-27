@@ -25,7 +25,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
           placeholder="nombre@correo.com"
           aria-describedby={state.errors?.email ? "email-error" : undefined}
           aria-invalid={Boolean(state.errors?.email)}
-          className="h-12 w-full rounded-md border border-border bg-background px-4 text-base text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+          className="h-12 w-full ui-field border border-border-strong px-4 text-base text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
         />
         {state.errors?.email && <p id="email-error" className="mt-2 text-sm text-danger">{state.errors.email}</p>}
       </div>
@@ -49,7 +49,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
           placeholder="Tu contraseña"
           aria-describedby={state.errors?.password ? "password-error" : undefined}
           aria-invalid={Boolean(state.errors?.password)}
-          className="h-12 w-full rounded-md border border-border bg-background px-4 text-base text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+          className="h-12 w-full ui-field border border-border-strong px-4 text-base text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
         />
         {state.errors?.password && <p id="password-error" className="mt-2 text-sm text-danger">{state.errors.password}</p>}
       </div>
@@ -63,7 +63,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="flex h-12 w-full items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-accent disabled:cursor-wait disabled:opacity-60"
+        className="flex h-12 w-full items-center justify-center ui-button ui-button--primary bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-accent disabled:cursor-wait disabled:opacity-60"
       >
         {pending ? "Verificando acceso…" : "Entrar a CrowAnt"}
       </button>

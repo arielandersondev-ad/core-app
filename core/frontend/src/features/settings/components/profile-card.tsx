@@ -39,7 +39,7 @@ export function ProfileCard({ profile }: { profile: SettingsProfile | null }) {
     <Card className="p-4 md:p-6 flex flex-col md:flex-row items-center md:items-start gap-4 md:gap-5">
       <Avatar name={name} size="lg" />
       <div className="flex-1 min-w-0 text-center md:text-left">
-        <p className="font-display text-lg md:text-xl font-bold text-foreground truncate">{name}</p>
+        <p className="font-display text-xl md:text-2xl font-medium tracking-tight text-foreground truncate">{name}</p>
         <p className="text-[11px] md:text-sm font-mono text-muted-foreground truncate">{profile.email}</p>
         {organizationName && (
           <p className="mt-1 text-[11px] font-mono text-muted">{organizationName}</p>

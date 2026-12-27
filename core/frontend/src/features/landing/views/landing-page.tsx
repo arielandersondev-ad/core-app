@@ -33,7 +33,7 @@ const principles = [
 
 export default function LandingPage() {
   return (
-    <main className="relative min-h-screen overflow-hidden bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
+    <main className="workspace relative min-h-screen overflow-hidden bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       <div className="pointer-events-none absolute inset-0 opacity-[0.045] [background-image:linear-gradient(var(--foreground)_1px,transparent_1px),linear-gradient(90deg,var(--foreground)_1px,transparent_1px)] [background-size:72px_72px]" />
       <div className="pointer-events-none absolute left-5 top-0 h-[540px] w-px bg-gradient-to-b from-primary via-primary/40 to-transparent sm:left-10" />
       <div className="pointer-events-none absolute left-[17px] top-32 size-[7px] bg-primary sm:left-[37px]" />
@@ -54,11 +54,11 @@ export default function LandingPage() {
             <ThemeToggle variant="icon" />
             <Link
               href="/login"
-              className="inline-flex h-10 items-center rounded-md px-3 text-sm font-medium text-foreground transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex h-10 items-center rounded-full px-3 text-sm font-medium text-foreground transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Iniciar sesión
             </Link>
-            <a href="#ecosistema" className="hidden h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-accent sm:inline-flex">
+            <a href="#ecosistema" className="hidden h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-accent sm:inline-flex">
               Ver productos <ArrowIcon />
             </a>
           </div>
@@ -83,7 +83,7 @@ export default function LandingPage() {
               Intelligence in collective motion
               <span className="h-px w-8 bg-primary" />
             </div>
-            <h1 className="mt-7 text-balance font-display text-5xl font-semibold leading-[1.02] tracking-[-0.045em] sm:text-6xl lg:text-[76px]">
+            <h1 className="mt-7 text-balance font-display text-5xl font-normal leading-[1.02] tracking-[-0.045em] sm:text-6xl lg:text-[76px]">
               La precisión del cuervo.
               <span className="block text-primary">La fuerza de la colonia.</span>
             </h1>
@@ -91,10 +91,10 @@ export default function LandingPage() {
               CrowAnt crea productos digitales especializados que convierten operaciones complejas en sistemas claros, elegantes y coordinados.
             </p>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <a href="#ecosistema" className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-md bg-primary px-6 text-sm font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 hover:bg-primary-accent sm:w-auto">
+              <a href="#ecosistema" className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 hover:bg-primary-accent sm:w-auto">
                 Explorar el ecosistema <ArrowIcon />
               </a>
-              <a href="#principios" className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-md border border-border bg-surface/50 px-6 text-sm font-medium transition-colors hover:bg-surface sm:w-auto">
+              <a href="#principios" className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-full border border-border bg-surface/50 px-6 text-sm font-medium transition-colors hover:bg-surface sm:w-auto">
                 Conocer CrowAnt <ArrowIcon diagonal />
               </a>
             </div>
@@ -111,7 +111,7 @@ export default function LandingPage() {
           <div className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-end">
             <div>
               <p className="font-mono text-xs uppercase tracking-[0.24em] text-primary">Productos por industria</p>
-              <h2 className="mt-5 max-w-xl text-balance font-display text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">
+              <h2 className="mt-5 max-w-xl text-balance font-display text-4xl font-normal tracking-[-0.035em] sm:text-5xl">
                 Una base común. Soluciones hechas para cada mundo.
               </h2>
             </div>
@@ -128,7 +128,7 @@ export default function LandingPage() {
           <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
             <div>
               <p className="font-mono text-xs uppercase tracking-[0.24em] text-primary">Nuestra manera de construir</p>
-              <h2 className="mt-5 max-w-lg text-balance font-display text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">
+              <h2 className="mt-5 max-w-lg text-balance font-display text-4xl font-normal tracking-[-0.035em] sm:text-5xl">
                 Inteligencia individual. Impacto colectivo.
               </h2>
               <p className="mt-6 max-w-md text-base leading-7 text-muted">
@@ -156,10 +156,10 @@ export default function LandingPage() {
       </section>
 
       <section id="seguridad" className="relative scroll-mt-20 px-6 pb-24 sm:px-10 lg:px-12 lg:pb-32">
-        <div className="mx-auto grid max-w-7xl overflow-hidden rounded-xl border border-border bg-surface lg:grid-cols-2">
+        <div className="mx-auto grid max-w-7xl overflow-hidden ui-surface lg:grid-cols-2">
           <div className="p-8 sm:p-12 lg:p-16">
             <p className="font-mono text-xs uppercase tracking-[0.24em] text-primary">Seguridad compartida</p>
-            <h2 className="mt-5 text-balance font-display text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">
+            <h2 className="mt-5 text-balance font-display text-4xl font-normal tracking-[-0.035em] sm:text-5xl">
               Muchos productos. Una operación bajo control.
             </h2>
             <p className="mt-6 max-w-lg text-base leading-7 text-muted">
@@ -193,14 +193,14 @@ export default function LandingPage() {
       </section>
 
       <section className="relative px-6 pb-24 sm:px-10 lg:px-12 lg:pb-32">
-        <div className="mx-auto max-w-7xl rounded-xl bg-primary px-7 py-14 text-primary-foreground sm:px-12 lg:flex lg:items-center lg:justify-between lg:px-16 lg:py-16">
+        <div className="mx-auto max-w-7xl rounded-3xl bg-primary px-7 py-14 text-primary-foreground sm:px-12 lg:flex lg:items-center lg:justify-between lg:px-16 lg:py-16">
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.24em] opacity-70">Ecosistema CrowAnt</p>
-            <h2 className="mt-4 max-w-2xl text-balance font-display text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">
+            <h2 className="mt-4 max-w-2xl text-balance font-display text-4xl font-normal tracking-[-0.035em] sm:text-5xl">
               El producto correcto para cada desafío.
             </h2>
           </div>
-          <a href="#ecosistema" className="mt-8 inline-flex h-12 items-center gap-3 rounded-md bg-background px-6 text-sm font-semibold text-foreground transition-transform hover:-translate-y-0.5 lg:mt-0">
+          <a href="#ecosistema" className="mt-8 inline-flex h-12 items-center gap-3 rounded-full bg-background px-6 text-sm font-semibold text-foreground transition-transform hover:-translate-y-0.5 lg:mt-0">
             Ver productos <ArrowIcon />
           </a>
         </div>

@@ -46,15 +46,14 @@ export default function Settings({ profile, version }: SettingsProps) {
   const { paused, togglePaused } = useThemeEffects();
 
   return (
-    <div className="flex flex-col h-full overflow-y-auto p-4 md:p-8 gap-6 max-w-3xl mx-auto bg-background">
+    <div className="flex flex-col h-full overflow-y-auto p-4 md:p-8 gap-3 max-w-3xl mx-auto w-full">
+      <h1 className="ui-title">Configuración</h1>
 
       <ProfileCard profile={profile} />
 
-      <Separator className="mx-4" />
-
       {/* ── Apariencia ── */}
       <SectionHeader>Apariencia</SectionHeader>
-      <Card className="mx-4">
+      <Card className="shrink-0 overflow-hidden">
         <fieldset className="px-4 py-4">
           <legend className="sr-only">Tema de la interfaz</legend>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -97,7 +96,7 @@ export default function Settings({ profile, version }: SettingsProps) {
               <button
                 type="button"
                 onClick={togglePaused}
-                className="h-9 shrink-0 rounded-sm border border-border px-4 text-sm font-semibold text-muted transition-colors hover:bg-muted/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                className="h-9 shrink-0 rounded-full border border-border px-4 text-sm font-semibold text-muted transition-colors hover:bg-muted/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               >
                 {paused ? 'Reanudar animaciones' : 'Pausar animaciones'}
               </button>
@@ -108,7 +107,7 @@ export default function Settings({ profile, version }: SettingsProps) {
 
       {/* ── Administración ── */}
       <SectionHeader>Administración</SectionHeader>
-      <Card className="mx-4">
+      <Card className="shrink-0 overflow-hidden">
         {ADMIN_LINKS.map((item, i, arr) => (
           <div key={item.href}>
             <Link
@@ -129,7 +128,7 @@ export default function Settings({ profile, version }: SettingsProps) {
 
       {/* ── Información del sistema ── */}
       <SectionHeader>Información del sistema</SectionHeader>
-      <Card className="mx-4">
+      <Card className="shrink-0 overflow-hidden">
         <div className="px-4 py-3">
           <p className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Versión</p>
           <p className="text-sm font-mono text-foreground mt-0.5">{version}</p>
@@ -138,7 +137,7 @@ export default function Settings({ profile, version }: SettingsProps) {
 
       {/* ── Sesión ── */}
       <SectionHeader>Sesión</SectionHeader>
-      <Card className="mx-4 mb-8">
+      <Card className="shrink-0 overflow-hidden mb-8">
         <form action={logoutAction}>
           <button
             type="submit"
