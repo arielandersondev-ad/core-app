@@ -1,0 +1,193 @@
+/* Las capas se calculan dentro del tema activo, también en Storybook. */
+.workspace {
+  --panel-radius: 1.5rem;
+  --ambient-light: rgb(255 255 255 / .9);
+  --ambient-sheen: rgb(255 255 255 / .36);
+  --panel-gap: clamp(.75rem, 1.25vw, 1.25rem);
+  --panel-line: color-mix(in oklab, var(--foreground) 9%, transparent);
+  --panel-fill: color-mix(in oklab, var(--surface-elevated) 63%, transparent);
+  --floating-fill: color-mix(in oklab, var(--surface-elevated) 88%, transparent);
+  --soft-fill: color-mix(in oklab, var(--foreground) 6%, transparent);
+  --ambient-a: color-mix(in oklab, var(--primary-accent) 19%, transparent);
+  --ambient-b: color-mix(in oklab, var(--secondary) 17%, transparent);
+  --panel-light: rgb(255 255 255 / .65);
+  --surface-shadow: 0 10px 35px rgb(0 0 0 / .035);
+  --motion-time: 180ms;
+  background:
+    radial-gradient(ellipse 32% 48% at 59% -16%, var(--ambient-light), transparent),
+    linear-gradient(118deg, transparent 17%, var(--ambient-sheen) 33%, transparent 44%),
+    radial-gradient(ellipse at 18% -5%, var(--ambient-a), transparent 52%),
+    radial-gradient(ellipse at 82% 0%, var(--ambient-b), transparent 42%),
+    radial-gradient(ellipse at 78% 106%, var(--ambient-a), transparent 46%),
+    var(--background);
+  color: var(--foreground);
+}
+
+.dark .workspace {
+  --panel-fill: color-mix(in oklab, var(--surface-elevated) 50%, transparent);
+  --ambient-light: color-mix(in oklab, var(--foreground) 24%, transparent);
+  --ambient-sheen: color-mix(in oklab, var(--foreground) 5%, transparent);
+  --panel-light: rgb(255 255 255 / .055);
+  --surface-shadow: 0 12px 36px rgb(0 0 0 / .11);
+  --ambient-a: color-mix(in oklab, var(--primary) 20%, transparent);
+  --ambient-b: color-mix(in oklab, var(--secondary) 22%, transparent);
+}
+
+.workspace-panel, .workspace-rail, .workspace-dock {
+  background: linear-gradient(130deg, var(--soft-fill), transparent 42%), var(--panel-fill);
+  border: 1px solid var(--panel-line);
+  box-shadow: inset 0 1px var(--panel-light), var(--surface-shadow);
+  border-radius: var(--panel-radius);
+  min-width: 0;
+}
+
+.workspace-metric {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .625rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--motion-time);
+}
+.workspace-metric:hover { border-color: var(--primary); }
+.workspace-metric:focus-visible { outline: 2px solid var(--ring); }
+.workspace-metric > :first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .375rem;
+  font-size: .875rem;
+}
+.workspace-metric svg { flex: none; }
+@container (max-width: 28rem) {
+  .workspace-metric > :first-child { font-size: .8125rem; }
+  .workspace-metric svg { display: none; }
+}
+.workspace-panel { padding: clamp(1rem, 1.7vw, 1.625rem); }
+.workspace-panel h2, .workspace-heading {
+  font: 500 1.0625rem/1.35 var(--font-display);
+  letter-spacing: -.035em;
+}
+
+.workspace-title {
+  font: 400 clamp(2rem, 3.5vw, 3.5rem)/1.08 var(--font-display);
+  letter-spacing: -.055em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.workspace-number {
+  font: 400 clamp(2rem, 3vw, 3rem)/1.1 var(--font-display);
+  letter-spacing: -.055em;
+}
+
+.workspace-action, .workspace-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 2.75rem;
+  padding: .5rem 1rem;
+  border-radius: 999px;
+  font-size: .8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  background: var(--floating-fill);
+  border: 1px solid var(--panel-line);
+  transition: background-color var(--motion-time), color var(--motion-time);
+}
+
+.workspace-action:hover, .workspace-link:hover, .workspace-row:hover { background: var(--soft-fill); }
+.workspace-action[data-primary] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.workspace-action[data-primary]:hover { background: color-mix(in oklab, var(--primary), var(--foreground) 10%); }
+.workspace-action svg { width: 1.1rem; height: 1.1rem; }
+.workspace-row { cursor: pointer; transition: background-color var(--motion-time); }
+.workspace-row + .workspace-row { border-top: 1px solid var(--panel-line); }
+
+.workspace-rail, .workspace-dock {
+  border-radius: 2rem;
+  backdrop-filter: blur(24px) saturate(130%);
+}
+.workspace-rail {
+  width: 4.5rem;
+  height: calc(100% - 2rem - env(safe-area-inset-top, 0px));
+  margin: calc(1rem + env(safe-area-inset-top, 0px)) 0 1rem 1rem;
+  padding: .75rem .5rem;
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  transition: width var(--motion-time) ease-out;
+}
+.workspace-rail[data-expanded=true] { width: 14rem; }
+.workspace-rail > nav { scrollbar-width: thin; }
+.workspace-rail[data-expanded=false] .rail-label,
+.workspace-rail[data-expanded=true] .rail-compact { display: none; }
+.workspace-link {
+  width: 100%;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  gap: .75rem;
+  padding: .5rem;
+  border-radius: 1rem;
+}
+.workspace-link svg { width: 1.25rem; height: 1.25rem; flex: none; }
+.workspace-rail[data-expanded=true] .workspace-link { justify-content: start; padding-inline: .875rem; }
+.workspace-link[aria-current=page], .workspace-dock [aria-current=page] {
+  background: color-mix(in oklab, var(--primary) 16%, var(--surface));
+  color: var(--foreground);
+  box-shadow: inset 0 1px var(--panel-light);
+}
+.workspace-top {
+  background: color-mix(in oklab, var(--background) 30%, transparent);
+  backdrop-filter: blur(20px);
+}
+.workspace-dock {
+  background: var(--floating-fill);
+  margin: 0 auto max(.65rem, env(safe-area-inset-bottom));
+  width: min(calc(100% - 1.25rem), 32rem);
+  padding: .25rem;
+  overflow: hidden;
+}
+.workspace :is(.workspace-link,.workspace-action,.workspace-row,.workspace-dock a):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.workspace-dashboard {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--panel-gap);
+  max-width: 92rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 2.7vw, 3rem);
+}
+@media (max-width: 40rem) {
+  .workspace { --panel-radius: 1.25rem; }
+  .workspace-action { padding-inline: .75rem; font-size: .75rem; }
+  .workspace-panel h2 { font-size: 1rem; }
+  .workspace-panel .workspace-action { padding-inline: .625rem; min-height: 2.5rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-dashboard { animation: workspace-enter 240ms ease-out; }
+}
+@keyframes workspace-enter {
+  from { opacity: .5; transform: translateY(5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace { --motion-time: 0s; }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .workspace, .dark .workspace {
+    --panel-fill: var(--surface);
+    --floating-fill: var(--surface-elevated);
+    background: var(--background);
+  }
+  .workspace-top { background: var(--surface); }
+  .workspace-rail, .workspace-dock, .workspace-top { backdrop-filter: none; }
+}
