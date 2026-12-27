@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from "@app/ui/icons";
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import {
@@ -487,16 +488,14 @@ export default function UserList() {
                         <div className="inline-flex items-center justify-end gap-1.5">
                           <Link
                             href={`/users/${user.id}`}
-                            className="inline-flex items-center justify-center rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground hover:bg-background transition-colors"
-                          >
-                            Detalle
-                          </Link>
+                            className="ui-icon-action" title="Ver detalle" aria-label={"Ver detalle de " + user.email}>
+                            <Icon name="eye" />
+                            </Link>
                           <Link
                             href={`/users/${user.id}/permissions`}
-                            className="inline-flex items-center justify-center rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground hover:bg-background transition-colors"
-                          >
-                            Permisos
-                          </Link>
+                            className="ui-icon-action" title="Permisos" aria-label={"Permisos de " + user.email}>
+                            <Icon name="shield" />
+                            </Link>
                         </div>
                       </td>
                     </tr>

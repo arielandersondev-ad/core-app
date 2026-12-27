@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { useActionState, useState } from "react";
 import { loginAction } from "@/features/auth/actions/login-action";
 import type { LoginFormState } from "@/features/auth/types/login";
@@ -35,10 +36,11 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
           <label htmlFor="password" className="text-sm font-medium text-foreground">Contraseña</label>
           <button
             type="button"
+            aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
             onClick={() => setShowPassword((visible) => !visible)}
-            className="text-xs font-medium text-primary hover:text-primary-accent"
+            className="grid size-11 place-items-center rounded-full text-primary hover:text-primary-accent"
           >
-            {showPassword ? "Ocultar" : "Mostrar"}
+            <Icon name={showPassword ? "eyeOff" : "eye"} />
           </button>
         </div>
         <input

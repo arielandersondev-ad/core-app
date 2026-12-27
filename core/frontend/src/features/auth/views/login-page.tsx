@@ -1,3 +1,4 @@
+import { Icon } from "@app/ui/icons";
 import { AnthillBackground } from "@app/ui/anthill";
 import Link from "next/link";
 import { LoginForm } from "@/features/auth/components/login-form";
@@ -49,7 +50,7 @@ export default function LoginPage({ returnTo }: { returnTo?: string }) {
 
           <div className="ui-surface my-auto w-full max-w-lg self-center p-5 sm:p-8">
             <Link href="/" className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-foreground">
-              <span aria-hidden="true">←</span> Volver al inicio
+              <Icon name="back" /> Volver al inicio
             </Link>
             <p className="mt-6 text-xs font-medium text-primary">Administración CrowAnt</p>
             <h2 className="mt-4 font-display text-4xl font-normal tracking-[-0.035em]">Acceso a Core</h2>

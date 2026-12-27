@@ -146,7 +146,7 @@ describe("AppointmentTimelineItem Primitives and Helpers (HAG-51)", () => {
     expect(html).toContain("María Fernández Cruz");
     expect(html).toContain("Evaluación general · 45 min");
     expect(html).toContain("Prueba de cita real en BD");
-    expect(html).toContain("📄");
+    expect(html).toMatch(/<svg[^>]*class="ui-symbol"[^>]*>.*?<\/svg>.*?Prueba de cita real en BD/);
 
     // No debe contener botones de la vista expandida
     expect(html).not.toContain("Confirmar");

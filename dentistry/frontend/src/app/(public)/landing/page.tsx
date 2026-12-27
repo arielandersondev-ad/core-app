@@ -1,3 +1,4 @@
+import { Icon } from "@app/ui/icons";
 import { AnthillBackground } from "@app/ui/anthill";
 import { BrandMark } from "@/shared/components/layout/brand-mark";
 import Link from "next/link";
@@ -41,7 +42,7 @@ export default function LandingPage() {
           className="w-full sm:w-auto h-12 px-6 bg-[var(--primary)] text-[var(--primary-foreground)] ui-button ui-button--primary font-semibold flex items-center justify-center gap-2 shadow-sm"
         >
           <span>Ingresar</span>
-          <span>→</span>
+          <Icon name="forward" />
         </Link>
       </main>
 

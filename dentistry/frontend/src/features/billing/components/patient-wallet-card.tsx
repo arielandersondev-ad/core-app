@@ -1,12 +1,13 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { useTreatments } from "@/features/billing/hooks/use-billing";
 import type { Treatment } from "@/features/billing/types/billing";
 import { treatmentStatusLabels } from "@/features/billing/utils/forms";
 import { collectableTreatments, summarizeWallet, type WalletTotals } from "@/features/billing/utils/wallet";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
-import { Badge, Button, Icons } from "@/shared/components/ui";
+import { Badge, Button } from "@/shared/components/ui";
 import { isModuleEnabled } from "@/shared/plan/plan-access";
 import { formatMinorCurrency } from "@/shared/utils/formatters";
 
@@ -16,7 +17,7 @@ const VISIBLE_ROWS = 3;
 function Figure({ label, value, emphasis = false }: { label: string; value: string; emphasis?: boolean }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-muted">{label}</dt>
+      <dt className="text-xs text-muted"><Icon name={label === "Presupuesto" ? "quote" : label === "Cobrado" ? "receipt" : "wallet"} size={15} /> {label}</dt>
       <dd className={`tabular-nums wrap-anywhere ${emphasis ? "text-lg sm:text-xl font-medium tracking-tight text-foreground" : "text-sm text-foreground"}`}>
         {value}
       </dd>
@@ -100,7 +101,7 @@ export function PatientWalletCard({
           Cartera
         </h2>
         {treatments.data && collectableTreatments(treatments.data.items).length > 0 && canCollect && (
-          <Button variant="primary" size="sm" leftIcon={Icons.payments} onClick={onRegisterPayment}>
+          <Button variant="primary" size="sm" leftIcon={<Icon name="pay" />} onClick={onRegisterPayment}>
             Registrar abono
           </Button>
         )}
@@ -146,7 +147,7 @@ function WalletBody({
         </p>
         {canCreate && (
           <Link href={accountHref} className="inline-block font-medium text-primary hover:underline">
-            Crear tratamiento →
+            <Icon name="notes" /> Crear tratamiento
           </Link>
         )}
       </div>
@@ -176,7 +177,7 @@ function WalletBody({
           {summary.excludedCount > 0 ? `${summary.excludedCount} cancelado(s) o rechazado(s) no cuentan.` : ""}
         </span>
         <Link href={accountHref} className="text-sm font-medium text-primary hover:underline">
-          Ver cuenta →
+          <Icon name="wallet" /> Ver cuenta
         </Link>
       </div>
     </div>

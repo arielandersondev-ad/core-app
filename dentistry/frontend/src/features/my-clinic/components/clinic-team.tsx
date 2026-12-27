@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
@@ -96,7 +97,7 @@ function MemberActions({ member, open, hasRoles }: {
     <div className="flex flex-wrap gap-2 md:justify-end">
       {canEdit && (
         <Button className="min-h-11" variant="outline" size="sm" aria-label={`Cambiar roles de ${member.name}`}
-          onClick={() => open({ member, action: "roles" })}>Cambiar roles</Button>
+          onClick={() => open({ member, action: "roles" })}><Icon name="shield" /> Cambiar roles</Button>
       )}
       {member.canChangeStatus && (
         <Button className={`min-h-11 ${active ? "text-danger" : ""}`} size="sm" variant="outline"
@@ -135,7 +136,7 @@ export function ClinicTeam() {
 
   return (
     <section className="space-y-3" aria-label="Equipo de la clínica">
-      <h2 className="font-display text-lg font-semibold text-foreground">Equipo de la clínica</h2>
+      <h2 className="font-display text-lg font-semibold text-foreground"><Icon name="users" /> Equipo de la clínica</h2>
       {notice && <p role="status" className="text-sm text-foreground">{notice}</p>}
       {!members.length ? <p className="text-sm text-muted">No hay integrantes para mostrar.</p> : (
         <>

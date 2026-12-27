@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { PatientContextBoundary } from "@/features/clinical-encounter/components/patient-context-boundary";
@@ -152,7 +153,7 @@ function ClinicalEncounterListContent({ patient }: { patient: PatientDto }) {
               href={`/patients/${encodeURIComponent(patient.id)}`}
               className="text-sm text-primary hover:underline"
             >
-              Volver a la ficha del paciente
+              <Icon name="back" /> Volver al paciente
             </Link>
           </div>
         </div>
@@ -286,7 +287,7 @@ function EncounterListResults({
           href={`/patients/${encodeURIComponent(patientId)}/clinical-encounters/${encodeURIComponent(encounter.id)}`}
           className={OUTLINE_LINK_CLASSES}
         >
-          Ver detalle
+          <Icon name="eye" /> Ver detalle
           <span aria-hidden="true" className="shrink-0">{Icons.chevronRight}</span>
         </Link>
       ),
@@ -330,7 +331,7 @@ function EncounterListResults({
               href={`/patients/${encodeURIComponent(patientId)}/clinical-encounters/${encodeURIComponent(encounter.id)}`}
               className={OUTLINE_LINK_CLASSES}
             >
-              Ver detalle
+              <Icon name="eye" /> Ver detalle
               <span aria-hidden="true" className="shrink-0">{Icons.chevronRight}</span>
             </Link>
           }

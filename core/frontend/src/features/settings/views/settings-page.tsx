@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from "@app/ui/icons";
 import { AnthillSettings } from "@app/ui/anthill";
 import type { ReactNode } from 'react';
 import Link from 'next/link';
@@ -53,7 +54,7 @@ export default function Settings({ profile, version }: SettingsProps) {
       <ProfileCard profile={profile} />
 
       {/* ── Apariencia ── */}
-      <SectionHeader>Apariencia</SectionHeader>
+      <SectionHeader><Icon name="settings" size={16} /> Apariencia</SectionHeader>
       <Card className="shrink-0 overflow-hidden">
         <fieldset className="px-4 py-4">
           <legend className="sr-only">Tema de la interfaz</legend>
@@ -109,7 +110,7 @@ export default function Settings({ profile, version }: SettingsProps) {
       </Card>
 
       {/* ── Administración ── */}
-      <SectionHeader>Administración</SectionHeader>
+      <SectionHeader><Icon name="shield" size={16} /> Administración</SectionHeader>
       <Card className="shrink-0 overflow-hidden">
         {ADMIN_LINKS.map((item, i, arr) => (
           <div key={item.href}>
@@ -130,7 +131,7 @@ export default function Settings({ profile, version }: SettingsProps) {
       </Card>
 
       {/* ── Información del sistema ── */}
-      <SectionHeader>Información del sistema</SectionHeader>
+      <SectionHeader><Icon name="monitor" size={16} /> Información del sistema</SectionHeader>
       <Card className="shrink-0 overflow-hidden">
         <div className="px-4 py-3">
           <p className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Versión</p>
@@ -139,7 +140,7 @@ export default function Settings({ profile, version }: SettingsProps) {
       </Card>
 
       {/* ── Sesión ── */}
-      <SectionHeader>Sesión</SectionHeader>
+      <SectionHeader><Icon name="lock" size={16} /> Sesión</SectionHeader>
       <Card className="shrink-0 overflow-hidden mb-8">
         <form action={logoutAction}>
           <button

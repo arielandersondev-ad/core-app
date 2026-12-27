@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -25,7 +26,7 @@ import {
 } from "@/features/billing/utils/payment-prefill";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 import { PageContainer, PageHeader } from "@/shared/components/layout";
-import { Badge, Button, Icons, StatusMessage } from "@/shared/components/ui";
+import { Badge, Button, StatusMessage } from "@/shared/components/ui";
 import { formatMinorCurrency } from "@/shared/utils/formatters";
 import { isModuleEnabled } from "@/shared/plan/plan-access";
 import { useTimeZone } from "@/shared/time/use-time-zone";
@@ -183,7 +184,7 @@ function TreatmentCard({
         <div className="flex flex-wrap gap-2">
           {quotationId && (
             <Button variant="outline" size="sm" onClick={() => setShowQuote(true)}>
-              Ver servicios cotizados
+              <Icon name="quote" /> Ver servicios cotizados
             </Button>
           )}
           {quotationId && (
@@ -192,7 +193,7 @@ function TreatmentCard({
             </Button>
           )}
           {collectable && (
-            <Button variant="primary" size="sm" leftIcon={Icons.payments} onClick={() => onCollect(treatment)}>
+            <Button variant="primary" size="sm" leftIcon={<Icon name="pay" />} onClick={() => onCollect(treatment)}>
               Registrar abono
             </Button>
           )}
@@ -278,7 +279,7 @@ function PatientAccount({
     <PageContainer>
       <div className="mb-4 text-sm">
         <Link href={`/patients/${encodeURIComponent(patientId)}`} className="text-primary hover:underline">
-          ← Volver al paciente
+          <Icon name="back" /> Volver al paciente
         </Link>
       </div>
       <PageHeader
@@ -291,7 +292,7 @@ function PatientAccount({
         ]}
         action={
           treatmentsEnabled && can("dentistry:treatments:create") ? (
-            <Button variant="primary" leftIcon={Icons.plus} onClick={() => setCreating(true)}>
+            <Button variant="primary" leftIcon={<Icon name="notes" />} onClick={() => setCreating(true)}>
               Nuevo tratamiento
             </Button>
           ) : undefined

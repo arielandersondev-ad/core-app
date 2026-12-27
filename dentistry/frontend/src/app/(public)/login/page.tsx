@@ -1,5 +1,5 @@
 import { AnthillBackground } from "@app/ui/anthill";
-import Image from "next/image";
+import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { LoginForm } from "@/features/auth/components/login-form";
 import { loginNotice } from "@/features/auth/utils/login-notice";
@@ -15,15 +15,7 @@ export default async function LoginPage({ searchParams }: {
       <AnthillBackground />
       <div className="mx-auto grid min-h-full max-w-5xl content-center gap-6 py-4 md:grid-cols-2 md:items-center md:gap-12 lg:gap-20">
         <div className="grid min-h-28 place-items-center ui-surface md:min-h-[30rem]">
-          <Image
-            src="/brand/crowant-animals.svg"
-            alt=""
-            width={530}
-            height={420}
-            loading="eager"
-            unoptimized
-            className="h-auto w-28 md:w-3/4 md:max-w-88 dark:brightness-150"
-          />
+          <div className="[&_svg]:size-20 md:[&_svg]:size-52"><Icon name="dentistry" /></div>
         </div>
         <section aria-labelledby="dentistry-login-title" className="mx-auto w-full max-w-md ui-surface p-5 sm:p-8">
           <div className="mb-6 flex items-center gap-2.5 text-sm font-semibold text-foreground">
@@ -35,7 +27,7 @@ export default async function LoginPage({ searchParams }: {
           </h1>
           <LoginForm returnTo={returnTo} notice={loginNotice(reason)} />
           <Link href="/landing" className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-md text-sm text-muted underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-            <span aria-hidden="true">←</span> Volver a la página principal
+            <Icon name="back" /> Volver a la página principal
           </Link>
         </section>
       </div>

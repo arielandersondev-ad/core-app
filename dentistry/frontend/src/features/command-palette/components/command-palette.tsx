@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { useId, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -314,7 +315,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
         aria-label="Cerrar paleta de comandos"
         className="absolute right-3 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] flex size-10 items-center justify-center rounded-full text-2xl leading-none text-muted transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_8%,transparent)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       >
-        <span aria-hidden="true">×</span>
+        <Icon name="close" />
       </button>
 
       <div className="w-full max-w-3xl">

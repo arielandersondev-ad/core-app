@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "../ui/Symbols";
 import { intensities, useAnthillPreference, useDisplay } from "./preferences";
 
 export function AnthillSettings() {
@@ -7,7 +8,7 @@ export function AnthillSettings() {
   const reduced = useDisplay() === "reduced";
   return (
     <fieldset className="anthill-settings">
-      <legend>Fondo de hormiguero</legend>
+      <legend><Icon name="ant" /> Fondo de hormiguero</legend>
       <label>
         Intensidad
         <select

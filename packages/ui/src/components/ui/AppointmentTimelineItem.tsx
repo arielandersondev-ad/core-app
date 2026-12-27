@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Icon } from "./Symbols";
 import { Icons } from "./Icons";
 
 export type AppointmentTimelineStatus =
@@ -280,7 +281,7 @@ export function AppointmentTimelineItem({
           {appointment.notes && (
             <div className="flex items-center gap-1.5 mt-1.5 text-xs text-amber-600 dark:text-amber-400/90 truncate">
               <span className="shrink-0 text-amber-500/90" aria-hidden="true">
-                📄
+                <Icon name="notes" size={15} />
               </span>
               <span className="truncate">{appointment.notes}</span>
             </div>

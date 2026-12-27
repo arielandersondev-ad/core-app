@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { Icon, IconButton, symbolNames } from "./Symbols";
 import { Icons } from "./Icons";
 
 const meta: Meta = {
@@ -42,4 +43,19 @@ export const AllIcons: StoryObj = {
       </div>
     );
   },
+};
+
+export const Platform: StoryObj = {
+  render: () => (
+    <div className="workspace grid grid-cols-3 gap-3 p-6 sm:grid-cols-5">
+      {symbolNames.map((name) => (
+        <div key={name} className="flex flex-col items-center gap-2 rounded-xl border border-border p-3">
+          <Icon name={name} size={28} />
+          <span className="text-xs text-muted">{name}</span>
+        </div>
+      ))}
+      <IconButton name="edit" label="Editar servicio" />
+      <IconButton name="refresh" label="Sincronizar" disabled />
+    </div>
+  ),
 };

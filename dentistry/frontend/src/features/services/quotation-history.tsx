@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { isModuleEnabled } from "@/shared/plan/plan-access";
 import { QuotationConversion } from "./quotation-conversion";
@@ -77,7 +78,7 @@ export function QuotationHistory({ open }: { open: (id: string) => void }) {
           },
           { key: "state", label: "Estado" },
         ]}
-        actions={[{ label: "Ver", onClick: (row) => open(row.id) }]}
+        actions={[{ label: "Ver", compact: { name: "eye", label: row => "Ver cotización " + row.reference }, onClick: (row) => open(row.id) }]}
       />
     </>
   );
@@ -145,18 +146,18 @@ export function QuotationDetail({ id, close, edit }: Props) {
               <>
                 {quote.number !== null && <QuotationDownload id={quote.id} number={quote.number} />}
                 {edit && issued && mayConvert && (
-                  <Button disabled={busy} onClick={() => setConverting(quote)}>
+                  <Button disabled={busy} onClick={() => setConverting(quote)} leftIcon={<Icon name="notes" />}>
                     Crear tratamiento
                   </Button>
                 )}
                 {edit && can("create") && (
-                  <Button variant="outline" onClick={() => edit(quote, true)}>
+                  <Button variant="outline" onClick={() => edit(quote, true)} leftIcon={<Icon name="copy" />}>
                     Duplicar
                   </Button>
                 )}
                 {edit && draft && can("update") && (
                   <>
-                    <Button variant="outline" onClick={() => edit(quote, false)}>
+                    <Button variant="outline" onClick={() => edit(quote, false)} leftIcon={<Icon name="edit" />}>
                       Editar
                     </Button>
                     <Button
@@ -223,7 +224,7 @@ export function QuotationDetail({ id, close, edit }: Props) {
                   className="block font-medium text-primary hover:underline"
                   href={`/patients/${quote.patientId}/account`}
                 >
-                  Ver cuenta del paciente
+                  <Icon name="wallet" /> Ver cuenta del paciente
                 </Link>
               )}
             {quote.notes && <p className="break-words">{quote.notes}</p>}
@@ -235,24 +236,29 @@ export function QuotationDetail({ id, close, edit }: Props) {
               edit &&
               can("cancel") &&
               (draft || issued) && (
-                <div className="flex flex-wrap">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setConfirm({ action: "cancel", rowVersion: quote.rowVersion })}
-                  >
-                    Anular
-                  </Button>
-                  {issued && (
+                <details>
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border px-4">
+                    <Icon name="more" /> Más acciones
+                  </summary>
+                  <div className="mt-2 flex flex-wrap gap-2">
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => setConfirm({ action: "reject", rowVersion: quote.rowVersion })}
+                      onClick={() => setConfirm({ action: "cancel", rowVersion: quote.rowVersion })}
                     >
-                      Marcar como rechazada
+                      <Icon name="cancel" /> Anular
                     </Button>
-                  )}
-                </div>
+                    {issued && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setConfirm({ action: "reject", rowVersion: quote.rowVersion })}
+                      >
+                        Marcar como rechazada
+                      </Button>
+                    )}
+                  </div>
+                </details>
               )
             )}
           </div>

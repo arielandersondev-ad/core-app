@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from "@app/ui/icons";
 import { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -117,7 +118,7 @@ export function PlanFormDialog({ open, plan, onClose }: Props) {
               {PLAN_FEATURES.DENTISTRY.map((option) => (
                 <label key={option.code} className="flex items-center gap-2 text-sm">
                   <input type="checkbox" value={option.code} className="size-4 accent-primary" {...form.register('features')} />
-                  {option.label}
+                  {option.code === "googleCalendar" && <Icon name="googleCalendar" />} {option.label}
                 </label>
               ))}
             </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/shared/components/ui";
 import { quoteNumber } from "./quotations";
@@ -22,6 +23,7 @@ export function QuotationDownload({ id, number }: { id: string; number: number }
   return (
     <div>
       <Button
+        leftIcon={<Icon name="download" />}
         variant="outline"
         disabled={download.isPending}
         loading={download.isPending}

@@ -57,6 +57,7 @@ export interface ActionButton<T = unknown> {
   label: string;
 
   icon?: React.ReactNode;
+  compact?: { name: import("@app/ui/icons").SymbolName; label: (row: T) => string };
 
   onClick: (row: T) => void;
 

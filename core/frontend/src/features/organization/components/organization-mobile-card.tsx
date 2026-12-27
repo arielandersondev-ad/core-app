@@ -1,3 +1,4 @@
+import { Icon } from "@app/ui/icons";
 import Link from 'next/link';
 import type { OrganizationListItem } from '../types/organization-list';
 import { getOrganizationInitials } from '../utils/get-organization-initial';
@@ -35,10 +36,9 @@ export function OrganizationMobileCard({ organization }: { organization: Organiz
       <div className="flex items-center justify-end pt-2 border-t border-border/40">
         <Link
           href={`/organizations/${organization.id}`}
-          className="inline-flex items-center justify-center ui-button ui-button--outline border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-background transition-colors"
-        >
-          Ver detalle
-        </Link>
+          className="ui-icon-action" title="Ver detalle" aria-label={"Ver detalle de " + organization.name}>
+          <Icon name="eye" />
+          </Link>
       </div>
     </article>
   );

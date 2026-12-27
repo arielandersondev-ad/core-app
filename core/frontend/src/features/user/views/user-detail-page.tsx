@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from "@app/ui/icons";
 import { useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -216,7 +217,7 @@ export default function UserDetail({ canResetPassword, canManageMemberships, cur
                   <>
                     <Separator />
                     <ActionRow
-                      icon={Icons.lock}
+                      icon={<Icon name="key" />}
                       label="Restablecer contraseña"
                       description="Contraseña temporal y cierre de sesiones"
                       onClick={() => router.push(`/users/${userId}/change-password`)}
@@ -250,7 +251,7 @@ export default function UserDetail({ canResetPassword, canManageMemberships, cur
                 <>
                   <Separator />
                   <ActionRow
-                    icon={Icons.lock}
+                    icon={<Icon name="key" />}
                     label="Restablecer contraseña"
                     description="Contraseña temporal y cierre de sesiones"
                     onClick={() => router.push(`/users/${userId}/change-password`)}

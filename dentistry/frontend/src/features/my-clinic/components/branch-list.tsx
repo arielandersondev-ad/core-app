@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { Badge, Button } from "@/shared/components/ui";
 import type { MyBranchDto } from "@/features/my-clinic/types/branch";
 
@@ -36,7 +37,7 @@ export function BranchList({ branches, pendingBranchId, disabled, onSwitch }: Br
               onClick={() => onSwitch(branch.id)}
               aria-label={`Cambiar a ${branch.name}`}
             >
-              Cambiar
+              <Icon name="switch" /> Cambiar
             </Button>
           )}
         </li>

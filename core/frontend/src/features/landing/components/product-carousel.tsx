@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { useRef } from "react";
 import { products } from "@/features/landing/data/products";
 
@@ -63,7 +64,7 @@ export function ProductCarousel() {
           >
             <div className="flex items-start justify-between">
               <span className="grid size-14 place-items-center rounded-md border border-primary/30 bg-primary-subtle/45 font-mono text-sm font-medium tracking-[0.12em] text-primary">
-                {product.accent}
+                {product.name === "Dentistry" ? <Icon name="dentistry" size={32} /> : product.accent}
               </span>
               <span className="font-mono text-xs text-gold-accent">0{index + 1}</span>
             </div>

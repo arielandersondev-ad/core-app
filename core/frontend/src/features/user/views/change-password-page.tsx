@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from "@app/ui/icons";
 import { useMemo, useState, type FormEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { isAxiosError } from 'axios';
@@ -188,7 +189,7 @@ export default function ResetPassword({ currentUserId, canResetPassword }: Reset
                 const ok = !violations.includes(rule);
                 return (
                   <li key={rule} className={`text-xs ${ok ? 'text-success' : 'text-muted'}`}>
-                    {ok ? '✓' : '·'} {PASSWORD_RULE_LABELS[rule]}
+                    {ok ? <Icon name="check" size={15} /> : "·"} {PASSWORD_RULE_LABELS[rule]}
                   </li>
                 );
               })}

@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon, IconButton } from "@app/ui/icons";
 import { useEffect, useRef, useState } from 'react';
 
 import type { ActionButton, ActionsMode } from '../types';
@@ -47,7 +48,10 @@ export function DataTableActions<T>({
   if (mode === 'buttons') {
     return (
       <div className="flex flex-wrap gap-2">
-        {visibleActions.map((action, index) => (
+        {visibleActions.map((action, index) => action.compact ? (
+          <IconButton key={index} name={action.compact.name} label={action.compact.label(row)}
+            onClick={(event) => { event.stopPropagation(); action.onClick(row); }} />
+        ) : (
           <button
             key={index}
             onClick={(e) => {
@@ -70,13 +74,14 @@ export function DataTableActions<T>({
       className="relative"
     >
       <button
+        type="button" aria-label="Más opciones" aria-expanded={open}
         onClick={(e) => {
           e.stopPropagation();
           setOpen(!open);
         }}
         className="
-          h-8
-          w-8
+          h-11
+          w-11
           rounded-lg
           hover:bg-background
           flex
@@ -85,7 +90,7 @@ export function DataTableActions<T>({
           transition-colors
         "
       >
-        ⋮
+        <Icon name="more" />
       </button>
 
       {open && (

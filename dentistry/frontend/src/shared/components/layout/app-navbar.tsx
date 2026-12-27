@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_ITEMS, SECTION_TITLES, isNavItemActive } from "./navigation";
@@ -81,10 +82,10 @@ export function AppNavbar() {
       </Link>
       <form action={logoutAction} className="md:hidden">
         <button
-          type="submit"
+          aria-label="Cerrar sesión" title="Cerrar sesión" type="submit"
           className="h-11 rounded-lg px-2 text-sm font-medium text-muted transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          Salir
+          <Icon name="logout" />
         </button>
       </form>
     </header>

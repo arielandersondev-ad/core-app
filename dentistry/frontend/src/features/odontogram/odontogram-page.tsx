@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -308,13 +309,13 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
                 </label>
                 <div className="flex items-center gap-2">
                   <button type="button" aria-label="Atención anterior" className={control + " disabled:opacity-40"}
-                    disabled={visitIndex + 1 >= timeline.length} onClick={() => viewVisit(timeline[visitIndex + 1].id)}>←</button>
+                    disabled={visitIndex + 1 >= timeline.length} onClick={() => viewVisit(timeline[visitIndex + 1].id)} title="Atención anterior"><Icon name="left" /></button>
                   <input type="range" aria-label="Fecha de atención" className="min-w-0 flex-1 accent-primary"
                     min={0} max={timeline.length} value={timeline.length - visitIndex - 1}
                     aria-valuetext={visit ? formatDateTimeShort(visit.startedAt, timeZoneOf(visit.branchId)) : "Vista actual"}
                     onChange={(event) => viewVisit(timeline[timeline.length - 1 - Number(event.target.value)]?.id ?? "")} />
                   <button type="button" aria-label="Atención siguiente" className={control + " disabled:opacity-40"}
-                    disabled={!visit} onClick={() => viewVisit(timeline[visitIndex - 1]?.id ?? "")}>→</button>
+                    disabled={!visit} onClick={() => viewVisit(timeline[visitIndex - 1]?.id ?? "")} title="Atención siguiente"><Icon name="right" /></button>
                 </div>
                 {visit && <p role="status" className="text-sm">
                   Solo se muestran las marcas de esta atención.{" "}
@@ -414,7 +415,7 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
             </form>}
             {hasConflict && <p role="alert">Hay una revisión más reciente. El borrador sigue disponible.</p>}
             {!visit && draft && <button type="button" className={control} onClick={() => { setDraft(null); setCorrection(null); mutation.reset(); void revisions.refetch(); }}>Descartar borrador y actualizar</button>}
-            {mutation.isError && <p role="alert">{mutation.error.message} <button type="button" onClick={() => void revisions.refetch()} className="underline">Actualizar historial</button></p>}
+            {mutation.isError && <p role="alert">{mutation.error.message} <button type="button" onClick={() => void revisions.refetch()} className="underline"><Icon name="refresh" /> Actualizar historial</button></p>}
             {!historical && !mayWrite && <p className="text-sm text-muted">Consulta de solo lectura.</p>}
             {!visit && revisions.data?.length ? <>
             <label className="grid gap-1">Comparar con

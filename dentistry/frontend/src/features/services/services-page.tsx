@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
@@ -45,7 +46,7 @@ export function ServicesPage() {
               </Button>
             )}
             {canReadQuotes && session.permissions.includes("dentistry:quotations:create") && (
-              <Button disabled={!catalog.data} onClick={() => setDraft({})}>
+              <Button disabled={!catalog.data} leftIcon={<Icon name="quote" />} onClick={() => setDraft({})}>
                 Cotizar
               </Button>
             )}
@@ -57,7 +58,7 @@ export function ServicesPage() {
           <Button
             size="sm"
             variant={history ? "ghost" : "secondary"}
-            aria-pressed={!history}
+            leftIcon={<Icon name="dental" />} aria-pressed={!history}
             onClick={() => setHistory(false)}
           >
             Catálogo
@@ -65,7 +66,7 @@ export function ServicesPage() {
           <Button
             size="sm"
             variant={history ? "secondary" : "ghost"}
-            aria-pressed={history}
+            leftIcon={<Icon name="quote" />} aria-pressed={history}
             onClick={() => setHistory(true)}
           >
             Cotizaciones
@@ -126,7 +127,7 @@ export function ServicesPage() {
               ),
             },
           ]}
-          actions={can("update") ? [{ label: "Editar", onClick: setEditing }] : []}
+          actions={can("update") ? [{ label: "Editar", compact: { name: "edit", label: row => "Editar " + row.name }, onClick: setEditing }] : []}
         />
       )}
       {canReadQuotes && detail && (

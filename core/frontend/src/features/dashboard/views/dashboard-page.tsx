@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from "@app/ui/icons";
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CreateOrganizationDialog } from '@/features/organization/components/create-organization-dialog';
@@ -116,7 +117,7 @@ export default function Dashboard() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2>Usuarios por cliente</h2>
             <button className="workspace-action" type="button" onClick={() => router.push('/organizations')}>
-              Ver clientes <span aria-hidden="true">↗</span>
+              Ver clientes <Icon name="open" />
             </button>
           </div>
           {!isPending && !hasError && !visibleOrganizations.length && (
@@ -174,7 +175,7 @@ export default function Dashboard() {
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2>Usuarios recientes</h2>
           <button type="button" className="workspace-action" onClick={() => router.push('/users')}>
-            Ver usuarios <span aria-hidden="true">↗</span>
+            Ver usuarios <Icon name="open" />
           </button>
         </div>
         {!isPending && !hasError && !recentUsers.length && (

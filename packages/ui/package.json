@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./anthill": "./src/components/anthill/AnthillBackground.tsx",
+    "./icons": "./src/components/ui/Symbols.tsx",
     "./styles": "./src/styles/tokens.css",
     "./theme": "./src/theme/theme.ts",
     "./theme-decorations": "./src/theme/ThemeDecorations.tsx"

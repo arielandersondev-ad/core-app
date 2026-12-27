@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from "@app/ui/icons";
 import { useState } from 'react';
 import {
   useWatch,
@@ -172,7 +173,7 @@ function PasswordStrength({
                 : 'text-muted',
             ].join(' ')}
           >
-            {check.matches ? '✓' : '·'} {check.label}
+            {check.matches ? <Icon name="check" size={15} /> : "·"} {check.label}
           </li>
         ))}
       </ul>

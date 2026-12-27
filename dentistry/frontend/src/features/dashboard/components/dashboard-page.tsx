@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -55,7 +56,7 @@ export function DashboardPage() {
       ? [
           {
             label: "Nueva cita",
-            icon: Icons.calendar,
+            icon: <Icon name="addDate" />,
             creates: true,
             onClick: () => setIsAppointmentOpen(true),
           },
@@ -65,14 +66,14 @@ export function DashboardPage() {
       ? [
           {
             label: "Nuevo paciente",
-            icon: Icons.user,
+            icon: <Icon name="addUser" />,
             creates: true,
             onClick: () => router.push("/patients?create=true"),
           },
         ]
       : []),
     ...(hasModule("payments")
-      ? [{ label: "Registrar pago", icon: Icons.payments, onClick: () => router.push("/register-payment") }]
+      ? [{ label: "Registrar pago", icon: <Icon name="pay" />, onClick: () => router.push("/register-payment") }]
       : []),
     ...(hasModule("agenda")
       ? [{ label: "Ver agenda", icon: Icons.agenda, onClick: () => router.push("/agenda") }]
@@ -139,7 +140,7 @@ export function DashboardPage() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 id="dashboard-agenda-heading">Agenda de hoy</h2>
           <button type="button" onClick={() => router.push("/agenda")} className="workspace-action">
-            Ver agenda completa <span aria-hidden="true">↗</span>
+            Ver agenda completa <Icon name="open" />
           </button>
         </div>
         <div>

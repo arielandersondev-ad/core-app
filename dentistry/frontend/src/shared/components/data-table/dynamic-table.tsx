@@ -1,4 +1,5 @@
 'use client';
+import { Icon } from '@app/ui/icons';
 import { isValidElement, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 
@@ -325,7 +326,7 @@ export function DynamicTable<
                         className="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-lg text-left hover:text-foreground"
                       >
                         {column.label}
-                        {direction && <span aria-hidden="true">{direction === 'asc' ? '↑' : '↓'}</span>}
+                        {direction && <span className={direction === 'asc' ? '-rotate-90' : 'rotate-90'}><Icon name="forward" size={14} /></span>}
                       </button>
                     )}
                   </th>

@@ -1,3 +1,4 @@
+import { Icon } from "@app/ui/icons";
 import Link from 'next/link';
 import type { OrganizationListItem } from '../types/organization-list';
 import { getOrganizationInitials } from '../utils/get-organization-initial';
@@ -48,10 +49,9 @@ export function OrganizationTable({ organizations, total }: Props) {
                 <td className="px-5 py-3.5 text-right whitespace-nowrap">
                   <Link
                     href={`/organizations/${organization.id}`}
-                    className="inline-flex items-center justify-center ui-button ui-button--outline border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-background transition-colors"
-                  >
-                    Detalle
-                  </Link>
+                    className="ui-icon-action" title="Ver detalle" aria-label={"Ver detalle de " + organization.name}>
+                    <Icon name="eye" />
+                    </Link>
                 </td>
               </tr>
             ))}

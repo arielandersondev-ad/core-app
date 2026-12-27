@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -99,7 +100,7 @@ function EncounterDetailGate({
             No tienes permiso para consultar las atenciones clínicas de este paciente.
           </p>
           <Link href={`/patients/${encodeURIComponent(patient.id)}`} className="text-sm text-primary hover:underline">
-            Volver al paciente
+            <Icon name="back" /> Volver al paciente
           </Link>
         </div>
       </PageContainer>
@@ -167,7 +168,7 @@ function EncounterDetailContent({
           )}
           <div className="mt-4">
             <Link href={listHref} className="text-sm text-primary hover:underline">
-              Volver al listado
+              <Icon name="back" /> Volver al listado
             </Link>
           </div>
         </div>
@@ -275,10 +276,10 @@ function EncounterDetailContent({
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => router.push(listHref)}>
-              Volver al listado
+              <Icon name="back" /> Volver al listado
             </Button>
             <Link className="inline-flex min-h-11 items-center rounded-lg border border-border px-3" href={`/patients/${encodeURIComponent(patient.id)}/odontogram?encounterId=${encodeURIComponent(encounter.id)}`}>
-              Ver odontograma
+              <Icon name="molar" /> Ver odontograma
             </Link>
             {canCompleteNow && (
               <Button

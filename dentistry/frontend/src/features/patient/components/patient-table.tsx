@@ -1,5 +1,18 @@
+import { Icon } from "@app/ui/icons";
+import { normalizePhoneNumber } from "@/shared/utils/whatsapp-generator";
 import Link from "next/link";
 import type { PatientDto } from "@/features/patient/types/patient";
+
+function WhatsAppLink({ patient }: { patient: PatientDto }) {
+  const number = normalizePhoneNumber(patient.phone ?? "");
+  if (!number) return null;
+  return (
+    <a className="ui-icon-action" aria-label={"Abrir WhatsApp de " + patient.fullName} title="Abrir WhatsApp"
+      href={`https://wa.me/${number}`} target="_blank" rel="noopener noreferrer">
+      <Icon name="whatsapp" size={20} />
+    </a>
+  );
+}
 
 export function PatientTable({ patients }: { patients: PatientDto[] }) {
   return (
@@ -45,7 +58,7 @@ export function PatientTable({ patients }: { patients: PatientDto[] }) {
             <div className="mt-3.5 grid grid-cols-2 gap-2.5 border-t border-border pt-3 text-xs">
               <div>
                 <span className="ui-caption block mb-0.5">
-                  Teléfono
+                  <Icon name="phone" size={14} /> Teléfono
                 </span>
                 {patient.phone ? (
                   <a
@@ -60,7 +73,7 @@ export function PatientTable({ patients }: { patients: PatientDto[] }) {
               </div>
               <div>
                 <span className="ui-caption block mb-0.5">
-                  Documento
+                  <Icon name="receipt" size={14} /> Documento
                 </span>
                 <span className="text-foreground">
                   {patient.documentNumber
@@ -70,18 +83,19 @@ export function PatientTable({ patients }: { patients: PatientDto[] }) {
               </div>
               <div>
                 <span className="ui-caption block mb-0.5">
-                  F. Nacimiento
+                  <Icon name="calendar" size={14} /> F. Nacimiento
                 </span>
                 <span className="text-muted">
                   {patient.birthDate?.split("-").reverse().join("/") || "—"}
                 </span>
               </div>
-              <div className="flex items-end justify-end">
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <WhatsAppLink patient={patient} />
                 <Link
                   href={`/patients/${encodeURIComponent(patient.id)}`}
-                  className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
+                  className="ui-icon-action" title="Expediente" aria-label={"Ver expediente de " + patient.fullName}
                 >
-                  Expediente →
+                  <Icon name="notes" />
                 </Link>
               </div>
             </div>
@@ -114,7 +128,16 @@ export function PatientTable({ patients }: { patients: PatientDto[] }) {
                     </div>
                   </div>
                 </td>
-                <td className="px-4 py-3.5 text-sm font-mono text-foreground">{patient.phone || "—"}</td>
+                <td className="px-4 py-3.5 text-sm font-mono text-foreground">
+                  <div className="flex items-center gap-2">
+                    <WhatsAppLink patient={patient} />
+                    {patient.phone ? (
+                      <a className="hover:underline" href={`tel:${patient.phone}`}>
+                        <Icon name="phone" size={15} /> {patient.phone}
+                      </a>
+                    ) : "—"}
+                  </div>
+                </td>
                 <td className="px-4 py-3.5 text-sm text-muted">{patient.documentNumber ? `${patient.documentType} ${patient.documentNumber}` : "—"}</td>
                 <td className="px-4 py-3.5 text-sm text-muted">{patient.birthDate?.split("-").reverse().join("/") || "—"}</td>
                 <td className="px-4 py-3.5">

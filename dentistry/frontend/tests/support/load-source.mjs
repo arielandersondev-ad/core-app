@@ -31,6 +31,7 @@ export function createSourceLoader(overrides = {}) {
           if (existsSync(sibling)) return load(sibling);
         }
       }
+      if (specifier === "@app/ui/icons") return load(nativeRequire.resolve(specifier));
       return nativeRequire(specifier);
     };
     const execute = runInThisContext(`(function(require, module, exports) {\n${compiled.outputText}\n})`, { filename });

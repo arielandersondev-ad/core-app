@@ -1,3 +1,4 @@
+import { Icon } from "@app/ui/icons";
 import { CrowAntBrand } from "@/shared/components/brand/CrowAntBrand";
 
 const appointments = [
@@ -44,7 +45,7 @@ export function DashboardPreview() {
           <div className="min-w-0 p-5 sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">Dentistry</p>
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary"><Icon name="dentistry" /> Dentistry</p>
                 <h3 className="mt-2 font-display text-2xl font-semibold sm:text-3xl">Agenda de hoy</h3>
                 <p className="mt-1 text-sm text-muted">Tu equipo y tus pacientes, coordinados.</p>
               </div>

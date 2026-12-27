@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from "@app/ui/icons";
 import { useId, useState } from 'react';
 import { Badge, Button, EmptyState, Icons, Input } from '@/shared/components/ui';
 import { normalizePermissionSearch, type PermissionSection } from '../data/permission-group-presentation';
@@ -138,7 +139,7 @@ export function PermissionEditorPanel({
                   setExpandedModule(undefined);
                 }}
               >
-                {item.label}
+                <Icon name={item.key === "dentistry" ? "dentistry" : "shield"} /> {item.label}
                 <span className="tabular-nums">{assigned}/{permissions.length}</span>
               </Button>
             );
@@ -194,6 +195,7 @@ export function PermissionEditorPanel({
                   onClick={() => setExpandedModule(expanded ? null : module.key)}
                   className="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:px-6"
                 >
+                  <Icon name={moduleIcons[module.key] ?? "settings"} />
                   <span className="min-w-0 flex-1 text-sm font-semibold">{module.label}</span>
                   <span className="shrink-0 text-xs tabular-nums text-muted" aria-label={`${assigned} de ${module.permissions.length} asignados`}>
                     {assigned}/{module.permissions.length}
@@ -266,3 +268,9 @@ export function PermissionEditorPanel({
     </section>
   );
 }
+
+const moduleIcons: Record<string, import("@app/ui/icons").SymbolName> = {
+  users: "users", organizations: "building", branches: "pin", roles: "shield", plans: "receipt",
+  appointment: "calendar", appointments: "calendar", patients: "user", encounters: "notes",
+  files: "folder", services: "dental", quotations: "quote", treatments: "molar", payments: "wallet", team: "users",
+};

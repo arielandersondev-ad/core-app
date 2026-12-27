@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QuotationPatient } from "./quotation-patient";
@@ -240,10 +241,10 @@ export function QuotationEditor({ services, source, duplicate, close, saved }: P
               variant="ghost"
               size="sm"
               type="button"
-              aria-label={"Quitar " + line.serviceName}
+              title={"Quitar " + line.serviceName} aria-label={"Quitar " + line.serviceName}
               onClick={() => setLines(lines.filter((row) => row !== line))}
             >
-              Quitar
+              <Icon name="trash" />
             </Button>
           </div>
         ))}

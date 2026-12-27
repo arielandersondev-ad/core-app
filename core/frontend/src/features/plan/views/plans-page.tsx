@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon, IconButton } from "@app/ui/icons";
 import { useState } from 'react';
 import { Badge, Button, MobileCardItem, ResponsiveModal } from '@/shared/components/ui';
 
@@ -60,7 +61,7 @@ export default function PlansPage() {
     const enabled = plan.entitlements?.features?.googleCalendar === true;
     if (calendarIncluded(assignment) === enabled) return null;
     return (
-      <Button size="sm" variant="outline" disabled={calendarMutation.isPending}
+      <Button size="sm" variant="outline" leftIcon={<Icon name="googleCalendar" />} disabled={calendarMutation.isPending}
         onClick={() => void applyCalendar(assignment, enabled)}>
         {enabled ? 'Activar Google Calendar' : 'Quitar Google Calendar'}
       </Button>
@@ -85,7 +86,7 @@ export default function PlansPage() {
     <section className="mx-auto w-full max-w-[1440px] p-4 md:p-8">
       <header className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div><p className="mb-2 text-xs font-medium text-primary">Administración comercial</p><h1 className="ui-title">Planes de suscripción</h1><p className="mt-2 max-w-2xl text-sm text-muted">Gestiona el catálogo y el acceso de cada organización a las verticales.</p></div>
-        <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => setAssigning(null)}>Asignar plan</Button><Button onClick={() => setEditing(null)}>Crear plan</Button></div>
+        <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => setAssigning(null)} leftIcon={<Icon name="receipt" />}>Asignar plan</Button><Button onClick={() => setEditing(null)} leftIcon={<Icon name="plus" />}>Crear plan</Button></div>
       </header>
 
       {actionError && <div role="alert" className="mt-5 rounded-md border border-danger/30 bg-danger-subtle p-4 text-sm text-danger">{actionError}</div>}
@@ -99,7 +100,7 @@ export default function PlansPage() {
           <div className="flex items-start justify-between gap-3"><div><p className="font-mono text-[10px] tracking-wider text-primary">{plan.code}</p><h3 className="mt-1 text-xl font-medium tracking-tight">{plan.name}</h3></div><Badge variant={plan.isActive ? 'success' : 'neutral'} dot>{plan.isActive ? 'Activo' : 'Inactivo'}</Badge></div>
           <p className="mt-3 min-h-10 text-sm text-muted">{plan.description || 'Sin descripción.'}</p>
           <dl className="mt-5 grid grid-cols-2 gap-3 border-y border-border py-4 text-sm"><div><dt className="text-xs text-muted">Precio</dt><dd className="mt-1 text-lg tabular-nums tracking-tight">{plan.priceMinor == null || !plan.currency ? 'Sin precio' : moneyFormat(plan.currency).format(plan.priceMinor / 100)}</dd></div><div><dt className="text-xs text-muted">Duración</dt><dd className="mt-1 text-lg tabular-nums tracking-tight">{plan.durationDays} días</dd></div><div><dt className="text-xs text-muted">Vertical</dt><dd className="mt-1">Dentistry</dd></div><div><dt className="text-xs text-muted">Tipo</dt><dd className="mt-1">{plan.type === 'PUBLIC' ? 'Público' : 'Personalizado'}</dd></div></dl>
-          <div className="mt-4 flex justify-end gap-2"><Button size="sm" variant="ghost" onClick={() => setEditing(plan)}>Editar</Button><Button size="sm" variant="danger" onClick={() => { setActionError(null); setDeleting(plan); }}>Eliminar</Button></div>
+          <div className="mt-4 flex justify-end gap-2"><IconButton name="edit" label={"Editar " + plan.name} onClick={() => setEditing(plan)} /><Button size="sm" variant="danger" onClick={() => { setActionError(null); setDeleting(plan); }}>Eliminar</Button></div>
         </article>
       ))}</div>}
 
@@ -177,7 +178,7 @@ export default function PlansPage() {
                     <td className="px-4 py-4">
                       <span className="font-medium">{assignment.planName}</span>
                       <span className="block font-mono text-[10px] text-muted">{assignment.planCode}</span>
-                      {calendarIncluded(assignment) && <span className="block text-xs text-muted">Incluye Google Calendar</span>}
+                      {calendarIncluded(assignment) && <span className="block text-xs text-muted"><Icon name="googleCalendar" size={16} /> Incluye Google Calendar</span>}
                     </td>
                     <td className="px-4 py-4">
                       <Badge variant={assignment.status === 'ACTIVE' ? 'success' : assignment.status === 'SUSPENDED' ? 'warning' : assignment.status === 'CANCELED' ? 'danger' : 'primary'}>

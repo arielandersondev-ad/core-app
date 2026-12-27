@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { Fragment } from "react";
 import { ModuleNotInPlanNotice } from "@/shared/components/plan/ModuleNotInPlanNotice";
 import { type Appointment, DEFAULT_APPOINTMENT_LABEL, statusLabels } from "./model";
@@ -115,7 +116,7 @@ export function AgendaTimeline({
             </div>
           ) : dayAppts.length === 0 ? (
             <EmptyState
-              icon={<span className="text-2xl">🦷</span>}
+              icon={<Icon name="molar" size={32} />}
               message="No hay citas en este horario o filtro"
               description="El sillón está libre para nuevas reservas o urgencias"
               action={
@@ -125,7 +126,7 @@ export function AgendaTimeline({
                   onClick={onOpenCreateModal}
                   className="rounded-xl shadow-xs"
                 >
-                  + Agendar Cita
+                  <Icon name="addDate" /> Agendar cita
                 </Button>
               }
               className="w-full justify-center ui-surface py-10"

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { useMemo } from "react";
 import { addDaysIso, weekDaysOf } from "./week";
 import { AgendaFilters, type AgendaToolbar } from "./AgendaFilters";
@@ -118,26 +119,26 @@ export function AgendaHeader({
             <button
               type="button"
               onClick={() => onViewModeChange("feed")}
-              aria-pressed={viewMode === "feed"}
-              className={`px-3 py-1 max-sm:min-h-10 rounded-full font-medium transition-all ${
+              aria-label="Vista de lista" title="Vista de lista" aria-pressed={viewMode === "feed"}
+              className={`size-11 grid place-items-center rounded-full font-medium transition-all ${
                 viewMode === "feed"
                   ? "bg-[var(--surface-elevated)] text-[var(--foreground)] shadow-xs font-semibold"
                   : "text-[var(--muted)] hover:text-[var(--foreground)]"
               }`}
             >
-              Feed
+              <Icon name="list" />
             </button>
             <button
               type="button"
               onClick={() => onViewModeChange("grid")}
-              aria-pressed={viewMode === "grid"}
-              className={`px-3 py-1 max-sm:min-h-10 rounded-full font-medium transition-all ${
+              aria-label="Vista de cuadrícula" title="Vista de cuadrícula" aria-pressed={viewMode === "grid"}
+              className={`size-11 grid place-items-center rounded-full font-medium transition-all ${
                 viewMode === "grid"
                   ? "bg-[var(--surface-elevated)] text-[var(--foreground)] shadow-xs font-semibold"
                   : "text-[var(--muted)] hover:text-[var(--foreground)]"
               }`}
             >
-              Grilla
+              <Icon name="grid" />
             </button>
           </div>
 
@@ -158,7 +159,7 @@ export function AgendaHeader({
             onClick={onOpenCreateModal}
             className="hidden sm:inline-flex items-center gap-1.5 px-3.5 h-8 text-xs font-semibold rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 active:scale-95 shadow-xs transition-all"
           >
-            <span className="text-sm font-bold leading-none">+</span>
+            <Icon name="addDate" />
             Nueva Cita
           </button>
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { patientTabHref, type PatientTab } from "@/features/patient/utils/patient-tabs";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
@@ -13,6 +14,7 @@ export function PatientTabs({ patientId, active }: { patientId: string; active: 
   const session = useAuthenticatedSession();
   const can = (permission: string) => session.permissions.includes(permission);
 
+  const tabIcons = { summary: "user", encounters: "notes", odontogram: "molar", account: "wallet", health: "health", files: "folder" } as const;
   const tabs: { key: PatientTab; label: string; visible: boolean }[] = [
     { key: "summary", label: "Resumen", visible: true },
     { key: "encounters", label: "Atenciones", visible: can("dentistry:encounters:read") },
@@ -38,13 +40,13 @@ export function PatientTabs({ patientId, active }: { patientId: string; active: 
                 <Link
                   href={patientTabHref(patientId, tab.key)}
                   aria-current={isActive ? "page" : undefined}
-                  className={`-mb-px block border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
+                  className={`-mb-px inline-flex min-h-11 items-center gap-1.5 border-b-2 px-2 py-2.5 text-sm font-medium transition-colors ${
                     isActive
                       ? "border-primary text-foreground"
                       : "border-transparent text-muted hover:border-border hover:text-foreground"
                   }`}
                 >
-                  {tab.label}
+                  <Icon name={tabIcons[tab.key]} /> {tab.label}
                 </Link>
               </li>
             );
