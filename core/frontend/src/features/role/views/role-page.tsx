@@ -16,24 +16,8 @@ import {
 import { usePermissions, useReplaceRolePermissions, useRolePermissions } from '../hooks/use-permissions';
 import { CreateRoleDialog } from '../components/create-role-dialog';
 import { CreatePermissionDialog } from '../components/create-permission-dialog';
-import type { PermissionGroup, PermissionItem } from '../types/role';
+import { groupPermissions } from '../data/permission-group-presentation';
 import { apiErrorMessage } from '@/infrastructure/http/api-error';
-
-function groupPermissions(permissions: readonly PermissionItem[]): PermissionGroup[] {
-  const groups = new Map<string, PermissionItem[]>();
-
-  for (const permission of permissions) {
-    const resource = permission.code.split(':', 1)[0] || 'other';
-    const current = groups.get(resource) ?? [];
-    current.push(permission);
-    groups.set(resource, current);
-  }
-
-  return [...groups.entries()].map(([key, items]) => ({
-    key,
-    permissions: items.sort((a, b) => a.code.localeCompare(b.code)),
-  }));
-}
 
 type PermissionSelection = { roleId: string; ids: Set<string> };
 
@@ -52,7 +36,7 @@ export default function RolePage() {
   const queryRolePermissions = useRolePermissions(selectedRoleId);
   const queryPermissions = usePermissions(Boolean(selectedRoleId));
   const replaceRolePermissions = useReplaceRolePermissions();
-  const permissionGroups = useMemo(
+  const permissionSections = useMemo(
     () => groupPermissions(queryPermissions.data ?? []),
     [queryPermissions.data],
   );
@@ -112,7 +96,7 @@ export default function RolePage() {
   }
 
   async function handleSavePermissions() {
-    if (!selectedRoleId) return;
+    if (!selectedRoleId || replaceRolePermissions.isPending) return;
 
     try {
       await replaceRolePermissions.mutateAsync({
@@ -263,11 +247,12 @@ export default function RolePage() {
               </div>
             ) : (
               <PermissionEditorPanel
+                key={selectedRoleId}
                 roleName={selectedRole?.name}
                 roleCode={selectedRole?.code}
                 readOnly={selectedRole?.organizationId === null}
                 isEditing={isEditingPermissions}
-                permissionGroups={permissionGroups}
+                permissionSections={permissionSections}
                 selectedPermissionIds={selectedPermissionIds}
                 totalPermissions={queryPermissions.data?.length ?? 0}
                 hasChanges={hasChanges}
