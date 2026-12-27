@@ -31,36 +31,12 @@ export function NavigationList({
                 href={item.href}
                 onClick={onNavigate}
                 aria-current={isActive ? "page" : undefined}
-                className={[
-                  "group flex min-h-11 items-center gap-3 rounded-lg",
-                  "px-3.5 py-2 text-[13px] font-medium",
-                  "transition-all duration-200",
-                  "focus-visible:outline-none focus-visible:ring-2",
-                  "focus-visible:ring-primary focus-visible:ring-offset-2",
-                  "focus-visible:ring-offset-surface",
-                  isActive
-                    ? [
-                        "bg-gradient-to-r from-[#176b35] to-[#338746]",
-                        "text-white shadow-[0_8px_24px_rgba(23,107,53,0.2)]",
-                        "ring-1 ring-white/10",
-                      ].join(" ")
-                    : [
-                        "text-muted hover:bg-background",
-                        "hover:text-foreground",
-                      ].join(" "),
-                ].join(" ")}
+                className="workspace-link"
+                title={item.label}
+                aria-label={item.label}
               >
-                <NavigationIcon
-                  name={item.icon}
-                  className={[
-                    "size-[18px] shrink-0 transition-colors",
-                    isActive
-                      ? "text-white"
-                      : "text-muted group-hover:text-foreground",
-                  ].join(" ")}
-                />
-
-                <span className="truncate">{item.label}</span>
+                <NavigationIcon name={item.icon} className="shrink-0" />
+                <span className="rail-label truncate">{item.label}</span>
               </Link>
             </li>
           );

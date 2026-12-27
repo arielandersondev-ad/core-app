@@ -8,13 +8,12 @@ import { ModuleGate } from "./module-gate";
  * Espacio que reservan las barras (heredado por todo el shell):
  * - --shell-top-bar: altura útil de la barra superior (56 px móvil, 64 px desde 768 px).
  * - --shell-top: esa altura más el área segura superior.
- * - --shell-bottom: barra inferior (64 px) + área segura + lo que sobresale la
- *   burbuja activa; 0 desde 768 px, donde la navegación pasa al riel/sidebar.
+ * - --shell-bottom: barra inferior, margen y área segura; 0 desde 768 px, donde la navegación pasa al riel/sidebar.
  */
 const SHELL_SPACING =
   "[--shell-top-bar:3.5rem] md:[--shell-top-bar:4rem] " +
   "[--shell-top:calc(var(--shell-top-bar)_+_env(safe-area-inset-top,0px))] " +
-  "[--shell-bottom:calc(4rem_+_env(safe-area-inset-bottom,0px)_+_1.75rem)] md:[--shell-bottom:0px]";
+  "[--shell-bottom:calc(5rem_+_env(safe-area-inset-bottom,0px))] md:[--shell-bottom:0px]";
 
 /**
  * Como la barra superior flota sobre `main`, el riel del scroll (Chromium/Safari)
@@ -34,8 +33,8 @@ const MAIN_SCROLLBAR =
  */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <div className={`flex h-dvh bg-background ${SHELL_SPACING}`}>
-      {/* Riel (tablet) o sidebar (escritorio) desde 768 px */}
+    <div className={`workspace flex h-dvh ${SHELL_SPACING}`}>
+      {/* Barra lateral desplegable desde 768 px */}
       <div className="hidden md:flex">
         <AppSidebar />
       </div>

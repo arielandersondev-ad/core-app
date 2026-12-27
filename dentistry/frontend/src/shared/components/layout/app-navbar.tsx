@@ -36,7 +36,7 @@ export function AppNavbar() {
   const canSwitchBranch = session.permissions.includes(BRANCH_SWITCH_PERMISSION);
 
   return (
-    <header className="absolute inset-x-0 top-0 z-30 flex h-[var(--shell-top)] items-center gap-0 md:gap-2 bg-linear-to-t from-background/92 to-background/55 px-2 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 md:px-6 xl:px-8">
+    <header className="absolute inset-x-0 top-0 z-30 flex h-[var(--shell-top)] items-center gap-0 md:gap-2 workspace-top px-2 pt-[env(safe-area-inset-top)] md:px-[clamp(1rem,2.7vw,3rem)]">
       {/* Mobile: logo */}
       <Link
         href="/dashboard"
@@ -49,9 +49,9 @@ export function AppNavbar() {
         </span>
       </Link>
 
-      {/* Tablet y escritorio: título; con el riel (768–1279 px) también la organización */}
+      {/* Organización y sección activa */}
       <div className="hidden min-w-0 flex-1 flex-col md:flex">
-        <span className="truncate text-xs font-medium text-muted xl:hidden">{organizationName}</span>
+        <span className="truncate text-xs font-medium text-muted">{organizationName}</span>
         <h1 className="truncate font-display text-lg font-semibold leading-tight text-foreground">{title}</h1>
       </div>
 

@@ -11,7 +11,7 @@ type AppShellProps = {
 
 export function AppShell({ children, navigationItems }: AppShellProps) {
   return (
-    <div className="flex h-dvh max-h-dvh min-h-0 w-full overflow-hidden bg-background">
+    <div className="workspace flex h-dvh max-h-dvh min-h-0 w-full overflow-hidden">
       <div className="hidden shrink-0 lg:block">
         <AppSidebar items={navigationItems} />
       </div>
