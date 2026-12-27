@@ -148,13 +148,13 @@ export function OrganizationsPage() {
       {/* 1. Header */}
       <header className="flex items-start justify-between gap-4">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-primary">
+          <p className="mb-2 text-xs font-medium text-primary">
             Administración
           </p>
 
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground lg:text-3xl">
+          <h1 className="ui-title">
             Organizaciones
-          </h2>
+          </h1>
 
           <p className="mt-1 text-sm text-muted">
             Organizaciones registradas en la plataforma.
@@ -236,7 +236,7 @@ export function OrganizationsPage() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Buscar organización, país o NIT..."
-            className="h-10 w-full rounded-md border border-border bg-surface pl-10 pr-3 text-sm text-foreground placeholder:text-muted focus:border-primary focus:outline-none"
+            className="ui-field h-10 w-full rounded-full border border-border-strong pl-10 pr-3 text-sm text-foreground placeholder:text-muted focus:border-primary focus:outline-none"
           />
         </label>
         <FilterTriggerButton
@@ -260,8 +260,8 @@ export function OrganizationsPage() {
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Buscar organización, país o NIT..."
             className={[
-              "h-11 w-full rounded-lg border border-border",
-              "bg-surface pl-11 pr-4 text-sm text-foreground",
+              "ui-field h-11 w-full rounded-full border border-border-strong",
+              "pl-11 pr-4 text-sm text-foreground",
               "placeholder:text-muted",
               "focus:border-primary focus:outline-none focus:ring-1",
               "focus:ring-primary",
@@ -274,22 +274,22 @@ export function OrganizationsPage() {
       <div
         role="group"
         aria-label="Filtrar organizaciones por estado"
-        className="mt-4 hidden md:flex border-b border-border"
+        className="ui-surface mt-4 hidden w-fit gap-1 rounded-full p-1 md:flex"
       >
         <button
           type="button"
           aria-pressed={status === "all"}
           onClick={() => changeStatus("all")}
           className={[
-            "relative flex min-h-12 flex-1 items-center justify-center gap-2",
+            "flex min-h-9 rounded-full flex-1 items-center justify-center gap-2",
             "px-2 text-sm font-medium lg:flex-none lg:px-4",
             status === "all"
-              ? "text-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary"
+              ? "bg-primary text-primary-foreground"
               : "text-muted hover:text-foreground",
           ].join(" ")}
         >
           Todas
-          <span className="rounded-full bg-primary-subtle px-2 py-0.5 text-xs">
+          <span className="text-xs tabular-nums">
             {totalCount}
           </span>
         </button>
@@ -299,9 +299,9 @@ export function OrganizationsPage() {
           aria-pressed={status === "active"}
           onClick={() => changeStatus("active")}
           className={[
-            "relative flex min-h-12 flex-1 items-center justify-center gap-2 px-2 text-sm lg:flex-none lg:px-4",
+            "flex min-h-9 rounded-full flex-1 items-center justify-center gap-2 px-2 text-sm lg:flex-none lg:px-4",
             status === "active"
-              ? "font-medium text-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary"
+              ? "font-medium bg-primary text-primary-foreground"
               : "text-muted hover:text-foreground",
           ].join(" ")}
         >
@@ -314,9 +314,9 @@ export function OrganizationsPage() {
           aria-pressed={status === "inactive"}
           onClick={() => changeStatus("inactive")}
           className={[
-            "relative flex min-h-12 flex-1 items-center justify-center gap-2 px-2 text-sm lg:flex-none lg:px-4",
+            "flex min-h-9 rounded-full flex-1 items-center justify-center gap-2 px-2 text-sm lg:flex-none lg:px-4",
             status === "inactive"
-              ? "font-medium text-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary"
+              ? "font-medium bg-primary text-primary-foreground"
               : "text-muted hover:text-foreground",
           ].join(" ")}
         >
@@ -367,7 +367,7 @@ export function OrganizationsPage() {
         }}
       >
         {!query.isPending && !error && organizations.length === 0 ? (
-          <div className="flex-1 min-h-64 flex rounded-xl border border-dashed border-border bg-surface my-6">
+          <div className="flex-1 min-h-64 flex ui-surface border-dashed my-6">
             <EmptyState
               message="No se encontraron organizaciones"
               description={

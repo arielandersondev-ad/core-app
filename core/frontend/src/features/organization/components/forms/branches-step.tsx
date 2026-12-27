@@ -142,7 +142,7 @@ export function BranchesStep({ branches, onAdd, onRemove }: BranchesStepProps) {
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {branches.map((branch, index) => (
-              <article key={`${branch.code}-${index}`} className="flex items-start justify-between gap-3 rounded-lg border border-border bg-surface p-4">
+              <article key={`${branch.code}-${index}`} className="flex items-start justify-between gap-3 ui-surface p-4">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-foreground">{branch.name}</p>
                   <p className="mt-0.5 font-mono text-xs text-primary">{branch.code}</p>
