@@ -80,7 +80,16 @@ export type EncounterReferenceData = {
   /** `treatmentId` permite al alta sugerir el tratamiento de la cita. */
   appointments: (ReferenceOption & { treatmentId?: string })[];
   treatments: ReferenceOption[];
-  treatmentProcedures: (ReferenceOption & { treatmentId: string })[];
+  treatmentProcedures: (ReferenceOption & {
+    treatmentId: string;
+    plannedTarget?: {
+      targetType: string;
+      toothNumber: string | null;
+      targetDescription: string | null;
+      description: string;
+      serviceId?: string;
+    };
+  })[];
 };
 
 export abstract class ClinicalEncounterRepository {

@@ -406,3 +406,106 @@ test('plan clínico por servicio, reintentos, paciente, pieza, cancelación y ci
   await assert.rejects(add({ ...step, id: randomUUID() }), { status: 409 });
   assert.equal((await plan.list(scope, id)).length, 2);
 });
+
+test('un paso cotizado se reserva una sola vez, se completa con la atención y se libera al anular', async (t) => {
+  const { db, scope, plan, plans, step, id, membershipId, serviceId } =
+    await setupPlan(t);
+  const { PrismaClinicalEncounterRepository } = await import(
+    '../dist/modules/clinical-encounter/infrastructure/prisma-clinical-encounter.repository.js'
+  );
+  const encounters = new PrismaClinicalEncounterRepository(db, plans);
+  const { organizationId } = scope;
+  const { id: branchId } = await db.orm.core.Branch.create({
+    organizationId,
+    name: 'Sede',
+    country: 'BO',
+    timezone: 'America/La_Paz',
+  });
+  const { id: userId } = await db.orm.core.User.create({
+    firstName: 'Ana',
+    lastName: 'Prueba',
+    email: 'ana@example.test',
+  });
+  await db.orm.core.OrganizationMembership.create({
+    id: membershipId,
+    organizationId,
+    userId,
+    status: 'ACTIVE',
+  });
+  await plan.add(scope, id, membershipId, step);
+  const refs = async () =>
+    (
+      await encounters.getReferenceData({
+        ...scope,
+        authorizedBranchIds: [branchId],
+        membershipId,
+      })
+    ).treatmentProcedures;
+  assert.equal((await refs())[0].plannedTarget.serviceId, serviceId);
+  const open = await encounters.create({
+    ...scope,
+    branchId,
+    treatmentId: id,
+    startedAt: new Date(),
+    practitionerMembershipId: membershipId,
+    createdByMembershipId: membershipId,
+  });
+  const state = async () => (await plan.list(scope, id))[0].status;
+  const action = {
+    targetType: 'TOOTH',
+    toothNumber: '16',
+    description: 'Resina',
+    intervention: 'RESTORATION',
+    surfaces: ['O'],
+    serviceId,
+    treatmentProcedureId: step.id,
+  };
+  const add = (actions, version = open.rowVersion) =>
+    encounters.addProcedures(scope, open.id, version, actions, membershipId);
+  await assert.rejects(add([{ ...action, toothNumber: '17' }]), {
+    status: 422,
+  });
+  await assert.rejects(add([action, action]), { status: 422 });
+  assert.equal(await state(), 'PLANNED');
+  await add([action]);
+  assert.equal(await state(), 'IN_PROGRESS');
+  assert.deepEqual(await refs(), []);
+  await assert.rejects(add([action], open.rowVersion + 1), { status: 409 });
+  await assert.rejects(plan.cancel(scope, id, membershipId, step.id), {
+    status: 409,
+  });
+  assert.equal(await db.orm.dentistry.OdontogramRevision.first(scope), null);
+  const close = (user) =>
+    encounters.transition(
+      scope,
+      open.id,
+      open.rowVersion + 1,
+      {
+        status: 'COMPLETED',
+        endedAt: new Date(),
+        completedAt: new Date(),
+        completedByMembershipId: membershipId,
+        updatedByMembershipId: membershipId,
+      },
+      null,
+      user,
+    );
+  await assert.rejects(close(randomUUID()));
+  assert.equal(await state(), 'IN_PROGRESS');
+  const completed = await close(userId);
+  assert.equal(await state(), 'COMPLETED');
+  assert.equal(
+    (await db.orm.dentistry.OdontogramRevision.first(scope)).state['16/O']
+      .intervention,
+    'RESTORATION',
+  );
+  await encounters.voidUnpaid(scope, open.id, completed.rowVersion, {
+    status: 'VOIDED',
+    voidedAt: new Date(),
+    voidReason: 'Corrección',
+    voidedByMembershipId: membershipId,
+    updatedByMembershipId: membershipId,
+  });
+  assert.equal(await state(), 'PLANNED');
+  assert.equal((await refs())[0].id, step.id);
+});
