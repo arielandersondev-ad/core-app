@@ -15,19 +15,19 @@ export function LoginForm({ returnTo, notice }: { returnTo?: string; notice?: st
         <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-foreground">Correo electrónico</label>
         <input id="email" name="email" type="email" autoComplete="email" required
           aria-invalid={Boolean(state.errors?.email)} aria-describedby={state.errors?.email ? "email-error" : undefined}
-          className="h-12 w-full rounded-xl border border-border bg-surface px-3.5 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-ring/50" />
-        {state.errors?.email && <p id="email-error" className="text-xs text-red-600 mt-1">{state.errors.email}</p>}
+          className="h-12 w-full ui-field border border-border-strong px-3.5 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-ring/50" />
+        {state.errors?.email && <p id="email-error" className="text-xs text-danger mt-1">{state.errors.email}</p>}
       </div>
       <div>
         <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-foreground">Contraseña</label>
         <input id="password" name="password" type="password" autoComplete="current-password" required
           aria-invalid={Boolean(state.errors?.password)} aria-describedby={state.errors?.password ? "password-error" : undefined}
-          className="h-12 w-full rounded-xl border border-border bg-surface px-3.5 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-ring/50" />
-        {state.errors?.password && <p id="password-error" className="text-xs text-red-600 mt-1">{state.errors.password}</p>}
+          className="h-12 w-full ui-field border border-border-strong px-3.5 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-ring/50" />
+        {state.errors?.password && <p id="password-error" className="text-xs text-danger mt-1">{state.errors.password}</p>}
       </div>
       {notice && !state.message && <p role="status" className="text-xs text-[var(--muted)]">{notice}</p>}
-      {state.message && <p role="alert" className="text-xs text-red-600">{state.message}</p>}
-      <button type="submit" disabled={pending} className="mt-2 min-h-12 w-full rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:opacity-60">
+      {state.message && <p role="alert" className="text-xs text-danger">{state.message}</p>}
+      <button type="submit" disabled={pending} className="mt-2 min-h-12 w-full ui-button ui-button--primary bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:opacity-60">
         {pending ? "Verificando acceso…" : "Entrar a la consulta →"}
       </button>
     </form>
