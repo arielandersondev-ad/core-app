@@ -29,7 +29,7 @@ export function EmptyState({
       className={`w-full h-full flex-1 min-h-0 flex flex-col items-center justify-center py-10 sm:py-16 px-4 gap-3 text-center ${className}`}
       {...rest}
     >
-      <div className="w-12 h-12 rounded-xl border border-dashed border-[var(--border)] flex items-center justify-center text-[var(--muted)] bg-[var(--surface-subtle)] shrink-0">
+      <div className="size-14 rounded-full flex items-center justify-center text-[var(--primary)] bg-[var(--primary-subtle)] shrink-0">
         {icon || (
           <svg
             width="20"
@@ -46,11 +46,11 @@ export function EmptyState({
       </div>
 
       <div className="max-w-md">
-        <p className="text-sm font-semibold text-[var(--foreground)] font-display">
+        <p className="text-base tracking-tight font-medium text-[var(--foreground)] font-display">
           {message}
         </p>
         {description && (
-          <p className="text-xs text-[var(--muted)] mt-1 leading-relaxed">
+          <p className="text-sm text-[var(--muted)] mt-1 leading-relaxed">
             {description}
           </p>
         )}

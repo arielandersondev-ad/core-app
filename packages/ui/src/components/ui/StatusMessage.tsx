@@ -34,7 +34,7 @@ export function StatusMessage({
       data-variant={variant}
       role={isError ? "alert" : "status"}
       aria-live={isError ? undefined : "polite"}
-      className={`rounded-xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center ${className}`}
+      className={`ui-surface p-6 sm:p-8 text-center data-[variant=error]:border-[var(--danger)]/50 ${className}`}
       {...rest}
     >
       <div className="mx-auto flex max-w-md flex-col items-center gap-2">
@@ -45,7 +45,7 @@ export function StatusMessage({
           />
         )}
         <p
-          className={`text-sm ${isError ? "font-medium text-[var(--foreground)]" : "text-[var(--muted)]"}`}
+          className={`text-sm ${isError ? "font-medium text-[var(--danger)]" : "text-[var(--muted)]"}`}
         >
           {message}
         </p>
