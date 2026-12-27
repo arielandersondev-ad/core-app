@@ -1,5 +1,6 @@
 import type { Preview } from "@storybook/react";
 import { useEffect } from "react";
+import { resolveThemeClasses, THEME_OPTIONS, THEME_LABELS, type ThemePreference } from "../src/theme/theme";
 import "../src/styles/tokens.css";
 
 const preview: Preview = {
@@ -15,14 +16,11 @@ const preview: Preview = {
   globalTypes: {
     theme: {
       name: "Tema",
-      description: "Alternar entre modo claro y modo oscuro",
+      description: "Tema de la aplicación",
       defaultValue: "light",
       toolbar: {
         icon: "circlehollow",
-        items: [
-          { value: "light", icon: "sun", title: "Modo Claro" },
-          { value: "dark", icon: "moon", title: "Modo Oscuro" },
-        ],
+        items: THEME_OPTIONS.map((value) => ({ value, title: THEME_LABELS[value] })),
         showName: true,
         dynamicTitle: true,
       },
@@ -30,23 +28,23 @@ const preview: Preview = {
   },
   decorators: [
     (Story, context) => {
-      const theme = context.globals.theme || "light";
+      const theme: ThemePreference = context.globals.theme || "light";
 
       useEffect(() => {
-        const root = document.documentElement;
-        if (theme === "dark") {
-          root.classList.add("dark");
-        } else {
-          root.classList.remove("dark");
-        }
+        const media = window.matchMedia("(prefers-color-scheme: dark)");
+        const update = () => {
+          for (const [name, active] of Object.entries(resolveThemeClasses(theme, media.matches))) {
+            document.documentElement.classList.toggle(name, active);
+          }
+        };
+        update();
+        media.addEventListener("change", update);
+        return () => media.removeEventListener("change", update);
       }, [theme]);
 
+      if (context.parameters.layout === "fullscreen") return <Story />;
       return (
-        <div
-          className={`p-6 transition-colors min-h-[120px] rounded-xl flex items-center justify-center ${
-            theme === "dark" ? "dark bg-[#0b0e0c] text-[#f1f3ee]" : "bg-[#f3efe6] text-[#171a17]"
-          }`}
-        >
+        <div className="flex min-h-[120px] items-center justify-center rounded-xl bg-background p-6 text-foreground">
           <Story />
         </div>
       );
