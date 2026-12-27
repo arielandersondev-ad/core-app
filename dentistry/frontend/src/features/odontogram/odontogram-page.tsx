@@ -223,7 +223,7 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
       </div> : pending ?
         <p role="status">Cargando odontograma…</p> :
         <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
-          <section className="min-w-0 space-y-4 rounded-xl border border-border p-3 sm:p-4" aria-label="Piezas dentales">
+          <section className="ui-surface space-y-4 p-3 sm:p-5" aria-label="Piezas dentales">
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 flex-wrap gap-2">
                 {([["permanent", "Permanente"], ["primary", "Temporal"], ["mixed", "Mixta"]] as const).map(([value, label]) => (
@@ -326,7 +326,7 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
               <Viewer dentition={viewerDentition} selection={selection} activeTooth={tooth} state={visualState} onSelect={(hit) => choose(hit.tooth, hit.surface)} />
             </ViewerErrorBoundary>}
             {tooth && <div>
-              <h2 className="mb-2 text-sm font-semibold">{tooth} · {teeth[tooth].name}</h2>
+              <h2 className="workspace-heading mb-2">{tooth} · {teeth[tooth].name}</h2>
               <div className="grid max-w-sm grid-cols-3 gap-1" aria-label="Superficies de la pieza">
                 {Object.keys(teeth[tooth].surfaces).map((surface) => {
                   const surfaceMark = visualState[tooth + "/" + surface];
@@ -360,9 +360,9 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
             {is3d && dentition === "mixed" && <p className="text-xs text-muted">El visor muestra la dentición de la pieza seleccionada.</p>}
             {is3d && <a className="text-xs text-primary underline" href={`/odontogram/${catalog.version}/FUENTES.txt`}>Créditos y licencia de los modelos</a>}
           </section>
-          <section className="min-w-0 space-y-4 rounded-xl border border-border p-3 sm:p-4" aria-label="Historial odontológico">
+          <section className="ui-surface space-y-4 p-3 sm:p-5" aria-label="Historial odontológico">
             {visit && <div className="space-y-2 text-sm">
-              <h2 className="font-semibold">Atención del {formatDateTimeShort(visit.startedAt, timeZoneOf(visit.branchId))}</h2>
+              <h2 className="workspace-heading">Atención del {formatDateTimeShort(visit.startedAt, timeZoneOf(visit.branchId))}</h2>
               {visit.procedures.map((procedure) => <div key={procedure.id} className="[overflow-wrap:anywhere]">
                 {procedure.description}
                 <ProcedureTags value={procedure} />
