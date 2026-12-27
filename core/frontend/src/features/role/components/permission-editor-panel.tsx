@@ -58,7 +58,7 @@ export function PermissionEditorPanel({
 
   if (!roleName) {
     return (
-      <section className="flex min-h-80 rounded-lg border border-dashed border-border bg-surface overflow-hidden">
+      <section className="flex min-h-80 ui-surface border-dashed overflow-hidden">
         <EmptyState
           message="Selecciona un rol"
           description="Elige un rol del listado para revisar y administrar sus permisos."
@@ -69,7 +69,7 @@ export function PermissionEditorPanel({
   }
 
   return (
-    <section className="overflow-hidden rounded-lg border border-border bg-surface">
+    <section className="overflow-hidden ui-surface">
       <header className="border-b border-border px-4 py-5 sm:px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">

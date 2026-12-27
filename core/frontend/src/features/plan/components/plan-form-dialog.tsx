@@ -104,7 +104,7 @@ export function PlanFormDialog({ open, plan, onClose }: Props) {
           <div className="sm:col-span-2"><Input id="plan-name" label="Nombre" placeholder="Dentistry estándar" error={form.formState.errors.name?.message} {...form.register('name')} /></div>
           <div className="sm:col-span-2 flex flex-col gap-1">
             <Label htmlFor="plan-description">Descripción</Label>
-            <textarea id="plan-description" rows={3} className="w-full resize-none rounded-md border border-border bg-background px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/20" {...form.register('description')} />
+            <textarea id="plan-description" rows={3} className="w-full resize-none ui-field border border-border-strong px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/20" {...form.register('description')} />
             {form.formState.errors.description && <p className="text-[11px] text-danger">{form.formState.errors.description.message}</p>}
           </div>
           <Select id="plan-type" label="Tipo" {...form.register('type')}><option value="PUBLIC">Público</option><option value="CUSTOM">Personalizado</option></Select>

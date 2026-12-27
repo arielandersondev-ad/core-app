@@ -69,7 +69,7 @@ export function CreatePermissionForm({ onCancel, onCreated }: CreatePermissionFo
             rows={4}
             placeholder="Explica qué operación habilita este permiso."
             aria-invalid={Boolean(form.formState.errors.description)}
-            className={`w-full resize-none rounded-md border bg-background px-3 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 ${
+            className={`w-full resize-none ui-field border px-3 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 ${
               form.formState.errors.description ? 'border-danger' : 'border-border'
             }`}
             {...form.register('description')}

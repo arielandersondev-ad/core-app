@@ -166,10 +166,10 @@ export default function RolePage() {
 
   return (
     <section className="mx-auto w-full max-w-[1440px] p-4 md:p-8">
-      <header className="flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="mb-2 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-primary">Administración de acceso</p>
-          <h1 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
+          <p className="mb-2 text-xs font-medium text-primary">Administración de acceso</p>
+          <h1 className="ui-title text-foreground">
           Roles y permisos
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted">
@@ -186,7 +186,7 @@ export default function RolePage() {
       </header>
 
       {!organizationId && (
-        <div className="mt-8 flex min-h-72 rounded-lg border border-dashed border-border bg-surface">
+        <div className="mt-8 flex min-h-72 ui-surface border-dashed">
           <EmptyState
             message="Selecciona una organización"
             description="Elige una organización para consultar sus roles y comenzar a configurar permisos."
@@ -197,8 +197,8 @@ export default function RolePage() {
 
       {organizationId && query.isPending && (
         <div role="status" className="mt-8 grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
-          <div className="h-80 animate-pulse rounded-lg border border-border bg-surface" />
-          <div className="h-96 animate-pulse rounded-lg border border-border bg-surface" />
+          <div className="h-80 animate-pulse ui-surface" />
+          <div className="h-96 animate-pulse ui-surface" />
           <span className="sr-only">Cargando roles…</span>
         </div>
       )}
@@ -247,7 +247,7 @@ export default function RolePage() {
               />
             </PullToRefresh>
             {selectedRole && (queryPermissions.isPending || queryRolePermissions.isPending) ? (
-              <div role="status" className="h-96 animate-pulse rounded-lg border border-border bg-surface">
+              <div role="status" className="h-96 animate-pulse ui-surface">
                 <span className="sr-only">Cargando permisos…</span>
               </div>
             ) : selectedRole && permissionsError ? (

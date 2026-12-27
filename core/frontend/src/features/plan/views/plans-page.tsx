@@ -83,27 +83,27 @@ export default function PlansPage() {
 
   return (
     <section className="mx-auto w-full max-w-[1440px] p-4 md:p-8">
-      <header className="flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div><p className="mb-2 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-primary">Administración comercial</p><h1 className="font-display text-2xl font-bold sm:text-3xl">Planes de suscripción</h1><p className="mt-2 max-w-2xl text-sm text-muted">Gestiona el catálogo y el acceso de cada organización a las verticales.</p></div>
+      <header className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div><p className="mb-2 text-xs font-medium text-primary">Administración comercial</p><h1 className="ui-title">Planes de suscripción</h1><p className="mt-2 max-w-2xl text-sm text-muted">Gestiona el catálogo y el acceso de cada organización a las verticales.</p></div>
         <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => setAssigning(null)}>Asignar plan</Button><Button onClick={() => setEditing(null)}>Crear plan</Button></div>
       </header>
 
       {actionError && <div role="alert" className="mt-5 rounded-md border border-danger/30 bg-danger-subtle p-4 text-sm text-danger">{actionError}</div>}
 
-      <div className="mt-8 flex items-center justify-between"><div><h2 className="font-display text-lg font-semibold">Catálogo</h2><p className="text-sm text-muted">{plans.length} planes registrados</p></div></div>
+      <div className="mt-8 flex items-center justify-between"><div><h2 className="workspace-heading">Catálogo</h2><p className="text-sm text-muted">{plans.length} planes registrados</p></div></div>
       {plansQuery.isPending ? <div role="status" className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3"><div className="h-56 animate-pulse rounded-xl bg-surface" /><div className="h-56 animate-pulse rounded-xl bg-surface" /></div>
       : plansQuery.isError ? <ErrorState message={errorMessage(plansQuery.error, 'No se pudo cargar el catálogo.')} retry={() => void plansQuery.refetch()} />
       : plans.length === 0 ? <EmptyState title="Aún no hay planes" body="Crea el primer plan para comenzar a asignar acceso a Dentistry." />
       : <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{plans.map((plan) => (
-        <article key={plan.id} className="flex flex-col rounded-xl border border-border bg-surface p-5 shadow-sm">
-          <div className="flex items-start justify-between gap-3"><div><p className="font-mono text-[10px] tracking-wider text-primary">{plan.code}</p><h3 className="mt-1 text-lg font-semibold">{plan.name}</h3></div><Badge variant={plan.isActive ? 'success' : 'neutral'} dot>{plan.isActive ? 'Activo' : 'Inactivo'}</Badge></div>
+        <article key={plan.id} className="flex flex-col ui-surface p-5 wrap-anywhere">
+          <div className="flex items-start justify-between gap-3"><div><p className="font-mono text-[10px] tracking-wider text-primary">{plan.code}</p><h3 className="mt-1 text-xl font-medium tracking-tight">{plan.name}</h3></div><Badge variant={plan.isActive ? 'success' : 'neutral'} dot>{plan.isActive ? 'Activo' : 'Inactivo'}</Badge></div>
           <p className="mt-3 min-h-10 text-sm text-muted">{plan.description || 'Sin descripción.'}</p>
-          <dl className="mt-5 grid grid-cols-2 gap-3 border-y border-border py-4 text-sm"><div><dt className="text-xs text-muted">Precio</dt><dd className="mt-1 font-semibold">{plan.priceMinor == null || !plan.currency ? 'Sin precio' : moneyFormat(plan.currency).format(plan.priceMinor / 100)}</dd></div><div><dt className="text-xs text-muted">Duración</dt><dd className="mt-1 font-semibold">{plan.durationDays} días</dd></div><div><dt className="text-xs text-muted">Vertical</dt><dd className="mt-1">Dentistry</dd></div><div><dt className="text-xs text-muted">Tipo</dt><dd className="mt-1">{plan.type === 'PUBLIC' ? 'Público' : 'Personalizado'}</dd></div></dl>
+          <dl className="mt-5 grid grid-cols-2 gap-3 border-y border-border py-4 text-sm"><div><dt className="text-xs text-muted">Precio</dt><dd className="mt-1 text-lg tabular-nums tracking-tight">{plan.priceMinor == null || !plan.currency ? 'Sin precio' : moneyFormat(plan.currency).format(plan.priceMinor / 100)}</dd></div><div><dt className="text-xs text-muted">Duración</dt><dd className="mt-1 text-lg tabular-nums tracking-tight">{plan.durationDays} días</dd></div><div><dt className="text-xs text-muted">Vertical</dt><dd className="mt-1">Dentistry</dd></div><div><dt className="text-xs text-muted">Tipo</dt><dd className="mt-1">{plan.type === 'PUBLIC' ? 'Público' : 'Personalizado'}</dd></div></dl>
           <div className="mt-4 flex justify-end gap-2"><Button size="sm" variant="ghost" onClick={() => setEditing(plan)}>Editar</Button><Button size="sm" variant="danger" onClick={() => { setActionError(null); setDeleting(plan); }}>Eliminar</Button></div>
         </article>
       ))}</div>}
 
-      <div className="mt-12"><h2 className="font-display text-lg font-semibold">Asignaciones por organización</h2><p className="text-sm text-muted">Una asignación vigente habilita el acceso de la organización a Dentistry.</p></div>
+      <div className="mt-12"><h2 className="workspace-heading">Asignaciones por organización</h2><p className="text-sm text-muted">Una asignación vigente habilita el acceso de la organización a Dentistry.</p></div>
       {assignmentsQuery.isPending ? <div className="mt-4 h-56 animate-pulse rounded-xl bg-surface" />
       : assignmentsQuery.isError ? <ErrorState message={errorMessage(assignmentsQuery.error, 'No se pudieron cargar las asignaciones.')} retry={() => void assignmentsQuery.refetch()} />
       : assignments.length === 0 ? <EmptyState title="Sin asignaciones" body="Asigna un plan a una organización para habilitar su acceso." />
@@ -159,7 +159,7 @@ export default function PlansPage() {
           </div>
 
           {/* Vista desktop de tabla tradicional (>= 768px) */}
-          <div className="mt-4 hidden overflow-x-auto rounded-xl border border-border bg-surface md:block">
+          <div className="mt-4 hidden overflow-x-auto ui-surface md:block">
             <table className="w-full min-w-[850px] text-left text-sm">
               <thead className="border-b border-border bg-background/60 text-xs uppercase tracking-wide text-muted">
                 <tr>
@@ -216,5 +216,5 @@ export default function PlansPage() {
   );
 }
 
-function EmptyState({ title, body }: {title: string; body: string}) { return <div className="mt-4 rounded-xl border border-dashed border-border bg-surface px-6 py-14 text-center"><h3 className="font-semibold">{title}</h3><p className="mt-1 text-sm text-muted">{body}</p></div>; }
+function EmptyState({ title, body }: {title: string; body: string}) { return <div className="mt-4 ui-surface border-dashed px-6 py-14 text-center"><h3 className="font-semibold">{title}</h3><p className="mt-1 text-sm text-muted">{body}</p></div>; }
 function ErrorState({ message, retry }: {message: string; retry: () => void}) { return <div role="alert" className="mt-4 rounded-md border border-danger/30 bg-danger-subtle p-4 text-sm text-danger">{message}<button type="button" onClick={retry} className="ml-2 underline">Reintentar</button></div>; }

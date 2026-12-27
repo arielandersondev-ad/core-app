@@ -65,7 +65,7 @@ export function AccessFormDialog({
               name="description"
               rows={4}
               placeholder={`Explica para qué se utilizará este ${resource}.`}
-              className="w-full resize-none rounded-md border border-border bg-background px-3 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full resize-none ui-field border border-border-strong px-3 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
