@@ -103,7 +103,7 @@ function ClinicalEncounterListContent({ patient }: { patient: PatientDto }) {
         <>
           <section
             aria-label="Filtros de atenciones clínicas"
-            className="rounded-xl border border-border bg-surface p-3 shadow-2xs sm:p-4"
+            className="ui-surface p-3 sm:p-4"
           >
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-end">
               <Input
@@ -140,7 +140,7 @@ function ClinicalEncounterListContent({ patient }: { patient: PatientDto }) {
           />
         </>
       ) : (
-        <div role="alert" className="rounded-xl border border-border bg-surface p-8 text-center">
+        <div role="alert" className="ui-surface p-8 text-center">
           <p className="text-sm font-semibold text-foreground">
             No tienes permiso para consultar las atenciones clínicas.
           </p>
@@ -183,7 +183,7 @@ function EncounterListResults({
       <p
         role="status"
         aria-live="polite"
-        className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted"
+        className="ui-surface p-8 text-center text-sm text-muted"
       >
         Cargando atenciones clínicas…
       </p>
@@ -192,7 +192,7 @@ function EncounterListResults({
 
   if (query.isError) {
     return (
-      <div role="alert" className="rounded-xl border border-border bg-surface p-8 text-center">
+      <div role="alert" className="ui-surface p-8 text-center">
         <p className="mb-4 text-sm text-foreground">
           No se pudieron cargar las atenciones clínicas. Inténtalo nuevamente.
         </p>

@@ -47,7 +47,7 @@ export function ClinicalEncounterTimeField({
           onChange={(event) => onChange(event.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${nativeId}-error` : hint ? `${nativeId}-hint` : undefined}
-          className={`h-11 w-full rounded-md border bg-surface px-3 text-sm text-foreground transition-all focus:outline-none focus:ring-2 ${
+          className={`h-11 w-full ui-field border px-3 text-sm text-foreground transition-all focus:outline-none focus:ring-2 ${
             error
               ? "border-danger focus:border-danger focus:ring-danger/30"
               : "border-border focus:border-primary focus:ring-ring/30"

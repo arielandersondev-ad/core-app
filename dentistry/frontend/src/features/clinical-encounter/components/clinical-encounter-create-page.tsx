@@ -91,7 +91,7 @@ export function ClinicalEncounterCreatePage({
     return (
       <PageContainer maxWidth="max-w-4xl">
         <PageHeader title="Nueva atención" breadcrumbs={[{ label: "Pacientes", href: "/patients" }]} />
-        <div role="alert" className="rounded-xl border border-border bg-surface p-8 text-center">
+        <div role="alert" className="ui-surface p-8 text-center">
           <p className="text-sm text-foreground">No tienes permiso para crear atenciones clínicas.</p>
           <p className="mt-1 text-xs text-muted">
             Solicita el permiso <code>dentistry:encounters:create</code> a un administrador.
@@ -142,7 +142,7 @@ function ClinicalEncounterCreateLoader({ patientId, patientName, requestedAppoin
     return (
       <PageContainer maxWidth="max-w-4xl">
         <PageHeader title="Nueva atención" breadcrumbs={breadcrumbs} />
-        <p role="status" className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted">
+        <p role="status" className="ui-surface p-8 text-center text-sm text-muted">
           Cargando datos de referencia…
         </p>
       </PageContainer>
@@ -153,7 +153,7 @@ function ClinicalEncounterCreateLoader({ patientId, patientName, requestedAppoin
     return (
       <PageContainer maxWidth="max-w-4xl">
         <PageHeader title="Nueva atención" breadcrumbs={breadcrumbs} />
-        <div role="alert" className="rounded-xl border border-border bg-surface p-8 text-center">
+        <div role="alert" className="ui-surface p-8 text-center">
           <p className="mb-4 text-sm text-foreground">
             No se pudieron cargar las sucursales, citas y tratamientos. Inténtalo nuevamente.
           </p>

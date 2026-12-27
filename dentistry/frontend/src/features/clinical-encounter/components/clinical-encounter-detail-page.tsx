@@ -94,7 +94,7 @@ function EncounterDetailGate({
   if (!session.permissions.includes(READ_PERMISSION)) {
     return (
       <PageContainer>
-        <div role="alert" className="rounded-xl border border-border bg-surface p-8 text-center">
+        <div role="alert" className="ui-surface p-8 text-center">
           <p className="mb-4 text-sm text-foreground">
             No tienes permiso para consultar las atenciones clínicas de este paciente.
           </p>
@@ -142,7 +142,7 @@ function EncounterDetailContent({
   if (encounterQuery.isPending) {
     return (
       <PageContainer>
-        <p role="status" className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted">
+        <p role="status" className="ui-surface p-8 text-center text-sm text-muted">
           Cargando atención clínica…
         </p>
       </PageContainer>
@@ -154,7 +154,7 @@ function EncounterDetailContent({
 
     return (
       <PageContainer>
-        <div role="alert" className="rounded-xl border border-border bg-surface p-8 text-center">
+        <div role="alert" className="ui-surface p-8 text-center">
           <p className="mb-4 text-sm text-foreground">
             {notFound
               ? "No se encontró esta atención clínica en tu organización."

@@ -37,7 +37,7 @@ export function PatientHealthProfilePage({ patientId }: { patientId: string }) {
   if (!canRead) {
     return (
       <PageContainer>
-        <div role="alert" className="rounded-xl border border-border bg-surface p-8 text-center">
+        <div role="alert" className="ui-surface p-8 text-center">
           <p className="text-sm text-foreground">
             No tienes permiso para consultar el perfil de salud de este paciente.
           </p>
@@ -172,12 +172,12 @@ function PatientHealthProfileView({
       {query.isPending ? (
         <p
           role="status"
-          className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted"
+          className="ui-surface p-8 text-center text-sm text-muted"
         >
           Cargando perfil de salud…
         </p>
       ) : query.isError ? (
-        <div role="alert" className="rounded-xl border border-border bg-surface p-8 text-center">
+        <div role="alert" className="ui-surface p-8 text-center">
           <p className="mb-4 text-sm text-foreground">
             No se pudo cargar el perfil de salud. Inténtalo nuevamente.
           </p>
