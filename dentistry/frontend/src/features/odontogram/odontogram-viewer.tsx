@@ -245,7 +245,7 @@ export default function OdontogramViewer(props: ViewerProps) {
       <span className="pointer-coarse:hidden">Arrastra con el botón izquierdo para girar y con el derecho para inclinar.</span>
       <span className="hidden pointer-coarse:inline">Desliza a los lados para girar o arriba y abajo para inclinar. Pellizca para acercar o alejar.</span>
     </p>}
-    <div className="relative h-[clamp(240px,45dvh,560px)] w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-border bg-[#a6aaae]/50 dark:bg-[#6b7077]/50 sm:h-[clamp(280px,52dvh,560px)]">
+    <div className="relative h-[clamp(240px,45dvh,560px)] w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-border sm:h-[clamp(280px,52dvh,560px)]">
       <Suspense fallback={<p role="status" className="p-4">Cargando mordida…</p>}>
         <Canvas orthographic frameloop="demand" dpr={[1, 1.5]} fallback={<p className="p-4">3D no disponible. Puedes seguir trabajando en 2D.</p>}>
           <ambientLight intensity={1.8} />
