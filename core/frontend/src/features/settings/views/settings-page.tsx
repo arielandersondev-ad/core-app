@@ -1,5 +1,6 @@
 'use client';
 
+import { AnthillSettings } from "@app/ui/anthill";
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import {
@@ -83,6 +84,8 @@ export default function Settings({ profile, version }: SettingsProps) {
             ))}
           </div>
         </fieldset>
+        <Separator />
+        <div className="p-4"><AnthillSettings /></div>
         {themeHasEffects(preference) && (
           <>
             <Separator />

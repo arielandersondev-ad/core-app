@@ -1,3 +1,10 @@
+"use client";
+
+import { Forager, type Route } from "./Forager";
+import { useAnthillPreference, useDisplay } from "./preferences";
+
+export { AnthillSettings } from "./AnthillSettings";
+
 type Chamber = {
   x: number;
   y: number;
@@ -7,6 +14,30 @@ type Chamber = {
 };
 
 const landscape = {
+  routes: [
+    { path: "M-20 72 H190 Q224 72 224 106 V172 Q224 204 256 204 H296", seconds: 28, offset: 6 },
+    {
+      path: "M1282 -20 V74 Q1282 106 1250 106 H1070 Q1050 106 1050 126 Q1050 140 1037 140 H1021",
+      seconds: 26,
+      offset: 12,
+      drop: [1009, 140],
+    },
+    { path: "M-20 296 H92 Q124 296 124 264 V236 Q124 204 156 204 H296", seconds: 25, offset: 18 },
+    { path: "M1464 222 H1300 V350 Q1300 386 1280 386 H1256", seconds: 24, offset: 4, drop: [1244, 386] },
+    { path: "M-20 448 H55 Q80 448 80 473 Q80 496 96 496 H116", seconds: 15, offset: 7, drop: [128, 496] },
+    { path: "M350 924 V726 H318 H170 Q138 726 138 758 V926", seconds: 36, offset: 13 },
+    {
+      path: "M1078 924 V740 H1328 Q1350 740 1350 762 V790 Q1350 820 1372 820 H1386",
+      seconds: 34,
+      offset: 19,
+      drop: [1398, 820],
+    },
+    {
+      path: "M-20 608 H404 Q436 608 436 640 V656 Q436 688 468 688 H888 Q920 688 920 656 V614 Q920 582 952 582 H1286",
+      seconds: 80,
+      offset: 40,
+    },
+  ],
   viewBox: "0 0 1440 900",
   tunnels: [
     "M-20 72 H190 Q224 72 224 106 V172 Q224 204 256 204 H296",
@@ -37,9 +68,30 @@ const landscape = {
   ],
 } satisfies Layout;
 
-type Layout = { viewBox: string; tunnels: string[]; chambers: Chamber[] };
+type Layout = { routes: Route[]; viewBox: string; tunnels: string[]; chambers: Chamber[] };
 
 const portrait = {
+  routes: [
+    {
+      path: "M506 86 H366 V172 Q366 194 344 194 H112 Q90 194 90 172 V128 Q90 100 68 100 H40",
+      seconds: 38,
+      offset: 14,
+      drop: [28, 100],
+    },
+    { path: "M504 304 H418 V502 Q418 526 406 526 H392", seconds: 23, offset: 5, drop: [380, 526] },
+    { path: "M-20 320 H40 Q62 320 62 342 V560 Q62 582 84 582 H126", seconds: 26, offset: 12 },
+    {
+      path: "M-8 704 H112 Q134 704 134 726 V806 H200 Q212 806 212 818 H220",
+      seconds: 21,
+      offset: 3,
+      drop: [232, 818],
+    },
+    {
+      path: "M508 806 H290 Q268 806 268 784 V700 Q268 678 290 678 H396 Q418 678 418 656 V502",
+      seconds: 41,
+      offset: 21,
+    },
+  ],
   viewBox: "0 0 480 900",
   tunnels: [
     "M-20 84 H136 Q158 84 158 62 V-20 M90 84 V172 Q90 194 112 194 H344 Q366 194 366 172 V86 H506",
@@ -63,7 +115,14 @@ const portrait = {
 function ChamberShape({ x, y, width, height, detail }: Chamber) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <rect width={width} height={height} rx={height / 2} fill="var(--nest-room)" stroke="currentColor" strokeWidth="10" />
+      <rect
+        width={width}
+        height={height}
+        rx={height / 2}
+        fill="var(--nest-room)"
+        stroke="currentColor"
+        strokeWidth="10"
+      />
       {detail === "seeds" && (
         <g transform={`translate(${width / 2} ${height - 16})`} fill="var(--nest-seed)">
           <ellipse cx="-22" rx="10" ry="6" transform="rotate(12 -22 0)" />
@@ -73,30 +132,51 @@ function ChamberShape({ x, y, width, height, detail }: Chamber) {
         </g>
       )}
       {detail === "trail" && (
-        <path d={`M22 ${height / 2 - 8} c38 -4 ${width / 2} 38 ${width - 44} 14`}
-          fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeDasharray="1 14" />
+        <path
+          d={`M22 ${height / 2 - 8} c38 -4 ${width / 2} 38 ${width - 44} 14`}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="5"
+          strokeLinecap="round"
+          strokeDasharray="1 14"
+        />
       )}
     </g>
   );
 }
 
-function Nest({ layout, orientation }: { layout: Layout; orientation: string }) {
+function Nest({ layout, orientation, animate }: { layout: Layout; orientation: string; animate: boolean }) {
   return (
-    <svg className={`anthill anthill-${orientation}`} viewBox={layout.viewBox} preserveAspectRatio="none"
-      aria-hidden="true" focusable="false">
-      <g stroke="currentColor" strokeWidth="16" strokeLinejoin="round" fill="none">
-        {layout.tunnels.map((path) => <path key={path} d={path} />)}
+    <svg
+      className={`anthill anthill-${orientation}`}
+      viewBox={layout.viewBox}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <g className="anthill-map">
+        <g stroke="currentColor" strokeWidth="16" strokeLinejoin="round" fill="none">
+          {layout.tunnels.map((path) => (
+            <path key={path} d={path} />
+          ))}
+        </g>
+        {layout.chambers.map((room) => (
+          <ChamberShape key={room.y} {...room} />
+        ))}
       </g>
-      {layout.chambers.map((room) => <ChamberShape key={room.y} {...room} />)}
+      {animate && layout.routes.map((route) => <Forager key={route.path} {...route} />)}
     </svg>
   );
 }
 
 export function AnthillBackground() {
+  const { intensity, motion } = useAnthillPreference();
+  const display = useDisplay();
+  if (intensity === "classic") return null;
   return (
-    <>
-      <Nest layout={landscape} orientation="landscape" />
-      <Nest layout={portrait} orientation="portrait" />
-    </>
+    <div className={`anthill-layer anthill-${intensity}`} aria-hidden="true">
+      <Nest layout={landscape} orientation="landscape" animate={motion && display === "landscape"} />
+      <Nest layout={portrait} orientation="portrait" animate={motion && display === "portrait"} />
+    </div>
   );
 }

@@ -48,6 +48,10 @@
 }
 
 /* La ilustración queda fija detrás del contenido, incluso al desplazar las listas. */
+.anthill-layer { display: contents; --nest-strength: 1; }
+.anthill-soft { --nest-strength: .55; }
+.anthill-strong { --nest-strength: 1.45; }
+.anthill-map { opacity: .25; }
 .anthill {
   position: fixed;
   inset: 0;
@@ -58,12 +62,12 @@
   color: color-mix(in oklab, var(--primary) 65%, var(--secondary));
   --nest-room: color-mix(in oklab, currentColor 35%, var(--background));
   --nest-seed: var(--secondary);
-  opacity: .15;
+  opacity: calc(.6 * var(--nest-strength));
 }
 .dark .anthill {
   color: color-mix(in oklab, var(--primary) 72%, var(--muted));
   --nest-seed: var(--gold-accent);
-  opacity: .12;
+  opacity: calc(.48 * var(--nest-strength));
 }
 .anthill-portrait { display: none; }
 @media (orientation: portrait) {
@@ -73,6 +77,26 @@
 @media print, (forced-colors: active), (prefers-reduced-transparency: reduce) {
   .workspace .anthill { display: none; }
 }
+
+.anthill-settings { width: 100%; font-size: .875rem; }
+.anthill-settings legend { font-weight: 600; }
+.anthill-settings label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  min-height: 2.75rem;
+  margin-top: .5rem;
+}
+.anthill-settings select {
+  padding: .55rem .75rem;
+  background: var(--surface-elevated);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: .85rem;
+}
+.anthill-settings input { accent-color: var(--primary); width: 1.2rem; height: 1.2rem; }
+.anthill-settings small { color: var(--muted); }
 
 .workspace-panel, .workspace-rail, .workspace-dock {
   background: linear-gradient(130deg, var(--soft-fill), transparent 42%), var(--panel-fill);

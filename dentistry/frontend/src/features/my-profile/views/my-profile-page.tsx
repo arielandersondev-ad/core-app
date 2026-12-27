@@ -1,5 +1,6 @@
 "use client";
 
+import { AnthillSettings } from "@app/ui/anthill";
 import { PageContainer, PageHeader } from "@/shared/components/layout";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 import { activeBranchLabel, organizationDisplayName } from "@/shared/session/display-names";
@@ -41,6 +42,7 @@ export function MyProfilePage({ calendarResult }: { calendarResult?: string }) {
           membershipId={session.context.membershipId}
           organizationId={session.context.organizationId}
         />
+        <div className="ui-surface p-4 sm:p-6"><AnthillSettings /></div>
       </div>
     </PageContainer>
   );
