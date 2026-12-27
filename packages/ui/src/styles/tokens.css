@@ -5,10 +5,10 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #f3efe6;
-  --surface: #faf8f3;
-  --surface-elevated: #ffffff;
-  --surface-subtle: #f5f2eb;
+  --background: #eee5d4;
+  --surface: #f7f0e3;
+  --surface-elevated: #fbf5e9;
+  --surface-subtle: #efe6d6;
 
   --primary: #3d7a46;
   --primary-accent: #62a84f;
@@ -21,11 +21,11 @@
   --gold-accent: #c5a46d;
 
   --foreground: #171a17;
-  --muted: #65685f;
-  --muted-foreground: #65685f;
+  --muted: #565a50;
+  --muted-foreground: #565a50;
   --border: #ddd7ca;
   /* Límite de controles (inputs, selects, outline): ≥ 3:1 sobre las superficies (WCAG 1.4.11) */
-  --border-strong: #8f877a;
+  --border-strong: #7c7466;
 
   --danger: #9e2a2a;
   --danger-foreground: #ffffff;
@@ -42,7 +42,7 @@
   --warning-subtle: #f8edd9;
   --neutral-subtle: #edf1ee;
 
-  --popover: #ffffff;
+  --popover: var(--surface-elevated);
   --accent: #f0ebe1;
   --accent-foreground: var(--foreground);
   --card: var(--surface);
@@ -217,9 +217,9 @@
 :root.sky {
   --background: #f4efe4;
   --surface: #fbf9f3;
-  --surface-elevated: #ffffff;
+  --surface-elevated: #f8f5ed;
   --surface-subtle: #f0ebdf;
-  --popover: #ffffff;
+  --popover: var(--surface-elevated);
   --card: var(--surface);
   --card-foreground: var(--foreground);
 
@@ -284,9 +284,9 @@
 :root.christmas:not(.dark) {
   --background: #eef2ef;
   --surface: #fbfbf8;
-  --surface-elevated: #ffffff;
+  --surface-elevated: #f7f6ee;
   --surface-subtle: #e8ede9;
-  --popover: #ffffff;
+  --popover: var(--surface-elevated);
   --card: var(--surface);
   --card-foreground: var(--foreground);
 

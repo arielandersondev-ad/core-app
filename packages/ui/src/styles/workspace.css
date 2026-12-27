@@ -1,16 +1,16 @@
 /* Las capas se calculan dentro del tema activo, también en Storybook. */
 .workspace {
   --panel-radius: 1.5rem;
-  --ambient-light: rgb(255 255 255 / .9);
-  --ambient-sheen: rgb(255 255 255 / .36);
+  --ambient-light: color-mix(in oklab, var(--surface-elevated) 66%, transparent);
+  --ambient-sheen: color-mix(in oklab, var(--surface-elevated) 25%, transparent);
   --panel-gap: clamp(.75rem, 1.25vw, 1.25rem);
   --panel-line: color-mix(in oklab, var(--foreground) 9%, transparent);
-  --panel-fill: color-mix(in oklab, var(--surface-elevated) 63%, transparent);
+  --panel-fill: color-mix(in oklab, var(--surface-elevated) 48%, transparent);
   --floating-fill: color-mix(in oklab, var(--surface-elevated) 88%, transparent);
   --soft-fill: color-mix(in oklab, var(--foreground) 6%, transparent);
-  --ambient-a: color-mix(in oklab, var(--primary-accent) 19%, transparent);
-  --ambient-b: color-mix(in oklab, var(--secondary) 17%, transparent);
-  --panel-light: rgb(255 255 255 / .65);
+  --ambient-a: color-mix(in oklab, var(--primary-accent) 26%, transparent);
+  --ambient-b: color-mix(in oklab, var(--secondary) 24%, transparent);
+  --panel-light: color-mix(in oklab, var(--surface-elevated) 74%, transparent);
   --surface-shadow: 0 10px 35px rgb(0 0 0 / .035);
   --motion-time: 180ms;
   background:
