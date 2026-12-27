@@ -18,13 +18,7 @@ export function MobileBottomNavigation({ items }: MobileBottomNavigationProps) {
   return (
     <nav
       aria-label="Navegación móvil"
-      className={[
-        "z-30 shrink-0 border-t border-border",
-        "bg-surface/95 backdrop-blur lg:hidden",
-      ].join(" ")}
-      style={{
-        paddingBottom: "max(env(safe-area-inset-bottom), 0.5rem)",
-      }}
+      className="workspace-dock z-30 shrink-0 lg:hidden"
     >
       <ul
         className="grid"
@@ -42,8 +36,8 @@ export function MobileBottomNavigation({ items }: MobileBottomNavigationProps) {
                 aria-label={item.label}
                 aria-current={isActive ? "page" : undefined}
                 className={[
-                  "group relative flex min-h-16 min-w-0",
-                  "flex-col items-center justify-center gap-1 px-1 pt-2",
+                  "group relative flex min-h-14 rounded-full min-w-0",
+                  "flex-col items-center justify-center gap-1 px-0.5",
                   "transition-colors",
                   "focus-visible:outline-none focus-visible:ring-2",
                   "focus-visible:ring-inset focus-visible:ring-primary",
@@ -52,16 +46,6 @@ export function MobileBottomNavigation({ items }: MobileBottomNavigationProps) {
                     : "text-muted hover:text-foreground",
                 ].join(" ")}
               >
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className={[
-                      "absolute left-1/2 top-0 h-0.5 w-8",
-                      "-translate-x-1/2 rounded-b-full bg-primary",
-                    ].join(" ")}
-                  />
-                )}
-
                 <NavigationIcon
                   name={item.icon}
                   className={[
@@ -72,8 +56,7 @@ export function MobileBottomNavigation({ items }: MobileBottomNavigationProps) {
 
                 <span
                   className={[
-                    "max-w-full truncate text-[9px]",
-                    "uppercase tracking-[0.12em]",
+                    "max-w-full truncate text-[10px]",
                     isActive ? "font-semibold" : "font-medium",
                   ].join(" ")}
                 >
