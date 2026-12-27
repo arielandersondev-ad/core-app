@@ -23,6 +23,19 @@
   color: var(--foreground);
 }
 
+/* En temas claros, el fondo conserva el gradiente y las superficies de lectura son más densas. */
+:where(:root:not(.dark)) .workspace {
+  --ambient-light: color-mix(in oklab, var(--surface) 30%, transparent);
+  --ambient-sheen: color-mix(in oklab, var(--surface) 12%, transparent);
+  --ambient-a: color-mix(in oklab, var(--primary) 13%, transparent);
+  --ambient-b: color-mix(in oklab, var(--secondary) 14%, transparent);
+  --panel-fill: color-mix(in oklab, var(--surface) 92%, transparent);
+  --panel-line: var(--border);
+  --panel-light: color-mix(in oklab, var(--surface-elevated) 40%, transparent);
+  --floating-fill: color-mix(in oklab, var(--surface-elevated) 78%, transparent);
+  --surface-shadow: 0 6px 20px rgb(0 0 0 / .055);
+}
+
 .dark .workspace {
   --panel-fill: color-mix(in oklab, var(--surface-elevated) 50%, transparent);
   --ambient-light: color-mix(in oklab, var(--foreground) 24%, transparent);
@@ -219,6 +232,7 @@
     background-color: color-mix(in oklab, var(--surface) 85%, transparent);
     transition: background-color var(--motion-time, 150ms), border-color var(--motion-time, 150ms);
   }
+  :where(:root:not(.dark)) .ui-field { background-color: var(--surface-elevated); }
   .ui-field:focus-within { background-color: var(--surface-elevated); }
   select.ui-field option { color: var(--foreground); background: var(--surface-elevated); }
 
