@@ -205,7 +205,7 @@ export default function PatientsPage() {
         title="Pacientes"
         description="Consulta y búsqueda de pacientes de tu organización"
         action={
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
             <PatientQuotaCounter />
             <CreatePatientButton
               open={isCreatePatientOpen}
@@ -289,7 +289,7 @@ export default function PatientsPage() {
               onChange={(event) =>
                 changeParams({ status: event.target.value as PatientStatus | "" })
               }
-              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground"
+              className="ui-field rounded-full border border-border-strong px-3 py-2 text-sm text-foreground"
             >
               <option value="">Todos</option>
               <option value="ACTIVE">Activos</option>
@@ -304,7 +304,7 @@ export default function PatientsPage() {
               onChange={(event) =>
                 changeParams({ pageSize: Number(event.target.value) })
               }
-              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground"
+              className="ui-field rounded-full border border-border-strong px-3 py-2 text-sm text-foreground"
             >
               {!PATIENT_PAGE_SIZES.some((size) => size === params.pageSize) && (
                 <option value={params.pageSize}>{params.pageSize}</option>
@@ -360,7 +360,7 @@ export default function PatientsPage() {
               onChange={(event) =>
                 changeParams({ status: event.target.value as PatientStatus | "" })
               }
-              className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground"
+              className="w-full ui-field rounded-full border border-border-strong px-3 py-2 text-sm text-foreground"
             >
               <option value="">Todos los estados</option>
               <option value="ACTIVE">Solo Activos</option>
@@ -378,7 +378,7 @@ export default function PatientsPage() {
               onChange={(event) =>
                 changeParams({ pageSize: Number(event.target.value) })
               }
-              className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground"
+              className="w-full ui-field rounded-full border border-border-strong px-3 py-2 text-sm text-foreground"
             >
               {PATIENT_PAGE_SIZES.map((size) => (
                 <option key={size} value={size}>
@@ -400,7 +400,7 @@ export default function PatientsPage() {
         {query.fetchStatus === "paused" ? (
           <p
             role="status"
-            className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted"
+            className="ui-surface p-8 text-center text-sm text-muted"
           >
             Sin conexión. La consulta continuará cuando recuperes la conexión.
           </p>
@@ -415,7 +415,7 @@ export default function PatientsPage() {
         ) : isLoading && currentItems.length === 0 ? (
           <p
             role="status"
-            className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted"
+            className="ui-surface p-8 text-center text-sm text-muted"
           >
             Cargando pacientes…
           </p>
@@ -446,7 +446,7 @@ export default function PatientsPage() {
               {currentItems.length ? (
                 <PatientTable patients={currentItems} />
               ) : (
-                <div className="rounded-xl border border-border bg-surface p-8 text-center space-y-3">
+                <div className="ui-surface p-8 text-center space-y-3">
                   <p className="text-sm text-muted">
                     {result.pagination.totalItems > 0
                       ? "Esta página no contiene pacientes."

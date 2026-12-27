@@ -11,7 +11,7 @@ export function PatientListError({ error, loginHref, onRetry }: { error: Error; 
         ? "La consulta tardó demasiado. Inténtalo nuevamente."
         : "No se pudieron cargar los pacientes. Inténtalo nuevamente.";
   return (
-    <div role="alert" className="rounded-xl border border-border bg-surface p-8 text-center space-y-4">
+    <div role="alert" className="ui-surface p-8 text-center space-y-4">
       <p className="text-sm text-foreground">{message}</p>
       {status === 401 ? (
         <Link href={loginHref} prefetch={false} className="inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Iniciar sesión</Link>

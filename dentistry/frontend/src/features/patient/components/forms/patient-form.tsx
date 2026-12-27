@@ -60,7 +60,7 @@ export function PatientForm({ onSubmit, onCancel, isSubmitting, error, patient, 
         <div className="sm:col-span-2"><Input id={`${prefix}-address`} label="Dirección" autoComplete="street-address" {...register("address")} error={errors.address?.message} /></div>
         <div className="sm:col-span-2 space-y-1">
           <Label htmlFor={`${prefix}-notes`}>Notas</Label>
-          <textarea id={`${prefix}-notes`} rows={3} {...register("notes")} className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30" />
+          <textarea id={`${prefix}-notes`} rows={3} {...register("notes")} className="w-full ui-field border border-border-strong px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30" />
         </div>
       </fieldset>
       {error && (

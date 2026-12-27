@@ -36,7 +36,7 @@ export function DeletePatientConfirmation({ patientName, patientId, onCancel, on
   return (
     <section role="alertdialog" aria-labelledby="delete-patient-title" aria-describedby="delete-patient-description" aria-busy={mutation.isPending} className="my-5 space-y-4 rounded-xl border border-danger/30 bg-danger-subtle p-5">
       <div>
-        <h2 id="delete-patient-title" className="font-display text-base font-semibold text-foreground">¿Eliminar a {patientName}?</h2>
+        <h2 id="delete-patient-title" className="workspace-heading">¿Eliminar a {patientName}?</h2>
         <p id="delete-patient-description" className="mt-2 text-sm text-muted">El paciente dejará de aparecer en los listados y no podrá abrirse. Sus datos permanecerán guardados con la fecha de eliminación registrada.</p>
       </div>
       {mutation.error && <div role="alert" className="space-y-2 text-sm text-danger"><p>{message}</p>{needsLogin && <a href={loginHref} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">Iniciar sesión en otra pestaña</a>}</div>}

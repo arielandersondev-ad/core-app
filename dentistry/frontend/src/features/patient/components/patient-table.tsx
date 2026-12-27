@@ -9,7 +9,7 @@ export function PatientTable({ patients }: { patients: PatientDto[] }) {
         {patients.map((patient) => (
           <article
             key={patient.id}
-            className="rounded-xl border border-border bg-surface p-4 shadow-xs hover:border-primary/40 transition-colors"
+            className="ui-surface p-4 hover:border-primary/40 transition-colors"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
@@ -32,7 +32,7 @@ export function PatientTable({ patients }: { patients: PatientDto[] }) {
                 </div>
               </div>
               <span
-                className={`inline-flex rounded-md px-2 py-0.5 text-xs font-medium shrink-0 ${
+                className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium shrink-0 ${
                   patient.status === "ACTIVE"
                     ? "bg-success-subtle text-success"
                     : "bg-neutral-subtle text-muted"
@@ -44,7 +44,7 @@ export function PatientTable({ patients }: { patients: PatientDto[] }) {
 
             <div className="mt-3.5 grid grid-cols-2 gap-2.5 border-t border-border pt-3 text-xs">
               <div>
-                <span className="text-[10px] font-mono uppercase tracking-wider text-muted block mb-0.5">
+                <span className="ui-caption block mb-0.5">
                   Teléfono
                 </span>
                 {patient.phone ? (
@@ -59,7 +59,7 @@ export function PatientTable({ patients }: { patients: PatientDto[] }) {
                 )}
               </div>
               <div>
-                <span className="text-[10px] font-mono uppercase tracking-wider text-muted block mb-0.5">
+                <span className="ui-caption block mb-0.5">
                   Documento
                 </span>
                 <span className="text-foreground">
@@ -69,7 +69,7 @@ export function PatientTable({ patients }: { patients: PatientDto[] }) {
                 </span>
               </div>
               <div>
-                <span className="text-[10px] font-mono uppercase tracking-wider text-muted block mb-0.5">
+                <span className="ui-caption block mb-0.5">
                   F. Nacimiento
                 </span>
                 <span className="text-muted">
@@ -90,13 +90,13 @@ export function PatientTable({ patients }: { patients: PatientDto[] }) {
       </div>
 
       {/* Vista Desktop: Tabla tradicional (>= 768px / md) */}
-      <div className="hidden md:block overflow-x-auto rounded-xl border border-border bg-surface shadow-xs">
+      <div className="hidden md:block overflow-x-auto ui-surface">
         <table className="w-full text-left">
           <caption className="sr-only">Listado de pacientes</caption>
           <thead>
-            <tr className="border-b border-border bg-background/50">
+            <tr className="border-b border-border bg-[var(--soft-fill)]">
               {["Paciente", "Teléfono", "Documento", "Fecha de nacimiento", "Estado"].map((label) => (
-                <th key={label} scope="col" className="px-4 py-3 text-[11px] font-mono uppercase tracking-wider text-muted">{label}</th>
+                <th key={label} scope="col" className="px-4 py-3 ui-caption text-muted">{label}</th>
               ))}
             </tr>
           </thead>
@@ -118,7 +118,7 @@ export function PatientTable({ patients }: { patients: PatientDto[] }) {
                 <td className="px-4 py-3.5 text-sm text-muted">{patient.documentNumber ? `${patient.documentType} ${patient.documentNumber}` : "—"}</td>
                 <td className="px-4 py-3.5 text-sm text-muted">{patient.birthDate?.split("-").reverse().join("/") || "—"}</td>
                 <td className="px-4 py-3.5">
-                  <span className={`inline-flex rounded-md px-2 py-0.5 text-xs font-medium ${patient.status === "ACTIVE" ? "bg-success-subtle text-success" : "bg-neutral-subtle text-muted"}`}>
+                  <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${patient.status === "ACTIVE" ? "bg-success-subtle text-success" : "bg-neutral-subtle text-muted"}`}>
                     {patient.status === "ACTIVE" ? "Activo" : "Inactivo"}
                   </span>
                 </td>

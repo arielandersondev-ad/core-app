@@ -39,7 +39,7 @@ test("HAG-28 Pacientes: Bimodal KPIs, tarjetas móviles con tel: clickeable, tab
   // 2. Tarjetas móviles y tabla desktop en patient-table.tsx
   assert.match(
     tableContent,
-    /<article[\s\S]*?className="rounded-xl border border-border bg-surface/,
+    /<div className="[^"]*\bmd:hidden\b[^"]*">\s*\{patients\.map\([\s\S]*?<article\s+key=\{patient\.id\}\s+className="[^"]*\bui-surface\b/,
     "Debe renderizar tarjetas móviles <article>",
   );
   assert.match(

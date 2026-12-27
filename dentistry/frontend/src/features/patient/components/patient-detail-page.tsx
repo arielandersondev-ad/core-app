@@ -176,8 +176,8 @@ export function PatientDetailPage({ patientId, tab = "summary" }: { patientId: s
         <ClinicalFilesPanel patientId={patient.id} />
       ) : (
         <div className="space-y-6">
-          <section aria-labelledby="patient-contact-heading" className="rounded-xl border border-border bg-surface px-5">
-            <h2 id="patient-contact-heading" className="border-b border-border py-4 font-display text-base font-semibold text-foreground">Datos personales y de contacto</h2>
+          <section aria-labelledby="patient-contact-heading" className="ui-surface px-5">
+            <h2 id="patient-contact-heading" className="border-b border-border py-4 workspace-heading">Datos personales y de contacto</h2>
             <dl className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
               <PatientField label="Nombres" value={patient.firstName} />
               <PatientField label="Apellidos" value={patient.lastName} />
