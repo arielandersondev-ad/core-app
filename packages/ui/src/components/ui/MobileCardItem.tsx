@@ -46,7 +46,7 @@ export function MobileCardItem({
     <article
       data-component="mobile-card-item"
       onClick={onClick}
-      className={`rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-xs transition-colors ${
+      className={`ui-surface p-4 transition-colors ${
         isInteractive
           ? "cursor-pointer hover:border-[var(--primary)]/50 active:scale-[0.99]"
           : ""
@@ -76,7 +76,7 @@ export function MobileCardItem({
         <dl className="mt-3.5 grid grid-cols-2 gap-x-3 gap-y-2.5 border-t border-[var(--border)]/70 pt-3 text-xs">
           {fields.map((field, index) => (
             <div key={index} className={field.className}>
-              <dt className="text-[10px] font-mono uppercase tracking-wider text-[var(--muted)]">
+              <dt className="ui-caption">
                 {field.label}
               </dt>
               <dd

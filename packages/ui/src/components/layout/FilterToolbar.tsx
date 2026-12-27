@@ -11,7 +11,7 @@ export function FilterToolbar({
 }: FilterToolbarProps) {
   return (
     <div
-      className={`flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius)] shadow-2xs ${className}`}
+      className={`flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 ui-surface p-3 sm:flex-wrap ${className}`}
     >
       {children}
     </div>
