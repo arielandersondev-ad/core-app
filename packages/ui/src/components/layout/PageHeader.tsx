@@ -28,14 +28,14 @@ export function PageHeader({
       {breadcrumbs && breadcrumbs.length > 0 && (
         <nav
           aria-label="Migas de pan"
-          className="flex items-center gap-1.5 text-xs text-[var(--muted)]"
+          className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--muted)]"
         >
           {breadcrumbs.map((crumb, idx) => {
             const isLast = idx === breadcrumbs.length - 1;
             return (
               <span
                 key={crumb.label}
-                className="inline-flex items-center gap-1.5"
+                className="inline-flex max-w-full wrap-anywhere items-center gap-1.5"
               >
                 {idx > 0 && <span className="opacity-40">/</span>}
                 {crumb.onClick ? (
@@ -73,7 +73,7 @@ export function PageHeader({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="flex flex-col gap-1 min-w-0">
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--foreground)]">
+            <h1 className="ui-title text-[var(--foreground)]">
               {title}
             </h1>
             {badge}

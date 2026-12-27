@@ -23,19 +23,19 @@ const variantStyles: Record<
     badgeBg: "text-[var(--muted)]",
   },
   success: {
-    valueText: "text-emerald-600 dark:text-emerald-400",
-    activeBorder: "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/20",
-    badgeBg: "text-emerald-600 dark:text-emerald-400",
+    valueText: "text-[var(--success)]",
+    activeBorder: "border-[var(--success)] bg-[var(--success-subtle)]",
+    badgeBg: "text-[var(--success)]",
   },
   warning: {
-    valueText: "text-amber-600 dark:text-amber-400",
-    activeBorder: "border-amber-500 bg-amber-50 dark:bg-amber-950/20",
-    badgeBg: "text-amber-600 dark:text-amber-400",
+    valueText: "text-[var(--warning)]",
+    activeBorder: "border-[var(--warning)] bg-[var(--warning-subtle)]",
+    badgeBg: "text-[var(--warning)]",
   },
   danger: {
-    valueText: "text-[var(--danger)] dark:text-red-400",
-    activeBorder: "border-red-500 bg-red-50 dark:bg-red-950/20",
-    badgeBg: "text-[var(--danger)] dark:text-red-400",
+    valueText: "text-[var(--danger)]",
+    activeBorder: "border-[var(--danger)] bg-[var(--danger-subtle)]",
+    badgeBg: "text-[var(--danger)]",
   },
   accent: {
     valueText: "text-[var(--primary)] dark:text-[var(--primary-accent)]",
@@ -61,16 +61,16 @@ export function StatCard({
     <Component
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      className={`p-4 rounded-[var(--radius)] border flex flex-col justify-between text-left transition-all ${
+      className={`ui-surface p-5 gap-2 flex flex-col justify-between text-left transition-colors ${
         active
           ? `${styles.activeBorder} ring-1 ring-[var(--primary)]/30 shadow-xs`
           : onClick
-            ? "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--primary)]/40 hover:bg-[var(--primary-subtle)]/20 cursor-pointer shadow-2xs active:scale-[0.99]"
-            : "border-[var(--border)] bg-[var(--surface)] shadow-2xs"
+            ? "hover:border-[var(--primary)] cursor-pointer"
+            : ""
       } ${className}`}
     >
       <div className="flex items-center justify-between gap-2 w-full">
-        <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-[var(--muted)]">
+        <span className="text-sm font-medium">
           {label}
         </span>
         {icon && (
@@ -82,12 +82,12 @@ export function StatCard({
 
       <div className="mt-2">
         <p
-          className={`font-display font-bold text-2xl sm:text-3xl tracking-tight leading-none ${styles.valueText}`}
+          className={`font-display font-normal text-3xl sm:text-4xl tracking-[-0.045em] tabular-nums leading-none ${styles.valueText}`}
         >
           {value}
         </p>
         {sublabel && (
-          <p className="text-[11px] text-[var(--muted)] mt-1.5 line-clamp-1">
+          <p className="text-xs text-[var(--muted)] mt-1.5 line-clamp-1">
             {sublabel}
           </p>
         )}

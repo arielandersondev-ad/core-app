@@ -53,18 +53,18 @@ const variantStyles: Record<
     iconBg: "text-[var(--primary)]",
   },
   success: {
-    valueText: "text-emerald-600 dark:text-emerald-400",
-    activeClasses: "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600",
-    iconBg: "text-emerald-600 dark:text-emerald-400",
+    valueText: "text-[var(--success)]",
+    activeClasses: "border-[var(--success)] bg-[var(--success-subtle)] text-[var(--success)]",
+    iconBg: "text-[var(--success)]",
   },
   warning: {
-    valueText: "text-amber-600 dark:text-amber-400",
-    activeClasses: "border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-amber-600",
-    iconBg: "text-amber-600 dark:text-amber-400",
+    valueText: "text-[var(--warning)]",
+    activeClasses: "border-[var(--warning)] bg-[var(--warning-subtle)] text-[var(--warning)]",
+    iconBg: "text-[var(--warning)]",
   },
   danger: {
-    valueText: "text-[var(--danger)] dark:text-red-400",
-    activeClasses: "border-red-500 bg-red-50 dark:bg-red-950/30 text-[var(--danger)]",
+    valueText: "text-[var(--danger)]",
+    activeClasses: "border-[var(--danger)] bg-[var(--danger-subtle)] text-[var(--danger)]",
     iconBg: "text-[var(--danger)]",
   },
   neutral: {
@@ -119,7 +119,7 @@ export function CompactStatSummary({
 
           const activeClasses = item.active
             ? `${styles.activeClasses} ring-1 ring-[var(--primary)]/40 shadow-xs font-semibold`
-            : "border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-elevated)]";
+            : "border-[var(--panel-line,var(--border))] bg-[var(--panel-fill,var(--surface))] text-[var(--foreground)] hover:bg-[var(--surface-elevated)]";
 
           return (
             <Component
@@ -143,7 +143,7 @@ export function CompactStatSummary({
                 }`}
               >
                 {item.prefix && (
-                  <span className="text-[11px] font-mono font-medium opacity-80 mr-0.5">
+                  <span className="text-xs tabular-nums font-medium opacity-80 mr-0.5">
                     {item.prefix}
                   </span>
                 )}
@@ -155,7 +155,7 @@ export function CompactStatSummary({
                 )}
               </span>
 
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--muted)]">
+              <span className="text-xs font-medium text-[var(--muted)]">
                 {item.label}
               </span>
 

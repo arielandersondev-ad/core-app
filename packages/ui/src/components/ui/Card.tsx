@@ -17,8 +17,8 @@ export function Card({
     <Component
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      className={`bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius)] text-left ${
-        onClick ? "active:opacity-75 hover:border-[var(--primary)]/40 cursor-pointer transition-all" : ""
+      className={`ui-surface text-left ${
+        onClick ? "active:opacity-75 hover:border-[var(--primary)]/40 cursor-pointer transition-colors" : ""
       } ${className}`}
     >
       {children}
