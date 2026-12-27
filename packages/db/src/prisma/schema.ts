@@ -955,6 +955,7 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
       organizationId: field.uuidNative(),
       patientId: field.uuidNative(),
       treatmentId: field.uuidNative(),
+      quotationItemId: field.uuidNative().optional(),
       targetType: field.text(),
       toothNumber: field.text().optional(),
       targetDescription: field.text().optional(),
@@ -1636,7 +1637,10 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
             check({ name: "quotation_status", expression: `"status" IN ('DRAFT','ISSUED','REJECTED','CANCELED') AND (("number" IS NULL AND "issuedAt" IS NULL AND "status" IN ('DRAFT','CANCELED')) OR ("number" IS NOT NULL AND "number" > 0 AND "issuedAt" IS NOT NULL AND "status" <> 'DRAFT'))` }),
           ],
         })),
-      QuotationItem: QuotationItem.relations({
+      QuotationItem: QuotationItem.attributes(({ fields, constraints }) => ({
+        uniques: [constraints.unique([fields.organizationId, fields.id])],
+      })).relations({
+        treatmentProcedures: rel.hasMany(TreatmentProcedure, { by: "quotationItemId" }),
         quotation: rel.belongsTo(Quotation, {
           from: ["organizationId", "quotationId"],
           to: ["organizationId", "id"],
@@ -1679,6 +1683,10 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
             from: ["organizationId", "patientId", "treatmentId"],
             to: ["organizationId", "patientId", "id"],
           }),
+          quotationItem: rel.belongsTo(QuotationItem, {
+            from: ["organizationId", "quotationItemId"],
+            to: ["organizationId", "id"],
+          }),
           encounterProcedures: rel.hasMany(ClinicalEncounterProcedure, {
             by: "treatmentProcedureId",
           }),
@@ -1686,6 +1694,11 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
         .sql(({ cols, constraints }) => ({
           table: "TreatmentProcedure",
           foreignKeys: [
+            constraints.foreignKey(
+              [cols.organizationId, cols.quotationItemId],
+              [QuotationItem.refs.organizationId, QuotationItem.refs.id],
+              { name: "treatment_procedure_quotation_item_fk", onDelete: "restrict" },
+            ),
             constraints.foreignKey(
               [cols.organizationId, cols.patientId, cols.treatmentId],
               [Treatment.refs.organizationId, Treatment.refs.patientId, Treatment.refs.id],
@@ -1697,6 +1710,9 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
               [cols.organizationId, cols.patientId, cols.status],
               { name: "treatment_procedure_status_idx" },
             ),
+            constraints.index([cols.treatmentId, cols.quotationItemId], {
+              name: "treatment_procedure_quotation_item_idx",
+            }),
           ],
           checks: [
             check({

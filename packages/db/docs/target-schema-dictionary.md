@@ -1007,7 +1007,7 @@ Estado: contrato emitido desde `schema.ts`; migración `20261105T1833_dentistry_
 
 ### `TreatmentProcedure`
 
-Representa un paso planificado de un tratamiento. Campos: `organizationId`, `patientId`, `treatmentId`, `targetType`, `toothNumber`, `targetDescription`, `description`, `position`, `status`, autoría, fechas y `rowVersion`. Los estados son `PLANNED`, `IN_PROGRESS`, `COMPLETED` y `CANCELED`. El objetivo puede ser una pieza, una región, toda la boca u otro ámbito. El paso puede ser personalizado aunque el tratamiento no esté vinculado a un servicio.
+Representa un paso planificado de un tratamiento. El campo opcional `quotationItemId` identifica el servicio cotizado de origen dentro de la organización. Una línea de cotización puede dar lugar a varios pasos clínicos. La aplicación verifica que corresponda a la cotización del tratamiento. Campos: `organizationId`, `patientId`, `treatmentId`, `targetType`, `toothNumber`, `targetDescription`, `description`, `position`, `status`, autoría, fechas y `rowVersion`. Los estados son `PLANNED`, `IN_PROGRESS`, `COMPLETED` y `CANCELED`. El objetivo puede ser una pieza, una región, toda la boca u otro ámbito. El paso puede ser personalizado aunque el tratamiento no esté vinculado a un servicio.
 
 Relación: `Treatment` 1:N `TreatmentProcedure`. La FK compuesta asegura que el tratamiento pertenezca a la misma organización y paciente.
 

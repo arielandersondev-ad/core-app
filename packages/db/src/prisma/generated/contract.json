@@ -6342,6 +6342,21 @@
                   "model": "DentalService",
                   "namespace": "dentistry"
                 }
+              },
+              "treatmentProcedures": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "quotationItemId"
+                  ]
+                },
+                "to": {
+                  "model": "TreatmentProcedure",
+                  "namespace": "dentistry"
+                }
               }
             },
             "storage": {
@@ -6900,6 +6915,13 @@
                   "kind": "scalar"
                 }
               },
+              "quotationItemId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
               "rowVersion": {
                 "nullable": false,
                 "type": {
@@ -6973,6 +6995,23 @@
                   "namespace": "dentistry"
                 }
               },
+              "quotationItem": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "organizationId",
+                    "quotationItemId"
+                  ],
+                  "targetFields": [
+                    "organizationId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "QuotationItem",
+                  "namespace": "dentistry"
+                }
+              },
               "treatment": {
                 "cardinality": "N:1",
                 "on": {
@@ -7015,6 +7054,9 @@
                 },
                 "position": {
                   "column": "position"
+                },
+                "quotationItemId": {
+                  "column": "quotationItemId"
                 },
                 "rowVersion": {
                   "column": "rowVersion"
@@ -12288,7 +12330,14 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "organizationId",
+                    "id"
+                  ]
+                }
+              ]
             },
             "Radiograph": {
               "checks": [
@@ -12745,6 +12794,11 @@
                   "nativeType": "int4",
                   "nullable": false
                 },
+                "quotationItemId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": true
+                },
                 "rowVersion": {
                   "codecId": "pg/int4@1",
                   "default": {
@@ -12796,6 +12850,26 @@
               },
               "foreignKeys": [
                 {
+                  "name": "treatment_procedure_quotation_item_fk",
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "organizationId",
+                      "quotationItemId"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "TreatmentProcedure"
+                  },
+                  "target": {
+                    "columns": [
+                      "organizationId",
+                      "id"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "QuotationItem"
+                  }
+                },
+                {
                   "name": "treatment_procedure_treatment_fk",
                   "onDelete": "restrict",
                   "source": {
@@ -12827,6 +12901,24 @@
                   ],
                   "name": "TreatmentProcedure_organizationId_patientId_treatmentI_dd20ff46",
                   "prefix": "TreatmentProcedure_organizationId_patientId_treatmentI",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "organizationId",
+                    "quotationItemId"
+                  ],
+                  "name": "TreatmentProcedure_organizationId_quotationItemId_idx_e17bd799",
+                  "prefix": "TreatmentProcedure_organizationId_quotationItemId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "treatmentId",
+                    "quotationItemId"
+                  ],
+                  "name": "treatment_procedure_quotation_item_idx_508dab1c",
+                  "prefix": "treatment_procedure_quotation_item_idx",
                   "unique": false
                 },
                 {
@@ -12874,7 +12966,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d4ab8362c31defc090bf32ec968a3a27e9736249d984c6d4dc150a28e5357a42"
+    "storageHash": "9ed4b3d8fa4b188b0662088ab44ee0e5bf0a67ac5eb1003958a554c2d209df5b"
   },
   "execution": {
     "executionHash": "8569265de63db78f5514052213beed39596df742f9565781c103bddb1e0f31a7",
