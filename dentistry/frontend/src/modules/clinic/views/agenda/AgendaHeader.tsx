@@ -64,7 +64,7 @@ export function AgendaHeader({
   );
 
   return (
-    <div className="bg-[var(--surface-elevated)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 shadow-2xs space-y-3">
+    <div className="ui-surface p-3 sm:p-5 space-y-3">
       {/* Fila Superior: Navegación de Mes/Año + Controles de Modo y Hoy (Sin botón +) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         {/* Mes actual con chevrons flotantes */}
@@ -88,7 +88,7 @@ export function AgendaHeader({
             </svg>
           </button>
 
-          <span className="capitalize font-display font-bold text-sm sm:text-base text-[var(--foreground)] tracking-tight px-1">
+          <span className="capitalize font-display font-medium text-base sm:text-lg text-[var(--foreground)] tracking-tight px-1">
             {formatMonthYear(date)}
           </span>
 
@@ -114,7 +114,7 @@ export function AgendaHeader({
 
         {/* Vista y acciones de la agenda */}
         <div className="flex items-center justify-between gap-2 max-sm:w-full">
-          <div role="group" aria-label="Vista de agenda" className="flex bg-[var(--background)] border border-[var(--border)] rounded-full p-0.5 text-xs">
+          <div role="group" aria-label="Vista de agenda" className="flex bg-[var(--soft-fill)] border border-[var(--border)] rounded-full p-0.5 text-xs">
             <button
               type="button"
               onClick={() => onViewModeChange("feed")}
@@ -175,10 +175,10 @@ export function AgendaHeader({
             onClick={() => onDateChange(wd.iso)}
             aria-pressed={wd.isCurrentDay}
             aria-label={`${wd.longLabel}${wd.count > 0 ? `, ${wd.count} cita${wd.count === 1 ? "" : "s"}` : ", sin citas"}`}
-            className="flex flex-col items-center gap-1.5 py-1.5 rounded-xl group transition-all"
+            className="flex flex-col items-center gap-1.5 py-1.5 rounded-2xl group hover:bg-[var(--soft-fill)] transition-colors"
           >
             <span
-              className={`text-[10px] font-medium uppercase tracking-wider transition-colors ${
+              className={`text-xs font-medium transition-colors ${
                 wd.isCurrentDay
                   ? "text-[var(--primary)] font-bold"
                   : "text-[var(--muted)] group-hover:text-[var(--foreground)]"
@@ -215,7 +215,7 @@ export function AgendaHeader({
         <span className="capitalize font-display font-medium text-xs sm:text-sm text-[var(--foreground)]">
           {formatDateTitle(date)}
         </span>
-        <span className="text-[11px] font-mono text-[var(--muted)]">
+        <span className="text-xs tabular-nums text-[var(--muted)]">
           {totalCount} cita{totalCount === 1 ? "" : "s"}
         </span>
       </div>

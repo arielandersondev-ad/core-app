@@ -128,7 +128,7 @@ export function AgendaTimeline({
                   + Agendar Cita
                 </Button>
               }
-              className="w-full justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] py-10"
+              className="w-full justify-center ui-surface py-10"
             />
           ) : (
             dayAppts.map((apt, index) => {
@@ -158,7 +158,7 @@ export function AgendaTimeline({
                     {/* 1) Columna Izquierda — Riel de Timeline */}
                     <div className="w-12 sm:w-14 flex flex-col items-center pt-3.5 shrink-0">
                       <span
-                        className={`text-xs sm:text-sm font-bold ${
+                        className={`text-xs sm:text-sm font-medium tabular-nums ${
                           isOverdue
                             ? "text-rose-500/80 dark:text-rose-400/80 line-through decoration-rose-500/50"
                             : "text-[var(--foreground)]"
@@ -203,7 +203,7 @@ export function AgendaTimeline({
         </div>
       ) : (
         /* Las horas quedan a la vista al deslizar los carriles. */
-        <div className="flex min-w-0 rounded-2xl border border-border bg-surface p-2 pt-4 sm:p-4">
+        <div className="flex min-w-0 ui-surface p-2 pt-4 sm:p-4">
           <div className="w-12 shrink-0 sm:w-16">
             {hours.map((h) => (
               <div key={h} className="tabular-nums text-[11px] text-muted -translate-y-2" style={{ height: HOUR_ROW_PX }}>

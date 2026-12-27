@@ -80,10 +80,10 @@ export function AgendaMetricsStrip({
         <button
           type="button"
           onClick={() => onStatusFilterChange("all")}
-          className={`px-3.5 py-1.5 rounded-full whitespace-nowrap font-medium transition-all border ${
+          className={`px-3.5 py-2 rounded-full whitespace-nowrap font-medium transition-all border ${
             statusFilter === "all"
               ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold shadow-xs"
-              : "bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--background)] border-[var(--border)]"
+              : "bg-[var(--panel-fill)] text-muted hover:text-foreground hover:bg-surface border-[var(--panel-line)]"
           }`}
         >
           Todas ({totalCount})
@@ -93,10 +93,10 @@ export function AgendaMetricsStrip({
           <button
             type="button"
             onClick={() => onStatusFilterChange("activas")}
-            className={`px-3.5 py-1.5 rounded-full whitespace-nowrap font-medium transition-all border flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-full whitespace-nowrap font-medium transition-all border flex items-center gap-1.5 ${
               statusFilter === "activas"
                 ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold shadow-xs"
-                : "bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--background)] border-[var(--border)]"
+                : "bg-[var(--panel-fill)] text-muted hover:text-foreground hover:bg-surface border-[var(--panel-line)]"
             }`}
           >
             <span className="w-2 h-2 rounded-full bg-amber-500" />
@@ -107,10 +107,10 @@ export function AgendaMetricsStrip({
         <button
           type="button"
           onClick={() => onStatusFilterChange("confirmada")}
-          className={`px-3.5 py-1.5 rounded-full whitespace-nowrap font-medium transition-all border flex items-center gap-1.5 ${
+          className={`px-3.5 py-2 rounded-full whitespace-nowrap font-medium transition-all border flex items-center gap-1.5 ${
             statusFilter === "confirmada"
               ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold shadow-xs"
-              : "bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--background)] border-[var(--border)]"
+              : "bg-[var(--panel-fill)] text-muted hover:text-foreground hover:bg-surface border-[var(--panel-line)]"
           }`}
         >
           <span className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />
@@ -120,10 +120,10 @@ export function AgendaMetricsStrip({
         <button
           type="button"
           onClick={() => onStatusFilterChange("programada")}
-          className={`px-3.5 py-1.5 rounded-full whitespace-nowrap font-medium transition-all border ${
+          className={`px-3.5 py-2 rounded-full whitespace-nowrap font-medium transition-all border ${
             statusFilter === "programada"
               ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold shadow-xs"
-              : "bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--background)] border-[var(--border)]"
+              : "bg-[var(--panel-fill)] text-muted hover:text-foreground hover:bg-surface border-[var(--panel-line)]"
           }`}
         >
           Por confirmar
@@ -133,10 +133,10 @@ export function AgendaMetricsStrip({
           <button
             type="button"
             onClick={() => onStatusFilterChange("no_asistio")}
-            className={`px-3.5 py-1.5 rounded-full whitespace-nowrap font-medium transition-all border flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-full whitespace-nowrap font-medium transition-all border flex items-center gap-1.5 ${
               statusFilter === "no_asistio"
                 ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold shadow-xs"
-                : "bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--background)] border-[var(--border)]"
+                : "bg-[var(--panel-fill)] text-muted hover:text-foreground hover:bg-surface border-[var(--panel-line)]"
             }`}
           >
             <span className="w-2 h-2 rounded-full bg-orange-500" />
