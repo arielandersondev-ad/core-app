@@ -170,10 +170,10 @@ function TreatmentCard({
     canCollect && hasBudget && treatmentAcceptsPayments(treatment.status) && (treatment.balanceMinor ?? 0) > 0;
 
   return (
-    <li className="rounded-xl border border-border bg-surface px-5 py-4">
+    <li className="ui-surface px-5 py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-display text-base font-semibold text-foreground">
+          <h3 className="workspace-heading">
             {treatment.title ?? "Tratamiento sin nombre"}
           </h3>
           <Badge variant={treatment.status === "COMPLETED" ? "success" : "primary"} size="sm">

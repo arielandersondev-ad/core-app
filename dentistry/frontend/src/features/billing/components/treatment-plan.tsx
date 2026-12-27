@@ -39,7 +39,7 @@ function StepForm({
   const valid = tooth ? FDI_PATTERN.test(detail.trim()) : target === "WHOLE_MOUTH" || !!detail.trim();
   return (
     <form
-      className="mt-3 grid gap-3 rounded-xl bg-surface-subtle p-3"
+      className="mt-3 grid gap-3 rounded-2xl bg-[var(--soft-fill)] p-4"
       onSubmit={(event) => {
         event.preventDefault();
         if (!valid || !description.trim() || pending) return;

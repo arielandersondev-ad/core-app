@@ -17,7 +17,7 @@ function Figure({ label, value, emphasis = false }: { label: string; value: stri
   return (
     <div className="min-w-0">
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className={`truncate ${emphasis ? "text-lg font-semibold text-foreground" : "text-sm text-foreground"}`}>
+      <dd className={`tabular-nums wrap-anywhere ${emphasis ? "text-lg sm:text-xl font-medium tracking-tight text-foreground" : "text-sm text-foreground"}`}>
         {value}
       </dd>
     </div>
@@ -28,7 +28,7 @@ function TotalsBlock({ totals, showCurrency }: { totals: WalletTotals; showCurre
   return (
     <div className="space-y-2">
       {showCurrency && <p className="text-xs font-medium text-muted">{totals.currency}</p>}
-      <dl className="grid grid-cols-3 gap-4">
+      <dl className="grid grid-cols-3 gap-2 sm:gap-4">
         <Figure label="Presupuesto" value={formatMinorCurrency(totals.agreedMinor, totals.currency)} />
         <Figure label="Cobrado" value={formatMinorCurrency(totals.paidMinor, totals.currency)} />
         <Figure label="Saldo" value={formatMinorCurrency(totals.balanceMinor, totals.currency)} emphasis />
@@ -94,9 +94,9 @@ export function PatientWalletCard({
   const canCollect = isModuleEnabled(session.plan, "payments") && can("dentistry:payments:create");
 
   return (
-    <section aria-labelledby="patient-wallet-heading" className="rounded-xl border border-border bg-surface px-5 pb-5">
+    <section aria-labelledby="patient-wallet-heading" className="ui-surface px-5 pb-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-4">
-        <h2 id="patient-wallet-heading" className="font-display text-base font-semibold text-foreground">
+        <h2 id="patient-wallet-heading" className="workspace-heading">
           Cartera
         </h2>
         {treatments.data && collectableTreatments(treatments.data.items).length > 0 && canCollect && (
