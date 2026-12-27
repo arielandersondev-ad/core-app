@@ -71,28 +71,28 @@ export function Modal({
         onClose();
       }}
       onClick={handleBackdropClick}
-      className={`backdrop:bg-black/50 backdrop:backdrop-blur-xs bg-transparent p-3 sm:p-4 m-auto rounded-2xl shadow-2xl ${maxWidth} w-full ${className}`}
+      className={`backdrop:bg-black/50 backdrop:backdrop-blur-xs bg-transparent p-3 sm:p-4 m-auto ${maxWidth} w-full ${className}`}
     >
-      <div className="bg-[var(--surface-elevated)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-xl flex flex-col max-h-[90vh]">
+      <div className="ui-float rounded-3xl overflow-hidden flex flex-col max-h-[90dvh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border)] bg-[var(--surface)] shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-6 pt-5 pb-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             {icon && (
-              <div className="w-9 h-9 rounded-md bg-[var(--primary-subtle)] text-[var(--primary)] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-full bg-[var(--primary-subtle)] text-[var(--primary)] flex items-center justify-center shrink-0">
                 {icon}
               </div>
             )}
             <div className="min-w-0">
               {eyebrow && (
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--primary)] font-semibold">
+                <p className="text-xs text-[var(--primary)] font-semibold">
                   {eyebrow}
                 </p>
               )}
-              <h2 className="font-display font-bold text-[var(--foreground)] text-base sm:text-lg leading-tight truncate">
+              <h2 className="font-display tracking-tight font-medium text-[var(--foreground)] text-base sm:text-lg leading-tight wrap-anywhere line-clamp-2">
                 {title}
               </h2>
               {displaySubtitle && (
-                <p className="text-xs text-[var(--muted)] mt-0.5 truncate">
+                <p className="text-xs text-[var(--muted)] mt-1 line-clamp-2">
                   {displaySubtitle}
                 </p>
               )}
@@ -104,7 +104,7 @@ export function Modal({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-8 h-8 rounded-md text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--neutral-subtle)] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                className="w-9 h-9 rounded-full text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--neutral-subtle)] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
                 aria-label="Cerrar modal"
               >
                 <svg
@@ -124,7 +124,7 @@ export function Modal({
         </div>
 
         {/* Body */}
-        <div className="px-6 py-5 overflow-y-auto flex-1">{children}</div>
+        <div className="px-4 sm:px-6 py-4 overflow-y-auto flex-1">{children}</div>
 
         {/* Footer */}
         {footer && (
@@ -134,7 +134,7 @@ export function Modal({
               footerSticky
                 ? "sticky bottom-0 z-20 bg-[var(--surface-elevated)]/95 backdrop-blur-xs"
                 : "bg-[var(--surface)]"
-            } px-6 py-4 border-t border-[var(--border)] flex items-center justify-end gap-3 shrink-0 ${footerClassName}`}
+            } px-4 sm:px-6 py-4 border-t border-[var(--border)] flex flex-wrap items-center justify-end gap-2 shrink-0 ${footerClassName}`}
           >
             {footer}
           </div>

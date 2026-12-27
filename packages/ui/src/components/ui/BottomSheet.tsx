@@ -254,7 +254,7 @@ export function BottomSheet({
 
       {/* Sheet Container */}
       <div
-        className={`relative z-10 w-full ${maxWidth} bg-[var(--surface-elevated)] border-t sm:border border-[var(--border)] rounded-t-3xl sm:rounded-t-2xl sm:rounded-b-none overflow-hidden shadow-2xl flex flex-col ${snapPointClasses[snapPoint]} ${className}`}
+        className={`relative z-10 w-full ${maxWidth} ui-float rounded-t-3xl rounded-b-none overflow-hidden flex flex-col ${snapPointClasses[snapPoint]} ${className}`}
         style={{
           position: "relative",
           zIndex: 10,
@@ -282,26 +282,26 @@ export function BottomSheet({
 
         {/* Header */}
         {(title || eyebrow || icon || showCloseButton || headerAction) && (
-          <div className="flex items-center justify-between px-4 py-3 sm:px-6 sm:py-3.5 border-b border-[var(--border)]/70 bg-[var(--surface)] shrink-0 gap-3">
+          <div className="flex items-center justify-between px-4 py-3 sm:px-6 sm:py-3.5 shrink-0 gap-3">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
               {icon && (
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[var(--primary-subtle)] text-[var(--primary)] flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[var(--primary-subtle)] text-[var(--primary)] flex items-center justify-center shrink-0">
                   {icon}
                 </div>
               )}
               <div className="min-w-0">
                 {eyebrow && (
-                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--primary)] font-semibold truncate">
+                  <p className="text-xs text-[var(--primary)] font-semibold truncate">
                     {eyebrow}
                   </p>
                 )}
                 {title && (
-                  <h2 className="font-display font-bold text-[var(--foreground)] text-sm sm:text-base leading-tight truncate">
+                  <h2 className="font-display tracking-tight font-medium text-[var(--foreground)] text-sm sm:text-base leading-tight wrap-anywhere line-clamp-2">
                     {title}
                   </h2>
                 )}
                 {subtitle && (
-                  <p className="text-[11px] sm:text-xs text-[var(--muted)] mt-0.5 truncate">
+                  <p className="text-[11px] sm:text-xs text-[var(--muted)] mt-1 line-clamp-2">
                     {subtitle}
                   </p>
                 )}
@@ -314,7 +314,7 @@ export function BottomSheet({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-md text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--neutral-subtle)] flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer"
+                  className="w-9 h-9 rounded-full text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--neutral-subtle)] flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer"
                   aria-label="Cerrar panel"
                 >
                   <svg
