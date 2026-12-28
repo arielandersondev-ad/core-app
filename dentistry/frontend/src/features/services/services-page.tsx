@@ -2,6 +2,7 @@
 
 import { Skeleton } from "@app/ui/skeleton";
 import { Icon } from "@app/ui/icons";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
@@ -19,6 +20,9 @@ export function ServicesPage() {
   const session = useAuthenticatedSession();
   const can = (action: string) => session.permissions.includes("dentistry:services:" + action);
   const canReadQuotes = session.permissions.includes("dentistry:quotations:read");
+  const canCreateQuote = canReadQuotes && session.permissions.includes("dentistry:quotations:create");
+  const params = useSearchParams();
+  const requestedQuote = canCreateQuote && params.get("newQuotation") === "1";
   const [history, setHistory] = useState(false);
   const [detail, setDetail] = useState("");
   const [draft, setDraft] = useState<{ source?: Quotation; duplicate?: boolean }>();
@@ -26,6 +30,14 @@ export function ServicesPage() {
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState("");
   const catalog = useQuery({ queryKey: catalogKey, queryFn: listServices, enabled: can("read") });
+  function closeDraft() {
+    setDraft(undefined);
+    if (requestedQuote) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("newQuotation");
+      window.history.replaceState(null, "", url);
+    }
+  }
   const services = catalog.data ?? [];
   const categories = [
     ...new Set(services.map((service) => service.category).filter((value): value is string => !!value)),
@@ -46,7 +58,7 @@ export function ServicesPage() {
                 Nuevo servicio
               </Button>
             )}
-            {canReadQuotes && session.permissions.includes("dentistry:quotations:create") && (
+            {canCreateQuote && (
               <Button disabled={!catalog.data} leftIcon={<Icon name="quote" />} onClick={() => setDraft({})}>
                 Cotizar
               </Button>
@@ -143,13 +155,13 @@ export function ServicesPage() {
           }}
         />
       )}
-      {canReadQuotes && draft && (
+      {canReadQuotes && (draft || (requestedQuote && catalog.data)) && (
         <QuotationEditor
           {...draft}
           services={services}
-          close={() => setDraft(undefined)}
+          close={closeDraft}
           saved={(id) => {
-            setDraft(undefined);
+            closeDraft();
             setHistory(true);
             setDetail(id);
           }}

@@ -1,0 +1,216 @@
+import type { SymbolName } from "@app/ui/icons";
+import { canRegisterPayments } from "@/features/billing/utils/payment-prefill";
+import { isModuleEnabled, type DentistryModule, type SessionPlan } from "@/shared/plan/plan-access";
+import type { CommandActionIntent } from "./types/command";
+import { normalizeForMatch } from "./utils/command-matching";
+
+export const HELP_LABEL = "¿Qué puedes hacer?";
+const helpPhrases = new Set(
+  [
+    HELP_LABEL,
+    "Qué sabes hacer",
+    "Cómo funcionas",
+    "Ayuda",
+    "Comandos",
+    "Mostrar comandos",
+    "Qué opciones tengo",
+    "Cómo puedo utilizarte",
+    "/help",
+    "Ver comandos",
+    "Lista de comandos",
+    "Qué comandos tienes",
+    "En qué puedes ayudarme",
+    "Cómo puedes ayudarme",
+    "Qué puedes hacer por mí",
+  ].map(normalizeForMatch),
+);
+
+export const GROUPS = [
+  "Agenda y citas",
+  "Pacientes",
+  "Atención clínica",
+  "Pagos y cuentas",
+  "Servicios y cotizaciones",
+  "Mi cuenta",
+] as const;
+
+type LocalPage = "patients.list" | "services.list" | "quotation.new" | "profile.open";
+type CommandId = CommandActionIntent | LocalPage;
+type CommandInfo = {
+  group: (typeof GROUPS)[number];
+  title: string;
+  description: string;
+  icon: SymbolName;
+  example: string;
+  modules: DentistryModule[];
+  permissions: string[];
+  aliases?: string[];
+  href?: string;
+};
+
+export const CATALOG: Record<CommandId, CommandInfo> = {
+  "agenda.show": {
+    group: "Agenda y citas",
+    title: "Ver agenda",
+    icon: "calendar",
+    description: "Consulta las citas de un día o de un profesional.",
+    example: "Muéstrame la agenda del viernes",
+    modules: ["appointments", "agenda"],
+    permissions: ["dentistry:appointments:read"],
+    aliases: ["Ver agenda", "Abrir agenda", "Agenda", "Ver la agenda", "Abrir la agenda", "Agenda de hoy"],
+  },
+  "appointment.create": {
+    group: "Agenda y citas",
+    title: "Nueva cita",
+    icon: "addDate",
+    description: "Prepara una cita con paciente, fecha y hora.",
+    example: "Cita para María mañana a las 10",
+    modules: ["appointments", "agenda"],
+    permissions: ["dentistry:appointments:create"],
+    aliases: ["Nueva cita", "Agendar cita", "Crear cita", "Agendar una cita"],
+  },
+  "patients.list": {
+    group: "Pacientes",
+    title: "Buscar pacientes",
+    icon: "users",
+    description: "Abre el listado de pacientes.",
+    example: "Abrir pacientes",
+    modules: ["patients"],
+    permissions: ["dentistry:patients:read"],
+    aliases: ["Abrir pacientes", "Pacientes", "Buscar paciente", "Buscar pacientes", "Ver pacientes"],
+    href: "/patients",
+  },
+  "patient.open": {
+    group: "Pacientes",
+    title: "Abrir ficha",
+    icon: "user",
+    description: "Busca un paciente por nombre o CI.",
+    example: "Abrir ficha de Carlos Pérez",
+    modules: ["patients"],
+    permissions: ["dentistry:patients:read"],
+  },
+  "patient.create": {
+    group: "Pacientes",
+    title: "Nuevo paciente",
+    icon: "addUser",
+    description: "Prepara el registro de un paciente.",
+    example: "Registrar paciente Ana Rojas",
+    modules: ["patients"],
+    permissions: ["dentistry:patients:create"],
+    aliases: ["Nuevo paciente", "Registrar paciente", "Crear paciente"],
+  },
+  "patient.encounters": {
+    group: "Atención clínica",
+    title: "Ver atenciones",
+    icon: "notes",
+    description: "Consulta las atenciones anteriores del paciente.",
+    example: "Atenciones de Ana",
+    modules: ["patients"],
+    permissions: ["dentistry:encounters:read", "dentistry:patients:read"],
+  },
+  "patient.health-profile": {
+    group: "Atención clínica",
+    title: "Consultar antecedentes",
+    icon: "shield",
+    description: "Revisa la historia clínica del paciente.",
+    example: "Historia clínica de Ana",
+    modules: ["patients"],
+    permissions: ["dentistry:encounters:read", "dentistry:patients:read"],
+  },
+  "encounter.create": {
+    group: "Atención clínica",
+    title: "Nueva atención",
+    icon: "dental",
+    description: "Abre el registro de una atención clínica.",
+    example: "Nueva atención para Carlos",
+    modules: ["patients"],
+    permissions: ["dentistry:encounters:create", "dentistry:patients:read"],
+  },
+  "patient.account": {
+    group: "Pagos y cuentas",
+    title: "Consultar cuenta",
+    icon: "wallet",
+    description: "Revisa el saldo y los pagos del paciente.",
+    example: "Cuenta de María López",
+    modules: ["payments", "patients"],
+    permissions: ["dentistry:payments:read", "dentistry:patients:read"],
+  },
+  "payment.register": {
+    group: "Pagos y cuentas",
+    title: "Registrar pago",
+    icon: "receipt",
+    description: "Prepara un abono con importe y forma de pago.",
+    example: "Abono de 200 bolivianos para Ana en efectivo",
+    modules: ["payments", "patients"],
+    permissions: ["dentistry:payments:create", "dentistry:patients:read"],
+  },
+  "services.list": {
+    group: "Servicios y cotizaciones",
+    title: "Ver servicios",
+    icon: "molar",
+    description: "Consulta el catálogo de servicios y sus precios.",
+    example: "Abrir servicios",
+    modules: ["services"],
+    permissions: ["dentistry:services:read"],
+    aliases: ["Abrir servicios", "Ver servicios", "Servicios", "Abrir catálogo", "Ver catálogo de servicios"],
+    href: "/services",
+  },
+  "quotation.new": {
+    group: "Servicios y cotizaciones",
+    title: "Nueva cotización",
+    icon: "quote",
+    description: "Abre una cotización vacía para elegir servicios.",
+    example: "Nueva cotización",
+    modules: ["services"],
+    permissions: ["dentistry:services:read", "dentistry:quotations:read", "dentistry:quotations:create"],
+    aliases: ["Nueva cotización", "Crear cotización", "Crear una cotización", "Cotizar"],
+    href: "/services?newQuotation=1",
+  },
+  "profile.open": {
+    group: "Mi cuenta",
+    title: "Mi perfil",
+    icon: "user",
+    description: "Consulta los datos de tu cuenta.",
+    example: "Mi perfil",
+    modules: [],
+    permissions: [],
+    aliases: ["Mi perfil", "Abrir mi perfil", "Ver mi perfil"],
+    href: "/my-profile",
+  },
+};
+
+export type CatalogEntry = CommandInfo & { id: CommandId };
+const entries = (Object.keys(CATALOG) as CommandId[]).map((id) => ({ id, ...CATALOG[id] }));
+const shortcuts = new Map(
+  entries.flatMap((entry) => (entry.aliases ?? []).map((alias) => [normalizeForMatch(alias), entry.id] as const)),
+);
+
+export function availableCommands(plan: SessionPlan | null, permissions: readonly string[]) {
+  if (!isModuleEnabled(plan, "commands")) return [];
+  const enabled = (module: DentistryModule) => isModuleEnabled(plan, module);
+  return entries.filter(
+    (entry) =>
+      entry.modules.every(enabled) &&
+      entry.permissions.every((permission) => permissions.includes(permission)) &&
+      (entry.id !== "payment.register" || canRegisterPayments(enabled, permissions)),
+  );
+}
+
+// Solo frases completas. Una orden con paciente, fecha o importe conserva el flujo de interpretación.
+export function localCommand(text: string, available: CatalogEntry[]) {
+  const key = normalizeForMatch(text);
+  if (helpPhrases.has(key)) return "help";
+  const id = shortcuts.get(key);
+  if (!id) return null;
+  return available.find((entry) => entry.id === id) ?? "forbidden";
+}
+
+export function filterCommands(available: CatalogEntry[], search: string) {
+  const terms = normalizeForMatch(search).split(" ");
+  return available.filter((entry) => {
+    const text = normalizeForMatch(
+      [entry.group, entry.title, entry.description, entry.example, ...(entry.aliases ?? [])].join(" "),
+    );
+    return terms.every((term) => text.includes(term));
+  });
+}

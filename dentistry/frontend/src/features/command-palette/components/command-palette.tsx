@@ -1,5 +1,7 @@
 "use client";
 
+import { availableCommands, HELP_LABEL, localCommand } from "../command-catalog";
+import { CommandHelp } from "./command-help";
 import { Icon } from "@app/ui/icons";
 import { useId, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -33,7 +35,6 @@ import {
 } from "@/features/command-palette/utils/command-flow";
 import { matchPractitioner } from "@/features/command-palette/utils/command-matching";
 import {
-  COMMAND_EXAMPLES,
   COMMAND_MESSAGES,
   interpretErrorMessage,
   patientNotFoundMessage,
@@ -59,6 +60,7 @@ type PendingCommand = { intent: CommandActionIntent; slots: CommandSlots; summar
 
 type Step =
   | { kind: "idle" }
+  | { kind: "help" }
   | { kind: "working"; label: string; summary?: string }
   | { kind: "message"; message: string; summary?: string; tone: "info" | "error" }
   | { kind: "unknown"; summary: string }
@@ -71,7 +73,7 @@ const ACTION_BUTTON = "rounded-xl";
 /**
  * Paleta de comandos tipo Spotlight (HAG-150): un campo de texto real, sin caja,
  * con el texto grande sobre un fondo opaco. Se escribe o se dicta con el teclado
- * del dispositivo; Enter interpreta la orden con la IA del backend y la acción
+ * del dispositivo; Enter resuelve los atajos locales o consulta al backend y la acción
  * solo navega o abre un alta con datos. Nada se guarda sin un clic en «Confirmar».
  */
 export function CommandPalette({ onClose }: { onClose: () => void }) {
@@ -85,6 +87,8 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const resolve = useResolvePatients();
   const createAppointment = useCreateAppointment();
 
+  const commands = availableCommands(session.plan, session.permissions);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const inputId = useId();
   const hintId = useId();
   const listId = useId();
@@ -122,7 +126,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     const autoAssign = command.intent === "appointment.create" && !canChoosePractitioner;
     const slots = autoAssign ? { ...command.slots, practitionerName: null } : command.slots;
     const resolvePractitioner = PRACTITIONER_INTENTS.includes(command.intent) && slotText(slots, "practitionerName");
-    const practitioners = autoAssign || resolvePractitioner ? await loadPractitioners() : [];
+    const practitioners = (autoAssign && patient) || resolvePractitioner ? await loadPractitioners() : [];
     if (current !== sequence.current) return;
     const context: CommandContext = {
       navigate: (href) => router.push(href),
@@ -147,10 +151,41 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     else setStep({ kind: "confirm", summary, draft: outcome.draft, saving: false });
   }
 
-  async function submit() {
-    const order = text.trim();
+  function openHelp() {
+    sequence.current += 1;
+    setStep({ kind: "help" });
+    dialogRef.current?.scrollTo({ top: 0 });
+  }
+
+  function editOrder(value: string) {
+    handleTextChange(value);
+    dialogRef.current?.scrollTo({ top: 0 });
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }
+
+  async function submit(value = text) {
+    const order = value.trim();
     if (!order || step.kind === "working") return;
     const current = ++sequence.current;
+    const local = localCommand(order, commands);
+    if (local === "help") {
+      setText("");
+      openHelp();
+      return;
+    }
+    if (local === "forbidden") {
+      setStep({ kind: "message", message: "Tu plan o tus permisos no permiten esta acción.", tone: "info" });
+      return;
+    }
+    if (local) {
+      if (local.href) {
+        router.push(local.href);
+        onClose();
+      } else if (local.id === "appointment.create" || local.id === "patient.create" || local.id === "agenda.show") {
+        await runCommand({ intent: local.id, slots: {}, summary: local.title }, null, current);
+      }
+      return;
+    }
     setStep({ kind: "working", label: "Interpretando…" });
     let command: PendingCommand;
     try {
@@ -278,7 +313,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     if (event.key !== "Tab" || !dialogRef.current) return;
     // El foco no sale de la paleta mientras está abierta.
     const focusable = Array.from(
-      dialogRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), textarea, [tabindex]:not([tabindex='-1'])"),
+      dialogRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), textarea, input, [tabindex]:not([tabindex='-1'])"),
     );
     if (focusable.length === 0) return;
     const first = focusable[0];
@@ -307,7 +342,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       aria-label="Paleta de comandos"
       onKeyDown={handleDialogKeyDown}
       onMouseDown={handleBackdrop}
-      className="fixed inset-0 z-[70] flex flex-col items-center overflow-y-auto bg-background/92 px-5 pb-10 pt-[calc(env(safe-area-inset-top,0px)+5rem)] backdrop-blur-xl backdrop-saturate-150 sm:px-8 md:pt-[16vh]"
+      className="fixed inset-0 z-[70] flex flex-col items-center overflow-y-auto bg-background/92 px-5 pb-10 pt-[calc(env(safe-area-inset-top,0px)+4rem)] backdrop-blur-xl backdrop-saturate-150 sm:px-8 md:pt-[10vh]"
     >
       <button
         type="button"
@@ -318,120 +353,146 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
         <Icon name="close" />
       </button>
 
-      <div className="w-full max-w-3xl">
-        {/* Campo real y con foco (el dictado del teclado del móvil escribe aquí); solo se ve el texto. */}
-        <textarea
-          id={inputId}
-          aria-label="Escribe o dicta una orden"
-          aria-describedby={hintId}
-          aria-controls={step.kind === "choose" ? listId : undefined}
-          aria-activedescendant={activeOption}
-          autoFocus
-          rows={2}
-          maxLength={MAX_COMMAND_LENGTH}
-          value={text}
-          onChange={(event) => handleTextChange(event.target.value)}
-          onKeyDown={handleInputKeyDown}
-          placeholder="Escribe o dicta una orden… ej. «cita para Juan mañana a las 10»"
-          enterKeyHint="send"
-          autoCapitalize="sentences"
-          autoComplete="off"
-          className="block w-full resize-none border-0 bg-transparent p-0 font-display text-3xl font-semibold leading-tight text-foreground caret-primary shadow-none outline-none [field-sizing:content] placeholder:font-medium placeholder:text-muted/60 focus:outline-none focus:ring-0 sm:text-4xl md:text-5xl"
-        />
-        <p id={hintId} className="mt-4 text-sm text-muted">
-          <span className="hidden md:inline">Enter para enviar · Esc para cerrar · </span>
-          Nada se guarda sin tu confirmación.
-        </p>
-
-        <section aria-live="polite" className="mt-8 flex flex-col gap-4">
-          {summary && <p className="text-lg font-medium text-foreground/90">{summary}</p>}
-
-          {step.kind === "working" && (
-            <p className="flex items-center gap-2 text-base text-muted">
-              <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-muted/40 border-t-primary" />
-              {step.label}
+      <div className="w-full max-w-3xl text-foreground">
+        <div className="mb-5 flex items-center gap-2.5 text-sm font-medium">
+          <span className="grid size-10 place-items-center rounded-2xl bg-[var(--primary-subtle)] text-primary">
+            <Icon name="ant" size={24} />
+          </span>
+          Asistente Dentistry
+        </div>
+        {step.kind === "help" ? (
+          <CommandHelp commands={commands} onExample={editOrder} onBack={() => editOrder(text)} />
+        ) : (
+          <>
+            <div className="relative">
+              {/* Campo real y con foco (el dictado del teclado del móvil escribe aquí); solo se ve el texto. */}
+              <textarea
+                ref={inputRef}
+                id={inputId}
+                aria-label="Escribe o dicta una orden"
+                aria-describedby={hintId}
+                aria-controls={step.kind === "choose" ? listId : undefined}
+                aria-activedescendant={activeOption}
+                autoFocus
+                rows={1}
+                maxLength={MAX_COMMAND_LENGTH}
+                value={text}
+                onChange={(event) => handleTextChange(event.target.value)}
+                onKeyDown={handleInputKeyDown}
+                placeholder="¿En qué puedo ayudarte?"
+                enterKeyHint="send"
+                autoCapitalize="sentences"
+                autoComplete="off"
+                className="block w-full resize-none border-0 bg-transparent p-0 pr-14 min-h-12 font-display text-2xl font-semibold leading-tight text-foreground caret-primary shadow-none outline-none [field-sizing:content] placeholder:font-medium placeholder:text-muted focus:outline-none focus:ring-0 sm:text-4xl md:text-5xl"
+              />
+              {step.kind !== "confirm" && step.kind !== "choose" && (
+                <button type="button" aria-label="Enviar orden" disabled={!text.trim() || step.kind === "working"}
+                  onClick={() => void submit()}
+                  className="absolute right-0 top-0 grid size-11 place-items-center rounded-full bg-primary text-primary-foreground disabled:opacity-40">
+                  <Icon name="forward" size={20} />
+                </button>
+              )}
+            </div>
+            <p id={hintId} className="mt-3 text-sm text-muted">
+              Escribe o dicta una orden.{" "}
+              <span className="hidden md:inline">Enter para enviar · Esc para cerrar · </span>
+              Nada se guarda sin tu confirmación.
             </p>
-          )}
 
-          {step.kind === "message" && (
-            <p role={step.tone === "error" ? "alert" : undefined} className={`text-base ${step.tone === "error" ? "text-danger" : "text-foreground"}`}>
-              {step.message}
-            </p>
-          )}
+            <section aria-live="polite" className="mt-6 flex flex-col gap-4">
+              {step.kind === "idle" && !text.trim() && (
+                <div className="flex flex-wrap gap-2">
+                  {["agenda.show", "patients.list", "appointment.create", "quotation.new"].map(id => {
+                    const entry = commands.find(command => command.id === id);
+                    const shortcut = entry?.aliases?.[0];
+                    if (!entry || !shortcut) return null;
+                    return (
+                      <button key={id} type="button" onClick={() => void submit(shortcut)}
+                        className="ui-button ui-button--outline flex min-h-11 items-center gap-2 px-4 text-sm">
+                        <Icon name={entry.icon} /> {entry.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {summary && <p className="text-lg font-medium text-foreground/90">{summary}</p>}
 
-          {step.kind === "unknown" && (
-            <div className="flex flex-col gap-2">
-              <p className="text-sm text-muted">Por ejemplo (toca uno para usarlo):</p>
-              <ul className="flex flex-wrap gap-2">
-                {COMMAND_EXAMPLES.map((example) => (
-                  <li key={example}>
-                    <button
-                      type="button"
-                      onClick={() => handleTextChange(example)}
-                      className="rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-foreground transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                    >
-                      «{example}»
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+              {step.kind === "working" && (
+                <p className="flex items-center gap-2 text-base text-muted">
+                  <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-muted/40 border-t-primary" />
+                  {step.label}
+                </p>
+              )}
 
-          {step.kind === "choose" && (
-            <div className="flex flex-col gap-2">
-              <p className="text-sm text-muted">¿A qué paciente te refieres? Usa ↑/↓ y Enter, o tócalo.</p>
-              <ul id={listId} role="listbox" aria-label="Pacientes encontrados" className="flex flex-col gap-1.5">
-                {step.candidates.map((candidate, index) => (
-                  <li
-                    key={candidate.id}
-                    id={`${listId}-${index}`}
-                    role="option"
-                    aria-selected={index === step.highlighted}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => choose(candidate)}
-                    className={`cursor-pointer rounded-xl border px-4 py-3 transition-colors ${
-                      index === step.highlighted ? "border-primary/60 bg-primary-subtle" : "border-border bg-surface hover:border-primary/30"
-                    }`}
-                  >
-                    <span className="block text-base font-semibold text-foreground">{candidateFullName(candidate)}</span>
-                    <span className="block text-sm text-muted">{candidateDetail(candidate)}</span>
-                  </li>
-                ))}
-              </ul>
-              {step.hasMore && <p className="text-sm text-muted">{COMMAND_MESSAGES.moreCandidates}</p>}
-            </div>
-          )}
+              {step.kind === "message" && (
+                <p role={step.tone === "error" ? "alert" : undefined} className={`text-base ${step.tone === "error" ? "text-danger" : "text-foreground"}`}>
+                  {step.message}
+                </p>
+              )}
 
-          {step.kind === "not-found" && (
-            <div className="flex flex-col gap-3">
-              <p className="text-base text-foreground">{step.message}</p>
-              <div className="flex flex-wrap gap-2">
-                {canCreatePatient && (
-                  <Button type="button" variant="primary" className={ACTION_BUTTON} onClick={() => createPatientFrom(step.command)}>
-                    Crear paciente
-                  </Button>
-                )}
-                {step.command.intent === "appointment.create" && (
-                  <Button type="button" variant="outline" className={ACTION_BUTTON} onClick={() => continueWithoutPatient(step.command)}>
-                    Agendar eligiendo paciente
-                  </Button>
-                )}
-              </div>
-            </div>
-          )}
+              {(step.kind === "idle" || step.kind === "unknown" || step.kind === "message") && (
+                <button type="button" onClick={openHelp}
+                  className="flex min-h-12 w-fit items-center gap-2 rounded-full bg-[var(--primary-subtle)] px-4 text-sm font-semibold text-primary hover:brightness-95">
+                  <Icon name="list" /> {HELP_LABEL} <Icon name="right" size={16} />
+                </button>
+              )}
 
-          {step.kind === "confirm" && (
-            <AppointmentConfirmCard
-              draft={step.draft}
-              saving={step.saving}
-              error={step.error}
-              onConfirm={() => void confirmAppointment()}
-              onEdit={() => editAppointment(step.draft)}
-              onDiscard={onClose}
-            />
-          )}
-        </section>
+              {step.kind === "choose" && (
+                <div className="flex flex-col gap-2">
+                  <p className="text-sm text-muted">¿A qué paciente te refieres? Usa ↑/↓ y Enter, o tócalo.</p>
+                  <ul id={listId} role="listbox" aria-label="Pacientes encontrados" className="flex flex-col gap-1.5">
+                    {step.candidates.map((candidate, index) => (
+                      <li
+                        key={candidate.id}
+                        id={`${listId}-${index}`}
+                        role="option"
+                        aria-selected={index === step.highlighted}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => choose(candidate)}
+                        className={`cursor-pointer rounded-xl border px-4 py-3 transition-colors ${
+                          index === step.highlighted ? "border-primary/60 bg-primary-subtle" : "border-border bg-surface hover:border-primary/30"
+                        }`}
+                      >
+                        <span className="block text-base font-semibold text-foreground">{candidateFullName(candidate)}</span>
+                        <span className="block text-sm text-muted">{candidateDetail(candidate)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {step.hasMore && <p className="text-sm text-muted">{COMMAND_MESSAGES.moreCandidates}</p>}
+                </div>
+              )}
+
+              {step.kind === "not-found" && (
+                <div className="flex flex-col gap-3">
+                  <p className="text-base text-foreground">{step.message}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {canCreatePatient && (
+                      <Button type="button" variant="primary" className={ACTION_BUTTON} onClick={() => createPatientFrom(step.command)}>
+                        Crear paciente
+                      </Button>
+                    )}
+                    {step.command.intent === "appointment.create" && (
+                      <Button type="button" variant="outline" className={ACTION_BUTTON} onClick={() => continueWithoutPatient(step.command)}>
+                        Agendar eligiendo paciente
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {step.kind === "confirm" && (
+                <AppointmentConfirmCard
+                  draft={step.draft}
+                  saving={step.saving}
+                  error={step.error}
+                  onConfirm={() => void confirmAppointment()}
+                  onEdit={() => editAppointment(step.draft)}
+                  onDiscard={onClose}
+                />
+              )}
+            </section>
+          </>
+        )}
       </div>
     </div>
   );

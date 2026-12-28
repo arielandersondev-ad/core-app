@@ -251,7 +251,7 @@ test("HAG-155 la paleta solo existe si el plan incluye «Comandos de voz e IA»"
 test("HAG-150 paleta: campo real, etiquetado y con foco; Esc cierra y no hay micrófono", () => {
   const source = read(PALETTE);
   assert.match(source, /<textarea[\s\S]*?aria-label="Escribe o dicta una orden"[\s\S]*?autoFocus[\s\S]*?\/>/);
-  assert.match(source, /placeholder="Escribe o dicta una orden… ej\. «cita para Juan mañana a las 10»"/);
+  assert.match(source, /placeholder="¿En qué puedo ayudarte\?"/);
   assert.match(source, /caret-primary/);
   assert.match(source, /role="dialog"[\s\S]*aria-modal="true"/);
   assert.match(source, /event\.key === "Escape"[\s\S]*onClose\(\)/);
