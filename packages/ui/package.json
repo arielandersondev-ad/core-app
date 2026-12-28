@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./anthill": "./src/components/anthill/AnthillBackground.tsx",
+    "./navigation": "./src/components/layout/MobileNavigation.tsx",
     "./confirm": "./src/components/ui/ConfirmDialog.tsx",
     "./icons": "./src/components/ui/Symbols.tsx",
     "./skeleton": "./src/components/ui/Skeleton.tsx",

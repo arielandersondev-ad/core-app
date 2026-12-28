@@ -35,6 +35,7 @@ const MAIN_SCROLLBAR =
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className={`workspace flex h-dvh ${SHELL_SPACING}`}>
+      <a href="#main-content" className="workspace-skip">Saltar al contenido</a>
       <AnthillBackground />
       {/* Barra lateral desplegable desde 768 px */}
       <div className="hidden md:flex">
@@ -45,6 +46,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="relative flex min-w-0 flex-1 flex-col">
         <AppNavbar />
         <main
+          tabIndex={-1}
+          id="main-content"
           className={`flex-1 overflow-y-auto pt-[var(--shell-top)] pb-[var(--shell-bottom)] scroll-pt-[var(--shell-top)] scroll-pb-[var(--shell-bottom)] ${MAIN_SCROLLBAR}`}
         >
           <ModuleGate>{children}</ModuleGate>

@@ -7,7 +7,6 @@ import { createSourceLoader } from "./support/load-source.mjs";
 test("HAG-159: la barra móvil presenta los destinos del sidebar según plan y permiso", () => {
   const session = { plan: { modules: null }, permissions: ["dentistry:branches:switch"] };
   const load = createSourceLoader({
-    "./bottom-nav.module.css": { default: {} },
     "next/link": { default: "a" },
     "next/navigation": { usePathname: () => "/my-profile" },
     "@/infrastructure/auth/authenticated-session": { useAuthenticatedSession: () => session },

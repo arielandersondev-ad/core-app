@@ -34,7 +34,7 @@ export function createSourceLoader(overrides = {}) {
           if (existsSync(sibling)) return load(sibling);
         }
       }
-      if (["@app/ui/icons", "@app/ui/skeleton", "@app/ui/notifications"].includes(specifier)) return load(nativeRequire.resolve(specifier));
+      if (["@app/ui/navigation", "@app/ui/icons", "@app/ui/skeleton", "@app/ui/notifications"].includes(specifier)) return load(nativeRequire.resolve(specifier));
       return nativeRequire(specifier);
     };
     const execute = runInThisContext(`(function(require, module, exports) {\n${compiled.outputText}\n})`, { filename });

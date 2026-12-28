@@ -13,6 +13,7 @@ type AppShellProps = {
 export function AppShell({ children, navigationItems }: AppShellProps) {
   return (
     <div className="workspace flex h-dvh max-h-dvh min-h-0 w-full overflow-hidden">
+      <a href="#main-content" className="workspace-skip">Saltar al contenido</a>
       <AnthillBackground />
       <div className="hidden shrink-0 lg:block">
         <AppSidebar items={navigationItems} />
@@ -21,6 +22,7 @@ export function AppShell({ children, navigationItems }: AppShellProps) {
       <div className="flex h-full max-h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <AppNavbar items={navigationItems} />
         <main
+          tabIndex={-1}
           id="main-content"
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
         >
