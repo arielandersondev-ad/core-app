@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
@@ -96,7 +97,7 @@ function MemberActions({ member, open, hasRoles }: {
     <div className="flex flex-wrap gap-2 md:justify-end">
       {canEdit && (
         <Button className="min-h-11" variant="outline" size="sm" aria-label={`Cambiar roles de ${member.name}`}
-          onClick={() => open({ member, action: "roles" })}>Cambiar roles</Button>
+          onClick={() => open({ member, action: "roles" })}><Icon name="shield" /> Cambiar roles</Button>
       )}
       {member.canChangeStatus && (
         <Button className={`min-h-11 ${active ? "text-danger" : ""}`} size="sm" variant="outline"
@@ -122,7 +123,7 @@ export function ClinicTeam() {
   }
   if (team.isPending) return <p role="status" className="text-sm text-muted">Cargando equipo…</p>;
   if (team.isError) return (
-    <div className="space-y-3 rounded-xl border border-border bg-surface p-5">
+    <div className="space-y-3 ui-surface p-5">
       <p role="alert">{teamError(team.error)}</p>
       <Button variant="outline" onClick={() => { void team.refetch(); }}>Reintentar</Button>
     </div>
@@ -135,13 +136,13 @@ export function ClinicTeam() {
 
   return (
     <section className="space-y-3" aria-label="Equipo de la clínica">
-      <h2 className="font-display text-lg font-semibold text-foreground">Equipo de la clínica</h2>
+      <h2 className="font-display text-lg font-semibold text-foreground"><Icon name="users" /> Equipo de la clínica</h2>
       {notice && <p role="status" className="text-sm text-foreground">{notice}</p>}
       {!members.length ? <p className="text-sm text-muted">No hay integrantes para mostrar.</p> : (
         <>
           <ul className="space-y-3 md:hidden">
             {members.map((member) => (
-              <li key={member.userId} className="space-y-3 rounded-xl border border-border bg-surface p-4">
+              <li key={member.userId} className="space-y-3 ui-surface p-4">
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="min-w-0 font-semibold text-foreground [overflow-wrap:anywhere]">{member.name}</h3>
                   {status(member)}
@@ -151,7 +152,7 @@ export function ClinicTeam() {
               </li>
             ))}
           </ul>
-          <div className="hidden rounded-xl border border-border bg-surface md:block">
+          <div className="hidden ui-surface md:block">
             <table className="w-full table-fixed text-left text-sm">
               <caption className="sr-only">Integrantes de la clínica, sus roles y estado</caption>
               <thead className="text-muted">

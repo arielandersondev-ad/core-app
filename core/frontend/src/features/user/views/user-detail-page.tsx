@@ -1,5 +1,7 @@
 'use client';
 
+import { Skeleton } from "@app/ui/skeleton";
+import { Icon } from "@app/ui/icons";
 import { useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -86,7 +88,7 @@ export default function UserDetail({ canResetPassword, canManageMemberships, cur
   if (loadingUsers) {
     return (
       <div className="flex items-center justify-center h-full p-8">
-        <p className="text-sm font-mono text-muted-foreground">Cargando usuario...</p>
+        <Skeleton layout="card" message="Cargando usuario..." />
       </div>
     );
   }
@@ -119,7 +121,7 @@ export default function UserDetail({ canResetPassword, canManageMemberships, cur
         <Avatar name={user.name} size="lg" />
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-1">
-            <h2 className="font-display text-xl md:text-2xl font-bold text-foreground truncate">
+            <h2 className="ui-title truncate">
               {user.name}
             </h2>
             <Badge variant={statusVariant}>{statusLabel}</Badge>
@@ -216,7 +218,7 @@ export default function UserDetail({ canResetPassword, canManageMemberships, cur
                   <>
                     <Separator />
                     <ActionRow
-                      icon={Icons.lock}
+                      icon={<Icon name="key" />}
                       label="Restablecer contraseña"
                       description="Contraseña temporal y cierre de sesiones"
                       onClick={() => router.push(`/users/${userId}/change-password`)}
@@ -250,7 +252,7 @@ export default function UserDetail({ canResetPassword, canManageMemberships, cur
                 <>
                   <Separator />
                   <ActionRow
-                    icon={Icons.lock}
+                    icon={<Icon name="key" />}
                     label="Restablecer contraseña"
                     description="Contraseña temporal y cierre de sesiones"
                     onClick={() => router.push(`/users/${userId}/change-password`)}

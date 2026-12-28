@@ -57,6 +57,7 @@ export interface ActionButton<T = unknown> {
   label: string;
 
   icon?: React.ReactNode;
+  compact?: { name: import("@app/ui/icons").SymbolName; label: (row: T) => string };
 
   onClick: (row: T) => void;
 
@@ -91,6 +92,10 @@ export interface DynamicTableProps<T = unknown> {
   stickyHeader?: boolean;
 
   showToolbar?: boolean;
+  toolbarFilters?: React.ReactNode;
+  filterKey?: string;
+  filterCount?: number;
+  onClearFilters?: () => void;
 
   showPagination?: boolean;
 

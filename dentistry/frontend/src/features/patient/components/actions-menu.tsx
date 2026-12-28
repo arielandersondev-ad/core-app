@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 const CloseContext = createContext<() => void>(() => undefined);
@@ -40,9 +41,9 @@ export function ActionsMenu({ label, children }: { label: string; children: Reac
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((current) => !current)}
-        className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface text-foreground transition-colors hover:bg-surface-subtle"
+        className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-border bg-surface text-foreground transition-colors hover:bg-surface-subtle"
       >
-        <span aria-hidden="true" className="text-lg leading-none">⋯</span>
+        <Icon name="more" />
       </button>
       {open && (
         <CloseContext.Provider value={() => setOpen(false)}>
@@ -50,7 +51,7 @@ export function ActionsMenu({ label, children }: { label: string; children: Reac
             id={menuId}
             role="menu"
             aria-label={label}
-            className="absolute right-0 z-30 mt-2 min-w-56 overflow-hidden rounded-xl border border-border bg-surface py-1 shadow-lg"
+            className="absolute right-0 z-30 mt-2 min-w-56 overflow-hidden ui-float py-1"
           >
             {children}
           </div>

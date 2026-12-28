@@ -204,7 +204,9 @@ export class PrismaAppointmentRepository extends AppointmentRepository {
     if (filters.status) query = query.where({ status: filters.status });
     if (from) {
       const start = from;
-      query = query.where((appointment) => appointment.scheduledStartAt.gte(start));
+      query = query.where((appointment) => filters.overlaps
+        ? appointment.scheduledEndAt.gt(start)
+        : appointment.scheduledStartAt.gte(start));
     }
     if (to) {
       const end = to;

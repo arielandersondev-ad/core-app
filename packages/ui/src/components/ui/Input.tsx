@@ -1,4 +1,4 @@
-import { InputHTMLAttributes, ReactNode } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { Label } from "./Label";
 
 export type InputSize = "sm" | "md" | "lg";
@@ -26,14 +26,20 @@ export function Input({
   rightIcon,
   inputSize = "md",
   className = "",
-  id,
+  id: providedId,
   disabled,
+  "aria-describedby": describedBy,
+  "aria-invalid": invalid,
   ...props
 }: InputProps) {
+  const generatedId = useId();
+  const id = providedId ?? generatedId;
+  const messageId = error || hint ? `${id}-message` : undefined;
+  const description = [describedBy, messageId].filter(Boolean).join(" ") || undefined;
   const isSm = inputSize === "sm";
 
   return (
-    <div className="flex flex-col gap-1 w-full">
+    <div className="flex min-w-0 flex-col gap-1 w-full">
       {label && <Label htmlFor={id}>{label}</Label>}
       <div className="relative flex items-center w-full">
         {leftIcon && (
@@ -47,12 +53,14 @@ export function Input({
         )}
         <input
           id={id}
+          aria-invalid={error ? true : invalid}
+          aria-describedby={description}
           disabled={disabled}
           className={`${sizeClasses[inputSize]} w-full ${
             leftIcon ? "pl-9" : ""
-          } ${rightIcon ? "pr-9" : ""} bg-[var(--surface)] border ${
+          } ${rightIcon ? "pr-9" : ""} ui-field border ${
             error ? "border-[var(--danger)] ring-1 ring-[var(--danger)]/30" : "border-[var(--border-strong)]"
-          } rounded-md text-[var(--foreground)] placeholder:text-[var(--muted)]/70 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]/30 focus:border-[var(--primary)] transition-all disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
+          } text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]/30 focus:border-[var(--primary)] disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
           {...props}
         />
         {rightIcon && (
@@ -66,9 +74,9 @@ export function Input({
         )}
       </div>
       {hint && !error && (
-        <p className="text-[11px] text-[var(--muted)]">{hint}</p>
+        <p id={messageId} className="text-xs text-[var(--muted)]">{hint}</p>
       )}
-      {error && <p className="text-[11px] text-[var(--danger)] font-medium">{error}</p>}
+      {error && <p id={messageId} className="text-xs text-[var(--danger)] font-medium">{error}</p>}
     </div>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { Skeleton } from "@app/ui/skeleton";
+import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -63,7 +65,7 @@ export function PatientDetailPage({ patientId, tab = "summary" }: { patientId: s
   const collectable = collectableTreatments(treatments.data?.items ?? []);
 
   if (query.isPending) {
-    return <PageContainer><StatusMessage variant="loading" message="Cargando paciente…" /></PageContainer>;
+    return <PageContainer><Skeleton layout="patient" message="Cargando paciente…" /></PageContainer>;
   }
 
   if (query.isError) {
@@ -101,7 +103,7 @@ export function PatientDetailPage({ patientId, tab = "summary" }: { patientId: s
 
   return (
     <PageContainer>
-      <div className="mb-4 text-sm"><Link href="/patients" className="text-primary hover:underline">← Volver a pacientes</Link></div>
+      <div className="mb-4 text-sm"><Link href="/patients" className="text-primary hover:underline"><Icon name="back" /> Volver a pacientes</Link></div>
       <PageHeader
         title={patient.fullName}
         description={patient.phone ?? undefined}
@@ -117,7 +119,7 @@ export function PatientDetailPage({ patientId, tab = "summary" }: { patientId: s
             </Link>
           )}
           {canCollect && collectable.length > 0 && (
-            <Button variant="outline" leftIcon={Icons.payments} onClick={startPayment}>
+            <Button variant="outline" leftIcon={<Icon name="pay" />} onClick={startPayment}>
               Registrar abono
             </Button>
           )}
@@ -126,7 +128,7 @@ export function PatientDetailPage({ patientId, tab = "summary" }: { patientId: s
               {canRegisterProcedure && (
                 <MenuItem onSelect={() => setRegisteringProcedure(true)}>Registrar procedimiento</MenuItem>
               )}
-              {canUpdate && <MenuItem onSelect={() => setEditing(true)}>Editar paciente</MenuItem>}
+              {canUpdate && <MenuItem onSelect={() => setEditing(true)}><Icon name="edit" /> Editar paciente</MenuItem>}
               {canDelete && (
                 <>
                   <MenuSeparator />
@@ -176,8 +178,8 @@ export function PatientDetailPage({ patientId, tab = "summary" }: { patientId: s
         <ClinicalFilesPanel patientId={patient.id} />
       ) : (
         <div className="space-y-6">
-          <section aria-labelledby="patient-contact-heading" className="rounded-xl border border-border bg-surface px-5">
-            <h2 id="patient-contact-heading" className="border-b border-border py-4 font-display text-base font-semibold text-foreground">Datos personales y de contacto</h2>
+          <section aria-labelledby="patient-contact-heading" className="ui-surface px-5">
+            <h2 id="patient-contact-heading" className="border-b border-border py-4 workspace-heading">Datos personales y de contacto</h2>
             <dl className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
               <PatientField label="Nombres" value={patient.firstName} />
               <PatientField label="Apellidos" value={patient.lastName} />

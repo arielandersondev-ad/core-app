@@ -1,4 +1,5 @@
 'use client';
+import { Icon } from '@app/ui/icons';
 import { isValidElement, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 
@@ -49,6 +50,10 @@ export function DynamicTable<
   stickyHeader = true,
 
   showToolbar = true,
+  toolbarFilters,
+  filterKey,
+  filterCount = 0,
+  onClearFilters,
 
   showPagination = true,
 
@@ -93,18 +98,25 @@ export function DynamicTable<
     sortConfig
   );
 
-  // El hook se llama siempre (Rules of Hooks); showPagination solo decide
-  // qué filas se muestran.
-  const pageData = useTablePagination(
-    sortedData,
-    currentPage,
-    pageSize
-  );
+  const totalPages = Math.ceil(sortedData.length / pageSize);
+  const [previousFilter, setPreviousFilter] = useState(filterKey);
+  const page = Math.min(currentPage, Math.max(1, totalPages));
+  if (previousFilter !== filterKey) {
+    setPreviousFilter(filterKey);
+    setCurrentPage(1);
+  } else if (page !== currentPage) {
+    setCurrentPage(page);
+  }
+  const pageData = useTablePagination(sortedData, page, pageSize);
   const paginatedData = showPagination ? pageData : sortedData;
 
-  const totalPages = Math.ceil(
-    sortedData.length / pageSize
-  );
+  const activeCount = filterCount + Number(Boolean(searchTerm.trim()));
+  function clearFilters() {
+    setSearchTerm('');
+    setCurrentPage(1);
+    onClearFilters?.();
+  }
+  const empty = <DataTableEmpty message={emptyMessage} onClear={activeCount ? clearFilters : undefined} />;
 
   const densityClass =
     getDensityClass(density);
@@ -112,6 +124,7 @@ export function DynamicTable<
   const handleSort = (
     key: string
   ) => {
+    setCurrentPage(1);
     setSortConfig((current) => {
       if (current?.key === key) {
         return {
@@ -217,15 +230,17 @@ export function DynamicTable<
     <div
       className={`
         overflow-hidden
-        rounded-xl
-        border
-        border-border
-        bg-surface
+        ui-surface
         ${className}
       `}
     >
       {showToolbar && (
         <DataTableToolbar
+          filters={toolbarFilters}
+          activeCount={activeCount}
+          onClear={clearFilters}
+          sort={sortConfig}
+          onSort={(value) => { setCurrentPage(1); setSortConfig(value); }}
           searchTerm={searchTerm}
           onSearch={(value) => {
             setSearchTerm(value);
@@ -234,9 +249,11 @@ export function DynamicTable<
           columns={columns.map((c) => ({
             key: String(c.key),
             label: c.label,
+            sortable: c.sortable !== false,
           }))}
           visibleColumns={visibleColumns}
           onToggleColumn={(key) => {
+            if (sortConfig?.key === key) setSortConfig(null);
             setVisibleColumns((prev) =>
               prev.includes(key)
                 ? prev.filter((c) => c !== key)
@@ -250,7 +267,7 @@ export function DynamicTable<
       <div className="block md:hidden divide-y divide-border">
         {paginatedData.length === 0 ? (
           <div className="p-4">
-            <DataTableEmpty message={emptyMessage} />
+            {empty}
           </div>
         ) : (
           paginatedData.map((row, rowIndex) => (
@@ -263,7 +280,7 @@ export function DynamicTable<
             >
               <div className="flex items-start justify-between gap-3 mb-2">
                 {displayedColumns.length > 0 && (
-                  <div className="font-semibold text-sm text-foreground">
+                  <div className="min-w-0 wrap-anywhere font-medium text-sm text-foreground">
                     {renderCell(displayedColumns[0], row)}
                   </div>
                 )}
@@ -278,10 +295,10 @@ export function DynamicTable<
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-xs pt-1">
+              <div className="grid grid-cols-2 gap-2 wrap-anywhere text-xs pt-1">
                 {displayedColumns.slice(1).map((column) => (
                   <div key={String(column.key)}>
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-0.5">
+                    <span className="ui-caption block mb-0.5">
                       {column.label}
                     </span>
                     <div className="text-foreground">
@@ -300,7 +317,7 @@ export function DynamicTable<
         <table className="w-full">
           <thead
             className={`
-              bg-background/40
+              bg-[var(--soft-fill)]
               ${
                 stickyHeader
                   ? 'sticky top-0 z-10'
@@ -309,58 +326,31 @@ export function DynamicTable<
             `}
           >
             <tr>
-              {displayedColumns.map(
-                (column) => (
+              {displayedColumns.map((column) => {
+                const key = String(column.key);
+                const direction = sortConfig?.key === key ? sortConfig.direction : null;
+                return (
                   <th
-                    key={String(
-                      column.key
-                    )}
-                    onClick={() =>
-                      column.sortable !==
-                        false &&
-                      handleSort(
-                        String(
-                          column.key
-                        )
-                      )
-                    }
-                    className={`
-                      px-4
-                      py-3
-                      text-left
-                      text-xs
-                      font-semibold
-                      uppercase
-                      tracking-wide
-                      text-muted-foreground
-                      ${
-                        column.sortable !==
-                        false
-                          ? 'cursor-pointer'
-                          : ''
-                      }
-                    `}
+                    key={key}
+                    scope="col"
+                    aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : undefined}
+                    className="ui-caption px-4 py-2 text-left"
                   >
-                    <div className="flex items-center gap-2">
-                      {column.label}
-
-                      {sortConfig?.key ===
-                        column.key && (
-                        <span>
-                          {sortConfig.direction ===
-                          'asc'
-                            ? '↑'
-                            : '↓'}
-                        </span>
-                      )}
-                    </div>
+                    {column.sortable === false ? column.label : (
+                      <button
+                        type="button"
+                        onClick={() => handleSort(key)}
+                        className={`flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-lg hover:text-foreground ${column.type === 'number' ? 'justify-end' : ''}`}
+                      >
+                        {column.label}
+                        {direction && <span className={direction === 'asc' ? '-rotate-90' : 'rotate-90'}><Icon name="forward" size={14} /></span>}
+                      </button>
+                    )}
                   </th>
-                )
-              )}
-
-              {actions.length >
-                0 && (
-                <th className="w-16 px-4 py-3" />
+                );
+              })}
+              {actions.length > 0 && (
+                <th scope="col" className="w-16 px-4 py-3"><span className="sr-only">Acciones</span></th>
               )}
             </tr>
           </thead>
@@ -378,11 +368,7 @@ export function DynamicTable<
                       : 0)
                   }
                 >
-                  <DataTableEmpty
-                    message={
-                      emptyMessage
-                    }
-                  />
+                  {empty}
                 </td>
               </tr>
             ) : (
@@ -420,6 +406,7 @@ export function DynamicTable<
                           )}
                           className={`
                             px-4
+                            ${column.type === 'number' ? 'text-right tabular-nums' : ''}
                             ${densityClass}
                             text-sm
                           `}
@@ -458,16 +445,16 @@ export function DynamicTable<
         showResultCount) && (
         <div
           className="
-            flex
+            flex flex-wrap gap-3
             items-center
             justify-between
-            border-t
+            border-t border-border
             px-4
             py-3
           "
         >
           {showResultCount && (
-            <span
+            <span role="status"
               className="
                 text-sm
                 text-muted-foreground
@@ -476,16 +463,14 @@ export function DynamicTable<
               {
                 sortedData.length
               }{' '}
-              resultados
+              {sortedData.length === 1 ? "resultado" : "resultados"}
             </span>
           )}
 
           {showPagination &&
             totalPages > 1 && (
               <DataTablePagination
-                currentPage={
-                  currentPage
-                }
+                currentPage={page}
                 totalPages={
                   totalPages
                 }

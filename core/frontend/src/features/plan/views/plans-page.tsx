@@ -1,7 +1,10 @@
 'use client';
 
+import { ConfirmDialog } from "@app/ui/confirm";
+import { Skeleton } from "@app/ui/skeleton";
+import { Icon, IconButton } from "@app/ui/icons";
 import { useState } from 'react';
-import { Badge, Button, MobileCardItem, ResponsiveModal } from '@/shared/components/ui';
+import { Badge, Button, MobileCardItem, EmptyState } from '@/shared/components/ui';
 
 import { PlanFormDialog } from '../components/plan-form-dialog';
 import { AssignPlanDialog } from '../components/assign-plan-dialog';
@@ -29,27 +32,40 @@ export default function PlansPage() {
   const calendarMutation = useApplyGoogleCalendar();
   const [editing, setEditing] = useState<Plan | null | undefined>(undefined);
   const [assigning, setAssigning] = useState<OrganizationPlanAssignment | null | undefined>(undefined);
-  const [deleting, setDeleting] = useState<Plan | null>(null);
+  const [decision, setDecision] = useState<{
+    title: string;
+    description: string;
+    destructive: boolean;
+    reasonLabel?: string;
+    run: (reason?: string) => Promise<unknown>;
+  } | null>(null);
+  const busy = remove.isPending || statusMutation.isPending || calendarMutation.isPending;
   const [actionError, setActionError] = useState<string | null>(null);
   const plans = plansQuery.data ?? [];
   const assignments = assignmentsQuery.data ?? [];
   const plansById = new Map(plans.map((plan) => [plan.id, plan]));
 
-  async function confirmDelete() {
-    if (!deleting) return;
-    try { setActionError(null); await remove.mutateAsync(deleting.id); setDeleting(null); }
-    catch (error) { setActionError(errorMessage(error, 'No se pudo eliminar el plan.')); }
+  async function confirm(reason?: string) {
+    if (!decision || busy) return;
+    setActionError(null);
+    try {
+      await decision.run(reason);
+      setDecision(null);
+    } catch (error) {
+      setActionError(errorMessage(error, 'No se pudo completar la operación.'));
+    }
   }
 
-  async function changeStatus(assignment: OrganizationPlanAssignment, status: 'ACTIVE' | 'SUSPENDED' | 'CANCELED') {
-    let reason: string | undefined;
-    if (status === 'SUSPENDED') {
-      reason = window.prompt('Motivo de la suspensión:')?.trim();
-      if (!reason) return;
-    }
-    if (status === 'CANCELED' && !window.confirm(`¿Cancelar el plan de ${assignment.organizationName}? Esta acción revoca su acceso.`)) return;
-    try { setActionError(null); await statusMutation.mutateAsync({ organizationId: assignment.organizationId, vertical: assignment.vertical, payload: { status, reason } }); }
-    catch (error) { setActionError(errorMessage(error, 'No se pudo cambiar el estado de la asignación.')); }
+  function changeStatus(assignment: OrganizationPlanAssignment, status: 'ACTIVE' | 'SUSPENDED' | 'CANCELED') {
+    const { organizationName, organizationId, vertical } = assignment;
+    setDecision({
+      title: { ACTIVE: 'Activar plan', SUSPENDED: 'Suspender plan', CANCELED: 'Cancelar plan' }[status],
+      description: status === 'ACTIVE' ? `Se habilitará el acceso de ${organizationName}.`
+        : `Se ${status === 'SUSPENDED' ? 'suspenderá' : 'revocará'} el acceso de ${organizationName}.`,
+      destructive: status !== 'ACTIVE',
+      reasonLabel: status === 'SUSPENDED' ? 'Motivo de la suspensión' : undefined,
+      run: reason => statusMutation.mutateAsync({ organizationId, vertical, payload: { status, reason } }),
+    });
   }
 
   function calendarAction(assignment: OrganizationPlanAssignment) {
@@ -60,53 +76,54 @@ export default function PlansPage() {
     const enabled = plan.entitlements?.features?.googleCalendar === true;
     if (calendarIncluded(assignment) === enabled) return null;
     return (
-      <Button size="sm" variant="outline" disabled={calendarMutation.isPending}
+      <Button size="sm" variant="outline" leftIcon={<Icon name="googleCalendar" />} disabled={calendarMutation.isPending}
         onClick={() => void applyCalendar(assignment, enabled)}>
         {enabled ? 'Activar Google Calendar' : 'Quitar Google Calendar'}
       </Button>
     );
   }
 
-  async function applyCalendar(assignment: OrganizationPlanAssignment, enabled: boolean) {
-    const action = enabled ? 'activar' : 'quitar';
-    if (!window.confirm(`¿Quieres ${action} Google Calendar para ${assignment.organizationName}? La vigencia del plan se mantiene.`)) return;
-    setActionError(null);
-    try {
-      await calendarMutation.mutateAsync({
+  function applyCalendar(assignment: OrganizationPlanAssignment, enabled: boolean) {
+    setDecision({
+      title: enabled ? 'Activar Google Calendar' : 'Quitar Google Calendar',
+      description: `El cambio afecta a ${assignment.organizationName}. La vigencia del plan se mantiene.`,
+      destructive: !enabled,
+      run: () => calendarMutation.mutateAsync({
         organizationId: assignment.organizationId,
         payload: { planId: assignment.planId, enabled },
-      });
-    } catch (error) {
-      setActionError(errorMessage(error, 'No se pudo aplicar Google Calendar a la asignación.'));
-    }
+      }),
+    });
   }
 
   return (
     <section className="mx-auto w-full max-w-[1440px] p-4 md:p-8">
-      <header className="flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div><p className="mb-2 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-primary">Administración comercial</p><h1 className="font-display text-2xl font-bold sm:text-3xl">Planes de suscripción</h1><p className="mt-2 max-w-2xl text-sm text-muted">Gestiona el catálogo y el acceso de cada organización a las verticales.</p></div>
-        <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => setAssigning(null)}>Asignar plan</Button><Button onClick={() => setEditing(null)}>Crear plan</Button></div>
+      <header className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div><p className="mb-2 text-xs font-medium text-primary">Administración comercial</p><h1 className="ui-title">Planes de suscripción</h1><p className="mt-2 max-w-2xl text-sm text-muted">Gestiona el catálogo y el acceso de cada organización a las verticales.</p></div>
+        <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => setAssigning(null)} leftIcon={<Icon name="receipt" />}>Asignar plan</Button><Button onClick={() => setEditing(null)} leftIcon={<Icon name="plus" />}>Crear plan</Button></div>
       </header>
 
-      {actionError && <div role="alert" className="mt-5 rounded-md border border-danger/30 bg-danger-subtle p-4 text-sm text-danger">{actionError}</div>}
 
-      <div className="mt-8 flex items-center justify-between"><div><h2 className="font-display text-lg font-semibold">Catálogo</h2><p className="text-sm text-muted">{plans.length} planes registrados</p></div></div>
-      {plansQuery.isPending ? <div role="status" className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3"><div className="h-56 animate-pulse rounded-xl bg-surface" /><div className="h-56 animate-pulse rounded-xl bg-surface" /></div>
+      <div className="mt-8 flex items-center justify-between"><div><h2 className="workspace-heading">Catálogo</h2><p className="text-sm text-muted">{plans.length} planes registrados</p></div></div>
+      {plansQuery.isPending ? <Skeleton layout="dashboard" message="Cargando planes…" />
       : plansQuery.isError ? <ErrorState message={errorMessage(plansQuery.error, 'No se pudo cargar el catálogo.')} retry={() => void plansQuery.refetch()} />
-      : plans.length === 0 ? <EmptyState title="Aún no hay planes" body="Crea el primer plan para comenzar a asignar acceso a Dentistry." />
+      : plans.length === 0 ? <EmptyState illustration="receipt" className="mt-4 ui-surface" message="Aún no hay planes" description="Crea el primer plan para comenzar a asignar acceso a Dentistry." />
       : <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{plans.map((plan) => (
-        <article key={plan.id} className="flex flex-col rounded-xl border border-border bg-surface p-5 shadow-sm">
-          <div className="flex items-start justify-between gap-3"><div><p className="font-mono text-[10px] tracking-wider text-primary">{plan.code}</p><h3 className="mt-1 text-lg font-semibold">{plan.name}</h3></div><Badge variant={plan.isActive ? 'success' : 'neutral'} dot>{plan.isActive ? 'Activo' : 'Inactivo'}</Badge></div>
+        <article key={plan.id} className="flex flex-col ui-surface p-5 wrap-anywhere">
+          <div className="flex items-start justify-between gap-3"><div><p className="font-mono text-[10px] tracking-wider text-primary">{plan.code}</p><h3 className="mt-1 text-xl font-medium tracking-tight">{plan.name}</h3></div><Badge variant={plan.isActive ? 'success' : 'neutral'} dot>{plan.isActive ? 'Activo' : 'Inactivo'}</Badge></div>
           <p className="mt-3 min-h-10 text-sm text-muted">{plan.description || 'Sin descripción.'}</p>
-          <dl className="mt-5 grid grid-cols-2 gap-3 border-y border-border py-4 text-sm"><div><dt className="text-xs text-muted">Precio</dt><dd className="mt-1 font-semibold">{plan.priceMinor == null || !plan.currency ? 'Sin precio' : moneyFormat(plan.currency).format(plan.priceMinor / 100)}</dd></div><div><dt className="text-xs text-muted">Duración</dt><dd className="mt-1 font-semibold">{plan.durationDays} días</dd></div><div><dt className="text-xs text-muted">Vertical</dt><dd className="mt-1">Dentistry</dd></div><div><dt className="text-xs text-muted">Tipo</dt><dd className="mt-1">{plan.type === 'PUBLIC' ? 'Público' : 'Personalizado'}</dd></div></dl>
-          <div className="mt-4 flex justify-end gap-2"><Button size="sm" variant="ghost" onClick={() => setEditing(plan)}>Editar</Button><Button size="sm" variant="danger" onClick={() => { setActionError(null); setDeleting(plan); }}>Eliminar</Button></div>
+          <dl className="mt-5 grid grid-cols-2 gap-3 border-y border-border py-4 text-sm"><div><dt className="text-xs text-muted">Precio</dt><dd className="mt-1 text-lg tabular-nums tracking-tight">{plan.priceMinor == null || !plan.currency ? 'Sin precio' : moneyFormat(plan.currency).format(plan.priceMinor / 100)}</dd></div><div><dt className="text-xs text-muted">Duración</dt><dd className="mt-1 text-lg tabular-nums tracking-tight">{plan.durationDays} días</dd></div><div><dt className="text-xs text-muted">Vertical</dt><dd className="mt-1">Dentistry</dd></div><div><dt className="text-xs text-muted">Tipo</dt><dd className="mt-1">{plan.type === 'PUBLIC' ? 'Público' : 'Personalizado'}</dd></div></dl>
+          <div className="mt-4 flex justify-end gap-2"><IconButton name="edit" label={"Editar " + plan.name} onClick={() => setEditing(plan)} /><Button size="sm" variant="danger" onClick={() => setDecision({
+            title: 'Eliminar plan', destructive: true,
+            description: `Se desactivará ${plan.name} y se conservará su historial. Primero debes cancelar sus asignaciones vigentes.`,
+            run: () => remove.mutateAsync(plan.id),
+          })}>Eliminar</Button></div>
         </article>
       ))}</div>}
 
-      <div className="mt-12"><h2 className="font-display text-lg font-semibold">Asignaciones por organización</h2><p className="text-sm text-muted">Una asignación vigente habilita el acceso de la organización a Dentistry.</p></div>
-      {assignmentsQuery.isPending ? <div className="mt-4 h-56 animate-pulse rounded-xl bg-surface" />
+      <div className="mt-12"><h2 className="workspace-heading">Asignaciones por organización</h2><p className="text-sm text-muted">Una asignación vigente habilita el acceso de la organización a Dentistry.</p></div>
+      {assignmentsQuery.isPending ? <Skeleton layout="table" message="Cargando asignaciones…" />
       : assignmentsQuery.isError ? <ErrorState message={errorMessage(assignmentsQuery.error, 'No se pudieron cargar las asignaciones.')} retry={() => void assignmentsQuery.refetch()} />
-      : assignments.length === 0 ? <EmptyState title="Sin asignaciones" body="Asigna un plan a una organización para habilitar su acceso." />
+      : assignments.length === 0 ? <EmptyState illustration="receipt" className="mt-4 ui-surface" message="Sin asignaciones" description="Asigna un plan a una organización para habilitar su acceso." />
       : (
         <>
           {/* Vista móvil de asignaciones (< 768px) */}
@@ -159,7 +176,7 @@ export default function PlansPage() {
           </div>
 
           {/* Vista desktop de tabla tradicional (>= 768px) */}
-          <div className="mt-4 hidden overflow-x-auto rounded-xl border border-border bg-surface md:block">
+          <div className="mt-4 hidden overflow-x-auto ui-surface md:block">
             <table className="w-full min-w-[850px] text-left text-sm">
               <thead className="border-b border-border bg-background/60 text-xs uppercase tracking-wide text-muted">
                 <tr>
@@ -177,7 +194,7 @@ export default function PlansPage() {
                     <td className="px-4 py-4">
                       <span className="font-medium">{assignment.planName}</span>
                       <span className="block font-mono text-[10px] text-muted">{assignment.planCode}</span>
-                      {calendarIncluded(assignment) && <span className="block text-xs text-muted">Incluye Google Calendar</span>}
+                      {calendarIncluded(assignment) && <span className="block text-xs text-muted"><Icon name="googleCalendar" size={16} /> Incluye Google Calendar</span>}
                     </td>
                     <td className="px-4 py-4">
                       <Badge variant={assignment.status === 'ACTIVE' ? 'success' : assignment.status === 'SUSPENDED' ? 'warning' : assignment.status === 'CANCELED' ? 'danger' : 'primary'}>
@@ -211,10 +228,15 @@ export default function PlansPage() {
 
       {editing !== undefined && <PlanFormDialog open plan={editing} onClose={() => setEditing(undefined)} />}
       {assigning !== undefined && <AssignPlanDialog open plans={plans} assignment={assigning} onClose={() => setAssigning(undefined)} />}
-      <ResponsiveModal maxWidth="max-w-lg" open={Boolean(deleting)} onClose={() => setDeleting(null)} eyebrow="Acción irreversible" title="Eliminar plan" description="El plan se desactivará y quedará eliminado lógicamente; no se borrará información histórica."><div className="space-y-5 p-2 sm:p-4"><p className="text-sm">¿Confirmas que deseas eliminar <strong>{deleting?.name}</strong>? Si tiene asignaciones no canceladas, el backend rechazará la operación.</p>{actionError && <p className="rounded-md bg-danger-subtle p-3 text-sm text-danger">{actionError}</p>}<div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => setDeleting(null)}>Volver</Button><Button variant="danger" onClick={() => void confirmDelete()} disabled={remove.isPending}>{remove.isPending ? 'Eliminando…' : 'Eliminar plan'}</Button></div></div></ResponsiveModal>
+      {decision && <ConfirmDialog title={decision.title} description={decision.description}
+        destructive={decision.destructive} reasonLabel={decision.reasonLabel} confirmLabel={decision.title}
+        busy={busy} error={actionError} onConfirm={confirm}
+        onCancel={() => { setDecision(null); setActionError(null); }} />}
     </section>
   );
 }
 
-function EmptyState({ title, body }: {title: string; body: string}) { return <div className="mt-4 rounded-xl border border-dashed border-border bg-surface px-6 py-14 text-center"><h3 className="font-semibold">{title}</h3><p className="mt-1 text-sm text-muted">{body}</p></div>; }
-function ErrorState({ message, retry }: {message: string; retry: () => void}) { return <div role="alert" className="mt-4 rounded-md border border-danger/30 bg-danger-subtle p-4 text-sm text-danger">{message}<button type="button" onClick={retry} className="ml-2 underline">Reintentar</button></div>; }
+function ErrorState({ message, retry }: {message: string; retry: () => void}) {
+  return <EmptyState role="alert" illustration="warning" message={message} className="mt-4 ui-surface"
+    action={<Button variant="outline" onClick={retry} leftIcon={<Icon name="refresh" />}>Reintentar</Button>} />;
+}

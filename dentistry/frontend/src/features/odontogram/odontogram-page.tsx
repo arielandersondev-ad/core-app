@@ -1,9 +1,11 @@
 "use client";
 
+import { Skeleton } from "@app/ui/skeleton";
+import { Icon } from "@app/ui/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Component, type ReactNode, useState } from "react";
+import { Component, type ReactNode, useEffect, useRef, useState } from "react";
 import { ProcedureTags } from "@/features/clinical-encounter/components/procedure-classification";
 import { clinicalEncounterQueryKeys } from "@/features/clinical-encounter/api/query-options";
 import { getClinicalEncounterDataSource } from "@/features/clinical-encounter/services/clinical-encounter.service";
@@ -25,7 +27,7 @@ import type { Mark, Revision, RevisionDetail, Selection } from "./types";
 
 const Viewer = dynamic(() => import("./odontogram-viewer"), {
   ssr: false,
-  loading: () => <p role="status">Cargando visor 3D…</p>,
+  loading: () => <Skeleton layout="odontogram" message="Cargando visor 3D…" />,
 });
 const teeth: Record<string, { dentition: string; name: string; surfaces: Record<string, string> }> = catalog.teeth;
 const surfaces: Record<string, string> = { M: "Mesial", D: "Distal", V: "Vestibular", L: "Lingual", P: "Palatina", I: "Incisal", O: "Oclusal" };
@@ -82,14 +84,23 @@ class ViewerErrorBoundary extends Component<{ children: ReactNode }, { failed: b
   }
 }
 
-export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: string; clinicalEncounterId?: string }) {
+export function OdontogramPage({ patientId, clinicalEncounterId, requestedTooth, mode }: {
+  patientId: string;
+  clinicalEncounterId?: string;
+  requestedTooth?: string;
+  mode?: "history" | "finding";
+}) {
+  const historyPanel = useRef<HTMLElement>(null);
+  const initialTooth = requestedTooth && Object.hasOwn(teeth, requestedTooth) ? requestedTooth : null;
+  const initialDentition = initialTooth && teeth[initialTooth].dentition === "primary" ? "primary" : "permanent";
+  const [previousTarget, setPreviousTarget] = useState({ initialTooth, mode });
   const session = useAuthenticatedSession();
   const patient = useQuery({ ...patientDetailOptions(patientId), enabled: isModuleEnabled(session.plan, "patients") });
-  const [dentition, setDentition] = useState<Dentition>("permanent");
-  const [toothSearch, setToothSearch] = useState("");
+  const [dentition, setDentition] = useState<Dentition>(initialDentition);
+  const [toothSearch, setToothSearch] = useState(initialTooth ?? "");
   const [searchError, setSearchError] = useState(false);
   const [is3d, setIs3d] = useState(false);
-  const [tooth, setTooth] = useState<string | null>(null);
+  const [tooth, setTooth] = useState<string | null>(initialTooth);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [visitId, setVisitId] = useState("");
   const [historical, setHistorical] = useState("");
@@ -189,6 +200,25 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
   const hasConflict = !!draft && draft.revision !== expected;
   const viewerDentition = dentition === "mixed" ? (tooth && teeth[tooth].dentition === "primary" ? "primary" : "permanent") : dentition;
 
+  useEffect(() => {
+    if (mode === "history" && !pending && mayRead) {
+      historyPanel.current?.focus({ preventScroll: true });
+      historyPanel.current?.scrollIntoView({ block: "start" });
+    }
+  }, [mode, pending, mayRead, initialTooth]);
+
+  // Otra orden en la misma ficha cambia la selección sin desmontar el borrador.
+  if (previousTarget.initialTooth !== initialTooth || previousTarget.mode !== mode) {
+    setPreviousTarget({ initialTooth, mode });
+    setTooth(initialTooth);
+    setToothSearch(initialTooth ?? "");
+    setDentition(initialDentition);
+    setSelection(null);
+    setVisitId("");
+    setSearchError(false);
+    if (!correction) setHistorical("");
+  }
+
   function choose(next: string, surface?: string) {
     if (next !== tooth) setVisitId("");
     setTooth(next);
@@ -221,9 +251,9 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
           : "El servicio clínico no pudo cargar el historial del odontograma."}</p>
         <button type="button" className={control} onClick={() => void revisions.refetch()}>Reintentar</button>
       </div> : pending ?
-        <p role="status">Cargando odontograma…</p> :
+        <Skeleton layout="odontogram" message="Cargando odontograma…" /> :
         <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
-          <section className="min-w-0 space-y-4 rounded-xl border border-border p-3 sm:p-4" aria-label="Piezas dentales">
+          <section className="ui-surface space-y-4 p-3 sm:p-5" aria-label="Piezas dentales">
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 flex-wrap gap-2">
                 {([["permanent", "Permanente"], ["primary", "Temporal"], ["mixed", "Mixta"]] as const).map(([value, label]) => (
@@ -248,6 +278,11 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
                 })}
               </div>
             </div>
+            {mayWrite && mode === "finding" && tooth && tooth === initialTooth && !selection && (
+              <p role="status" className="rounded-xl bg-[var(--primary-subtle)] p-3 text-sm">
+                Pieza {tooth}. Selecciona la superficie, revisa el hallazgo y la fecha antes de guardar la evolución.
+              </p>
+            )}
             <form className="flex min-w-0 flex-wrap items-end gap-2" onSubmit={(event) => {
               event.preventDefault();
               const number = toothSearch.trim();
@@ -308,13 +343,13 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
                 </label>
                 <div className="flex items-center gap-2">
                   <button type="button" aria-label="Atención anterior" className={control + " disabled:opacity-40"}
-                    disabled={visitIndex + 1 >= timeline.length} onClick={() => viewVisit(timeline[visitIndex + 1].id)}>←</button>
+                    disabled={visitIndex + 1 >= timeline.length} onClick={() => viewVisit(timeline[visitIndex + 1].id)} title="Atención anterior"><Icon name="left" /></button>
                   <input type="range" aria-label="Fecha de atención" className="min-w-0 flex-1 accent-primary"
                     min={0} max={timeline.length} value={timeline.length - visitIndex - 1}
                     aria-valuetext={visit ? formatDateTimeShort(visit.startedAt, timeZoneOf(visit.branchId)) : "Vista actual"}
                     onChange={(event) => viewVisit(timeline[timeline.length - 1 - Number(event.target.value)]?.id ?? "")} />
                   <button type="button" aria-label="Atención siguiente" className={control + " disabled:opacity-40"}
-                    disabled={!visit} onClick={() => viewVisit(timeline[visitIndex - 1]?.id ?? "")}>→</button>
+                    disabled={!visit} onClick={() => viewVisit(timeline[visitIndex - 1]?.id ?? "")} title="Atención siguiente"><Icon name="right" /></button>
                 </div>
                 {visit && <p role="status" className="text-sm">
                   Solo se muestran las marcas de esta atención.{" "}
@@ -326,7 +361,7 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
               <Viewer dentition={viewerDentition} selection={selection} activeTooth={tooth} state={visualState} onSelect={(hit) => choose(hit.tooth, hit.surface)} />
             </ViewerErrorBoundary>}
             {tooth && <div>
-              <h2 className="mb-2 text-sm font-semibold">{tooth} · {teeth[tooth].name}</h2>
+              <h2 className="workspace-heading mb-2">{tooth} · {teeth[tooth].name}</h2>
               <div className="grid max-w-sm grid-cols-3 gap-1" aria-label="Superficies de la pieza">
                 {Object.keys(teeth[tooth].surfaces).map((surface) => {
                   const surfaceMark = visualState[tooth + "/" + surface];
@@ -360,9 +395,10 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
             {is3d && dentition === "mixed" && <p className="text-xs text-muted">El visor muestra la dentición de la pieza seleccionada.</p>}
             {is3d && <a className="text-xs text-primary underline" href={`/odontogram/${catalog.version}/FUENTES.txt`}>Créditos y licencia de los modelos</a>}
           </section>
-          <section className="min-w-0 space-y-4 rounded-xl border border-border p-3 sm:p-4" aria-label="Historial odontológico">
+          <section ref={historyPanel} tabIndex={-1} className="ui-surface space-y-4 p-3 sm:p-5" aria-label="Historial odontológico">
+            {mode === "history" && !revisions.data?.length && <p role="status">No hay revisiones registradas.</p>}
             {visit && <div className="space-y-2 text-sm">
-              <h2 className="font-semibold">Atención del {formatDateTimeShort(visit.startedAt, timeZoneOf(visit.branchId))}</h2>
+              <h2 className="workspace-heading">Atención del {formatDateTimeShort(visit.startedAt, timeZoneOf(visit.branchId))}</h2>
               {visit.procedures.map((procedure) => <div key={procedure.id} className="[overflow-wrap:anywhere]">
                 {procedure.description}
                 <ProcedureTags value={procedure} />
@@ -414,7 +450,7 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
             </form>}
             {hasConflict && <p role="alert">Hay una revisión más reciente. El borrador sigue disponible.</p>}
             {!visit && draft && <button type="button" className={control} onClick={() => { setDraft(null); setCorrection(null); mutation.reset(); void revisions.refetch(); }}>Descartar borrador y actualizar</button>}
-            {mutation.isError && <p role="alert">{mutation.error.message} <button type="button" onClick={() => void revisions.refetch()} className="underline">Actualizar historial</button></p>}
+            {mutation.isError && <p role="alert">{mutation.error.message} <button type="button" onClick={() => void revisions.refetch()} className="underline"><Icon name="refresh" /> Actualizar historial</button></p>}
             {!historical && !mayWrite && <p className="text-sm text-muted">Consulta de solo lectura.</p>}
             {!visit && revisions.data?.length ? <>
             <label className="grid gap-1">Comparar con

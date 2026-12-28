@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { Badge, Button } from "@/shared/components/ui";
 import type { MyBranchDto } from "@/features/my-clinic/types/branch";
 
@@ -17,12 +18,12 @@ export function BranchList({ branches, pendingBranchId, disabled, onSwitch }: Br
         <li
           key={branch.id}
           aria-current={branch.isActive ? "true" : undefined}
-          className={`flex items-center justify-between gap-4 rounded-xl border bg-surface p-4 ${
+          className={`flex items-center justify-between gap-4 ui-surface p-4 ${
             branch.isActive ? "border-primary/60" : "border-border"
           }`}
         >
           <div className="min-w-0">
-            <p className="truncate font-display text-base font-semibold text-foreground">{branch.name}</p>
+            <p className="truncate workspace-heading">{branch.name}</p>
             <p className="truncate text-xs text-muted">Zona horaria: {branch.timeZone}</p>
           </div>
           {branch.isActive ? (
@@ -36,7 +37,7 @@ export function BranchList({ branches, pendingBranchId, disabled, onSwitch }: Br
               onClick={() => onSwitch(branch.id)}
               aria-label={`Cambiar a ${branch.name}`}
             >
-              Cambiar
+              <Icon name="switch" /> Cambiar
             </Button>
           )}
         </li>

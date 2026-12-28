@@ -24,17 +24,17 @@ export function ClinicalEncounterPanel({
   return (
     <section
       aria-labelledby={id}
-      className={`overflow-hidden rounded-xl border border-border bg-surface shadow-2xs ${className}`}
+      className={`overflow-hidden ui-surface ${className}`}
     >
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 px-4 py-4 sm:px-5">
         <div className="flex min-w-0 items-start gap-3">
           {icon && (
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-subtle text-primary">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-primary">
               {icon}
             </span>
           )}
           <div className="min-w-0">
-            <h2 id={id} className="font-display text-sm font-semibold text-foreground sm:text-base">
+            <h2 id={id} className="workspace-heading">
               {title}
             </h2>
             {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}

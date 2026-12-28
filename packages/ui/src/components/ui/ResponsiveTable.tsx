@@ -210,11 +210,11 @@ export function ResponsiveTable<T = any>({
         breakpoint={breakpoint}
         className={desktopClassName}
       >
-        <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs">
+        <div className="overflow-hidden ui-surface">
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               {caption && <caption className="sr-only">{caption}</caption>}
-              <thead className="border-b border-[var(--border)] bg-[var(--surface-sunken)]">
+              <thead className="border-b border-[var(--border)] bg-[var(--soft-fill,var(--surface-subtle))]">
                 <tr>
                   {resolvedColumns.map((col, idx) => {
                     const alignClass =
@@ -227,7 +227,7 @@ export function ResponsiveTable<T = any>({
                       <th
                         key={col.key || idx}
                         scope="col"
-                        className={`px-5 py-3.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)] ${alignClass} ${
+                        className={`px-5 py-3.5 ui-caption ${alignClass} ${
                           col.headerClassName || ""
                         }`}
                       >
@@ -245,7 +245,7 @@ export function ResponsiveTable<T = any>({
                   return (
                     <tr
                       key={rowKey}
-                      className="hover:bg-[var(--surface-elevated)]/60 transition-colors"
+                      className="hover:bg-[var(--soft-fill,var(--surface-subtle))] transition-colors"
                     >
                       {resolvedColumns.map((col, colIdx) => {
                         const alignClass =
@@ -278,7 +278,7 @@ export function ResponsiveTable<T = any>({
             </table>
           </div>
           {footer && (
-            <footer className="border-t border-[var(--border)] px-5 py-3 font-mono text-xs text-[var(--muted)]">
+            <footer className="border-t border-[var(--border)] px-5 py-3 tabular-nums text-xs text-[var(--muted)]">
               {footer}
             </footer>
           )}
@@ -318,7 +318,7 @@ export function ResponsiveTable<T = any>({
           })}
         </MobileCardList>
         {footer && (
-          <div className="mt-3 px-2 py-2 text-center font-mono text-xs text-[var(--muted)]">
+          <div className="mt-3 px-2 py-2 text-center tabular-nums text-xs text-[var(--muted)]">
             {footer}
           </div>
         )}

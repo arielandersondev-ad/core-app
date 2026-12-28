@@ -1,5 +1,7 @@
 "use client";
 
+import { Skeleton } from "@app/ui/skeleton";
+import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { PatientContextBoundary } from "@/features/clinical-encounter/components/patient-context-boundary";
@@ -103,7 +105,7 @@ function ClinicalEncounterListContent({ patient }: { patient: PatientDto }) {
         <>
           <section
             aria-label="Filtros de atenciones clínicas"
-            className="rounded-xl border border-border bg-surface p-3 shadow-2xs sm:p-4"
+            className="ui-surface p-3 sm:p-4"
           >
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-end">
               <Input
@@ -140,7 +142,7 @@ function ClinicalEncounterListContent({ patient }: { patient: PatientDto }) {
           />
         </>
       ) : (
-        <div role="alert" className="rounded-xl border border-border bg-surface p-8 text-center">
+        <div role="alert" className="ui-surface p-8 text-center">
           <p className="text-sm font-semibold text-foreground">
             No tienes permiso para consultar las atenciones clínicas.
           </p>
@@ -152,7 +154,7 @@ function ClinicalEncounterListContent({ patient }: { patient: PatientDto }) {
               href={`/patients/${encodeURIComponent(patient.id)}`}
               className="text-sm text-primary hover:underline"
             >
-              Volver a la ficha del paciente
+              <Icon name="back" /> Volver al paciente
             </Link>
           </div>
         </div>
@@ -180,19 +182,13 @@ function EncounterListResults({
 
   if (query.isPending) {
     return (
-      <p
-        role="status"
-        aria-live="polite"
-        className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted"
-      >
-        Cargando atenciones clínicas…
-      </p>
+      <Skeleton layout="table" message="Cargando atenciones clínicas…" />
     );
   }
 
   if (query.isError) {
     return (
-      <div role="alert" className="rounded-xl border border-border bg-surface p-8 text-center">
+      <div role="alert" className="ui-surface p-8 text-center">
         <p className="mb-4 text-sm text-foreground">
           No se pudieron cargar las atenciones clínicas. Inténtalo nuevamente.
         </p>
@@ -208,7 +204,7 @@ function EncounterListResults({
 
   if (encounters.length === 0) {
     return (
-      <EmptyState
+      <EmptyState illustration="notes"
         message={
           isFiltering
             ? "Sin resultados para los filtros aplicados"
@@ -286,7 +282,7 @@ function EncounterListResults({
           href={`/patients/${encodeURIComponent(patientId)}/clinical-encounters/${encodeURIComponent(encounter.id)}`}
           className={OUTLINE_LINK_CLASSES}
         >
-          Ver detalle
+          <Icon name="eye" /> Ver detalle
           <span aria-hidden="true" className="shrink-0">{Icons.chevronRight}</span>
         </Link>
       ),
@@ -330,7 +326,7 @@ function EncounterListResults({
               href={`/patients/${encodeURIComponent(patientId)}/clinical-encounters/${encodeURIComponent(encounter.id)}`}
               className={OUTLINE_LINK_CLASSES}
             >
-              Ver detalle
+              <Icon name="eye" /> Ver detalle
               <span aria-hidden="true" className="shrink-0">{Icons.chevronRight}</span>
             </Link>
           }

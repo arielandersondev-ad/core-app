@@ -1,5 +1,7 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
+
 interface PaymentPromptModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -28,7 +30,7 @@ export function PaymentPromptModal({
       >
         {/* Icon */}
         <div className="w-14 h-14 mx-auto rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-2xl">
-          💳
+          <Icon name="pay" size={30} />
         </div>
 
         <div>
@@ -44,10 +46,10 @@ export function PaymentPromptModal({
         {/* Summary pill */}
         <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-3 text-left">
           <p className="text-xs font-medium text-[var(--foreground)] truncate">
-            👤 {patientName}
+            <Icon name="user" /> {patientName}
           </p>
           <p className="text-xs text-[var(--muted)] mt-1 truncate">
-            🦷 {reasonLabel}
+            <Icon name="dental" /> {reasonLabel}
           </p>
         </div>
 
@@ -59,7 +61,7 @@ export function PaymentPromptModal({
             className="w-full h-11 px-4 bg-[var(--primary)] text-[var(--primary-foreground)] rounded-xl text-sm font-semibold hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 shadow-sm"
           >
             <span>Ir a la cuenta del paciente</span>
-            <span>→</span>
+            <Icon name="forward" />
           </button>
           <button
             type="button"

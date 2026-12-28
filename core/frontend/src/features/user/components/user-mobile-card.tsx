@@ -1,3 +1,4 @@
+import { Icon } from "@app/ui/icons";
 import Link from 'next/link';
 import { Avatar, Badge } from '@/shared/components/ui';
 import type { UserListItem } from '../types/user-list';
@@ -17,7 +18,7 @@ export function UserMobileCard({ user }: UserMobileCardProps) {
     user.status === 'ACTIVE' ? 'Activo' : user.status === 'SUSPENDED' ? 'Suspendido' : 'Inactivo';
 
   return (
-    <article className="rounded-xl border border-border bg-surface p-4 shadow-xs flex flex-col gap-3 transition-colors hover:border-primary/40">
+    <article className="ui-surface p-4 flex flex-col gap-3 transition-colors hover:border-primary/40">
       {/* Cabecera: Avatar, Nombre, Email y Badge */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
@@ -58,7 +59,7 @@ export function UserMobileCard({ user }: UserMobileCardProps) {
 
         {branches.length > 0 && (
           <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-neutral-subtle text-muted border border-border">
-            <span className="opacity-75">📍</span> {branches.join(', ')}
+            <Icon name="pin" size={13} /> {branches.join(', ')}
           </span>
         )}
       </div>
@@ -67,16 +68,14 @@ export function UserMobileCard({ user }: UserMobileCardProps) {
       <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/40">
         <Link
           href={`/users/${user.id}`}
-          className="inline-flex items-center justify-center rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground hover:bg-background transition-colors"
-        >
-          Ver detalle
-        </Link>
+          className="ui-icon-action" title="Ver detalle" aria-label={"Ver detalle de " + user.email}>
+          <Icon name="eye" />
+          </Link>
         <Link
           href={`/users/${user.id}/permissions`}
-          className="inline-flex items-center justify-center rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground hover:bg-background transition-colors"
-        >
-          Permisos
-        </Link>
+          className="ui-icon-action" title="Permisos" aria-label={"Permisos de " + user.email}>
+          <Icon name="shield" />
+          </Link>
       </div>
     </article>
   );

@@ -5,15 +5,15 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 const btnMap: Record<ButtonVariant, string> = {
   primary:
-    "bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary-accent)] active:opacity-90 shadow-2xs",
+    "bg-[var(--primary)] text-[var(--primary-foreground)] hover:brightness-95 dark:hover:brightness-110 active:opacity-90",
   secondary:
-    "bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 active:opacity-80 shadow-2xs",
+    "bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 active:opacity-80",
   ghost:
     "bg-transparent text-[var(--foreground)] hover:bg-[var(--neutral-subtle)] active:bg-[var(--muted)]/20",
   danger:
-    "bg-[var(--danger)] text-[var(--danger-foreground)] hover:opacity-90 active:opacity-80 shadow-2xs",
+    "bg-[var(--danger)] text-[var(--danger-foreground)] hover:opacity-90 active:opacity-80",
   outline:
-    "bg-transparent border border-[var(--border-strong)] text-[var(--foreground)] hover:bg-[var(--neutral-subtle)] active:bg-[var(--muted)]/20",
+    "border border-[var(--border-strong)] text-[var(--foreground)] hover:bg-[var(--neutral-subtle)] active:bg-[var(--muted)]/20",
 };
 
 const sizeMap: Record<ButtonSize, string> = {
@@ -23,7 +23,7 @@ const sizeMap: Record<ButtonSize, string> = {
 };
 
 const BASE_CLASSES =
-  "inline-flex items-center justify-center font-display font-semibold rounded-[var(--radius)] transition-[background-color,border-color,color,opacity,box-shadow] duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]";
+  "items-center justify-center font-display font-medium transition-[background-color,border-color,color,opacity,box-shadow] duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]";
 
 export interface ButtonClassNameOptions {
   variant?: ButtonVariant;
@@ -37,7 +37,7 @@ export interface ButtonClassNameOptions {
  * (`<a>` / `next/link`) sin duplicar strings de estilos en cada feature.
  * Usar `<Button>` para acciones y `buttonClassName()` sobre un link para navegación.
  *
- * `ui-button` y `ui-button--<variant>` no tienen estilos propios: son ganchos
+ * `ui-button` y `ui-button--<variant>` son ganchos
  * estables para que los temas (p. ej. styles/christmas.css) decoren botones
  * sin depender de clases utilitarias.
  */

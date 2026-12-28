@@ -90,7 +90,7 @@ export function RolesStep({ roles, onAdd, onRemove }: RolesStepProps) {
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {roles.map((role, index) => (
-              <article key={`${role.code}-${index}`} className="flex items-start justify-between gap-3 rounded-lg border border-border bg-surface p-4">
+              <article key={`${role.code}-${index}`} className="flex items-start justify-between gap-3 ui-surface p-4">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-foreground">{role.name}</p>
                   <p className="mt-0.5 font-mono text-xs text-primary">{role.code}</p>

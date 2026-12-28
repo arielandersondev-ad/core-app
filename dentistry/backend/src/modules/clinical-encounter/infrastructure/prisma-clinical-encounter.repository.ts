@@ -13,6 +13,7 @@ import { PlanEntitlementsReader } from '../../auth/application/ports/plan-entitl
 import { isModuleEnabled } from '../../auth/application/contracts/plan-entitlements.js';
 import { recordEncounterRevision } from '../../odontogram/encounter-revision.js';
 import { lockEncounterPayment } from '../../payment/infrastructure/payment-lock.js';
+import { reserveQuotedSteps, syncQuotedSteps } from './quoted-procedures.js';
 import { ClinicalErrors } from '../application/clinical-encounter.errors.js';
 import type {
   ClinicalEncounter,
@@ -238,6 +239,7 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
         rowVersion: expectedRowVersion,
       }).update({ ...change, rowVersion: expectedRowVersion + 1 });
       if (!updated) return null;
+      await syncQuotedSteps(tx, scope, id, 'COMPLETED', change.updatedByMembershipId);
       if (record && odontogramUserId) await recordEncounterRevision(tx, updated, odontogramUserId);
       await syncAppointmentStatus(
         tx,
@@ -269,12 +271,14 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
         status: 'COMPLETED',
       });
       if (payment) throw ClinicalErrors.hasPayment();
-      return tx.orm.dentistry.ClinicalEncounter.where({
+      const updated = await tx.orm.dentistry.ClinicalEncounter.where({
         id,
         organizationId: scope.organizationId,
         patientId: scope.patientId,
         rowVersion: expectedRowVersion,
       }).update({ ...change, rowVersion: expectedRowVersion + 1 });
+      if (updated) await syncQuotedSteps(tx, scope, id, 'PLANNED', change.updatedByMembershipId);
+      return updated;
     });
     if (!row) return null;
     const [encounter] = await this.hydrate(scope.organizationId, [row]);
@@ -303,6 +307,7 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
         updatedByMembershipId: actorMembershipId,
       });
       if (!locked) return null;
+      await reserveQuotedSteps(tx, scope, locked.treatmentId, procedures, actorMembershipId);
 
       const created: ClinicalEncounterProcedure[] = [];
       for (const procedure of procedures) {
@@ -402,6 +407,12 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
             ])
             .all();
 
+    const itemIds = plannedProcedures.flatMap((step) => step.quotationItemId ? [step.quotationItemId] : []);
+    const items = itemIds.length && services.length
+      ? await this.prisma.orm.dentistry.QuotationItem.where({ organizationId: scope.organizationId })
+          .where((item) => item.id.in(itemIds)).select('id', 'serviceId').all()
+      : [];
+    const serviceByItem = new Map(items.map((item) => [item.id, item.serviceId]));
     const branchById = new Map(branches.map((branch) => [branch.id, branch]));
     const linkedAppointmentIds = new Set(
       linked.map((row) => row.appointmentId).filter(Boolean),
@@ -449,13 +460,26 @@ export class PrismaClinicalEncounterRepository extends ClinicalEncounterReposito
           treatment.notes?.trim() ||
           'Tratamiento sin descripción',
       })),
-      treatmentProcedures: plannedProcedures.map((procedure) => ({
-        id: procedure.id,
-        treatmentId: procedure.treatmentId,
-        label: procedure.toothNumber
-          ? `${procedure.description} · pieza ${procedure.toothNumber}`
-          : procedure.description,
-      })),
+      treatmentProcedures: plannedProcedures
+        .filter((step) => !step.quotationItemId || step.status === 'PLANNED')
+        .map((step) => {
+          const serviceId = step.quotationItemId && serviceByItem.get(step.quotationItemId);
+          const target = step.toothNumber ? `pieza ${step.toothNumber}` : step.targetDescription;
+          return {
+            id: step.id,
+            treatmentId: step.treatmentId,
+            label: target ? `${step.description} · ${target}` : step.description,
+            ...(step.quotationItemId && {
+              plannedTarget: {
+                targetType: step.targetType,
+                toothNumber: step.toothNumber,
+                targetDescription: step.targetDescription,
+                description: step.description,
+                ...(serviceId && services.some((s) => s.id === serviceId) && { serviceId }),
+              },
+            }),
+          };
+        }),
     };
   }
 

@@ -692,6 +692,7 @@ Campos comunes: `id`, `organizationId`, `createdByMembershipId`, `updatedByMembe
 | `currency` | text? | M | Obligatorio si existe precio acordado. Una sola moneda por tratamiento: sus pagos usan la misma y no puede cambiar con pagos registrados. |
 | `diagnosis → diagnosisSummary` | text? | R | Justificación diagnóstica narrativa. |
 | `notes` | text? | C | Aclaraciones del tratamiento individual. |
+| `quotationId` | UUID? | A | Cotización de origen del mismo paciente y organización. |
 
 FK compuestas a Patient y DentalService. Mantener relaciones existentes con citas/atenciones/pagos/archivos. Un campo treatmentId singular no resuelve varios tratamientos por atención: el módulo medio deberá añadir su relación explícita cuando se cierre ese requisito. No crear TreatmentPlan ni EncounterProcedure como parte de la versión base.
 
@@ -1006,7 +1007,7 @@ Estado: contrato emitido desde `schema.ts`; migración `20261105T1833_dentistry_
 
 ### `TreatmentProcedure`
 
-Representa un paso planificado de un tratamiento. Campos: `organizationId`, `patientId`, `treatmentId`, `targetType`, `toothNumber`, `targetDescription`, `description`, `position`, `status`, autoría, fechas y `rowVersion`. Los estados son `PLANNED`, `IN_PROGRESS`, `COMPLETED` y `CANCELED`. El objetivo puede ser una pieza, una región, toda la boca u otro ámbito. El paso puede ser personalizado aunque el tratamiento no esté vinculado a un servicio.
+Representa un paso planificado de un tratamiento. El campo opcional `quotationItemId` identifica el servicio cotizado de origen dentro de la organización. Una línea de cotización puede dar lugar a varios pasos clínicos. La aplicación verifica que corresponda a la cotización del tratamiento. Campos: `organizationId`, `patientId`, `treatmentId`, `targetType`, `toothNumber`, `targetDescription`, `description`, `position`, `status`, autoría, fechas y `rowVersion`. Los estados son `PLANNED`, `IN_PROGRESS`, `COMPLETED` y `CANCELED`. El objetivo puede ser una pieza, una región, toda la boca u otro ámbito. El paso puede ser personalizado aunque el tratamiento no esté vinculado a un servicio.
 
 Relación: `Treatment` 1:N `TreatmentProcedure`. La FK compuesta asegura que el tratamiento pertenezca a la misma organización y paciente.
 
@@ -1037,3 +1038,15 @@ Vincula una organización y su profesional con un calendario secundario. El índ
 Las evoluciones generadas al completar una atención guardan en `procedureIds` los identificadores de las acciones que originaron las marcas.
 
 Revisión inmutable del odontograma de un paciente. FK compuesta desde `organizationId` y `patientId` a Patient. `revisionNumber` y `operationId` son únicos por organización y paciente. `authorMembershipId` identifica a la membresía que registró la revisión. `clinicalDate` es fecha civil y `recordedAt` es el instante de escritura. `templateVersion` identifica el catálogo visual. `state` es la instantánea validada por Dentistry, organizada por pieza y superficie. `clinicalEncounterId` enlaza opcionalmente una atención del mismo paciente. `correctionOfRevisionId` y `correctionReason` identifican la adenda sin sobrescribir el registro original.
+
+## Catálogo y cotizaciones
+
+La gestión de DentalService vuelve a estar disponible con el módulo services. Cada clínica controla su catálogo y conserva los servicios desactivados para consulta histórica.
+
+### `Quotation`
+
+Presupuesto comercial de `organizationId` con `title`, `notes`, `currency`, `totalMinor`, `validUntilDate`, autoría y fechas. `patientId` y `patientName` son opcionales. Al emitir se asignan `number` único por organización e `issuedAt`. Al emitir se conservan `issuerName`, `issuerContact` e `issuerTimeZone` para el PDF. El campo `status` distingue DRAFT, ISSUED, REJECTED y CANCELED. Una emitida con `convertedAt` se presenta como CONVERTED y queda vinculada a un único tratamiento. `rowVersion` controla escrituras concurrentes.
+
+### `QuotationItem`
+
+Línea de `quotationId` y `serviceId` de la misma `organizationId`. Conserva `serviceName`, `serviceCode`, `description`, `quantity`, `basePriceMinor`, `unitPriceMinor`, `position` y fechas. El subtotal se calcula multiplicando cantidad y precio unitario.

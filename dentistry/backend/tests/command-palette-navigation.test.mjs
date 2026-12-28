@@ -38,11 +38,17 @@ const { parsePlanEntitlements } = await import(
 
 const FULL_PLAN = parsePlanEntitlements({
   schemaVersion: 1,
-  features: { clinicalHistory: true, appointments: true, payments: true },
+  features: { clinicalHistory: true, appointments: true, payments: true, services: true, treatments: true, odontogram: true },
 });
 const ALL_PERMISSIONS = [
+  'dentistry:treatments:read', 'dentistry:encounters:update',
+  'dentistry:services:read', 'dentistry:services:create', 'dentistry:services:update',
+  'dentistry:quotations:read', 'dentistry:quotations:create', 'dentistry:quotations:convert',
+  'dentistry:treatments:create',
   'dentistry:appointments:create',
   'dentistry:appointments:read',
+  'dentistry:appointments:cancel',
+  'dentistry:appointments:manage',
   'dentistry:patients:create',
   'dentistry:patients:read',
   'dentistry:encounters:read',
@@ -365,4 +371,95 @@ test('caso de uso: el filtro previo responde unknown sin llamar a Core ni regist
     summary: 'Entendí: Registrar pago · Armando · Bs 200,00 · efectivo',
   });
   assert.deepEqual(calls[0].jsonSchema.properties.intent.enum, ['payment.register', 'unknown']);
+});
+
+test('IA-04 limita servicios y conversión a los permisos y módulos de sus pantallas', () => {
+  const read = ['dentistry:services:read', 'dentistry:quotations:read'];
+  assert.deepEqual(allowedIntents(read, FULL_PLAN), ['service.find', 'quotation.find', 'quotation.pdf']);
+  for (const permission of [...read, 'dentistry:patients:read', 'dentistry:treatments:create', 'dentistry:quotations:convert']) {
+    assert.ok(!allowedIntents(ALL_PERMISSIONS.filter(p => p !== permission), FULL_PLAN).includes('quotation.convert'));
+  }
+  const restricted = parsePlanEntitlements({schemaVersion: 1, features: {services: true}});
+  assert.ok(!allowedIntents(ALL_PERMISSIONS, restricted).includes('quotation.convert'));
+  assert.ok(allowedIntents(ALL_PERMISSIONS, restricted).includes('quotation.prepare'));
+  assert.ok(!allowedIntents(['dentistry:quotations:create'], FULL_PLAN).includes('quotation.prepare'));
+  assert.ok(passesCommandPrefilter('¿Cuánto cuesta una limpieza?', ['service.find']));
+  assert.ok(passesCommandPrefilter('Cotizar dos limpiezas', ['quotation.prepare']));
+});
+
+test('IA-04 valida la lista completa e ignora precios e identificadores inventados', () => {
+  const schema = buildCommandSchema(['quotation.prepare']);
+  const fields = schema.properties.slots.properties;
+  assert.deepEqual(fields.items.items.required, ['name', 'quantity']);
+  assert.equal(fields.items.items.additionalProperties, false);
+  assert.equal(fields.price, undefined);
+  const prepare = items => normalizeCommand({intent:'quotation.prepare', slots:{items, patientName:'María', price:1}}, COMMAND_INTENTS, TODAY);
+  const first = {name:' limpieza ',quantity:2, serviceId:'fake', price:1};
+  assert.deepEqual(prepare([first, {name:'restauración',quantity:1}]).slots, {
+    patientName:'María',documentNumber:null,items:[{name:'limpieza',quantity:2},{name:'restauración',quantity:1}],
+  });
+  for (const quantity of [-1,0,1.5,10000,'1',null]) {
+    assert.equal(prepare([first,{name:'otro',quantity}]).intent,'unknown');
+  }
+  assert.equal(prepare(Array(31).fill(first)).intent,'unknown');
+  assert.equal(prepare(null).intent,'quotation.prepare');
+  assert.deepEqual(normalizeCommand({intent:'service.edit',slots:{price:150.75,serviceName:'Resina'}},COMMAND_INTENTS,TODAY).slots,
+    {serviceName:'Resina',priceMinor:15075});
+});
+
+test('IA-05 la lectura del odontograma no requiere el extra de escritura', () => {
+  const readOnly = parsePlanEntitlements({schemaVersion: 1, features: {clinicalHistory: true, treatments: true}});
+  const available = allowedIntents(ALL_PERMISSIONS, readOnly);
+  for (const intent of ['odontogram.open', 'odontogram.tooth', 'odontogram.history', 'treatment.budget']) {
+    assert.ok(available.includes(intent), intent);
+  }
+  assert.ok(!available.includes('odontogram.finding'));
+  assert.ok(!available.includes('treatment.balance'));
+  for (const [permission, intent] of [
+    ['dentistry:patients:read', 'treatment.list'],
+    ['dentistry:encounters:read', 'odontogram.tooth'],
+    ['dentistry:encounters:update', 'odontogram.finding'],
+    ['dentistry:treatments:create', 'treatment.create'],
+    ['dentistry:payments:read', 'treatment.balance'],
+  ]) {
+    assert.ok(!allowedIntents(ALL_PERMISSIONS.filter(p => p !== permission), FULL_PLAN).includes(intent));
+  }
+});
+
+test('IA-05 valida dentición permanente y temporal y descarta marcas clínicas del modelo', () => {
+  const action = toothNumber => normalizeCommand({
+    intent:'odontogram.finding', slots: {patientName:'Ana', toothNumber, surface:'D', finding:'CARIES'},
+  }, COMMAND_INTENTS, TODAY);
+  for (const tooth of [11, 48, '55', '85']) {
+    assert.deepEqual(action(tooth).slots, {patientName:'Ana', documentNumber:null, toothNumber:String(tooth)});
+  }
+  for (const invalid of ['00','19','56','86','24/25','24.5',{},true]) {
+    assert.equal(action(invalid).intent,'unknown');
+  }
+  assert.ok(passesCommandPrefilter('Registrar caries en la pieza 24 de Ana',['odontogram.finding']));
+  assert.ok(passesCommandPrefilter('¿Qué pasos faltan en ortodoncia?',['treatment.pending']));
+});
+
+test('IA-05 el presupuesto dictado solo precarga un alta y nunca modifica el saldo', () => {
+  const slots = { patientName: 'María', treatmentName: 'Ortodoncia', amount: 3000.25, balance: 7 };
+  const create = normalizeCommand({intent:'treatment.create',slots}, COMMAND_INTENTS, TODAY);
+  assert.deepEqual(create.slots,{patientName:'María', documentNumber:null, treatmentName:'Ortodoncia', amountMinor:300025});
+  assert.equal(normalizeCommand({intent:'treatment.create',slots:{...slots,amount:-1}},COMMAND_INTENTS,TODAY).intent,'unknown');
+  assert.deepEqual(normalizeCommand({intent:'treatment.balance',slots},COMMAND_INTENTS,TODAY).slots,
+    {patientName:'María',documentNumber:null,treatmentName:'Ortodoncia'});
+});
+
+test('IA-06 distingue la cita original del destino y exige permisos de agenda', () => {
+  const intent = 'appointment.reschedule';
+  const slots = { patientName: 'Ana', date: TODAY, time: '09:30', targetDate: '2026-12-11', targetTime: '15:00' };
+  const parse = patch => normalizeCommand({ intent, slots: { ...slots, ...patch } }, [intent], TODAY);
+  assert.deepEqual(parse({}).slots, { ...slots, documentNumber: null });
+  assert.equal(parse({ targetTime: '25:00' }).intent, 'unknown');
+  assert.equal(parse({ targetDate: '2026-12-07' }).intent, 'unknown');
+  assert.equal(parse({ date: '2026-02-30' }).intent, 'unknown');
+  assert.equal(parse({ date: null }).slots.date, null);
+  for (const permission of ['appointments:read', 'patients:read', 'appointments:manage']) {
+    assert.ok(!allowedIntents(ALL_PERMISSIONS.filter(p => p !== 'dentistry:' + permission), FULL_PLAN).includes(intent));
+  }
+  assert.ok(!allowedIntents(ALL_PERMISSIONS.filter(p => p !== 'dentistry:appointments:cancel'), FULL_PLAN).includes('appointment.cancel'));
 });

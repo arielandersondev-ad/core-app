@@ -13,7 +13,7 @@ export const navigationItems = [
   {
     id: "organizations",
     label: "Organizaciones",
-    mobileLabel: "Org..",
+    mobileLabel: "Clientes",
     href: "/organizations",
     icon: "organizations",
     match: "nested",
@@ -21,7 +21,7 @@ export const navigationItems = [
   {
     id: "users",
     label: "Usuarios",
-    mobileLabel: "Usu..",
+    mobileLabel: "Usuarios",
     href: "/users",
     icon: "users",
     match: "nested",
@@ -36,8 +36,8 @@ export const navigationItems = [
   },
   {
     id: "plans",
-    label: "Planes de Suscripcion",
-    mobileLabel: "Plans",
+    label: "Planes de suscripción",
+    mobileLabel: "Planes",
     href: "/plans",
     icon: "plans",
     match: "nested",

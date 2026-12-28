@@ -14,6 +14,7 @@ export type PaymentStatus = "COMPLETED" | "VOIDED";
 export interface Treatment {
   id: string;
   patientId: string;
+  quotationId?: string | null;
   title: string | null;
   status: TreatmentStatus;
   agreedPriceMinor: number | null;

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { ModuleNotInPlanNotice } from "@/shared/components/plan/ModuleNotInPlanNotice";
 import { isModuleNotInPlanError, moduleNotInPlanMessage } from "@/shared/plan/module-not-in-plan";
 import { useState, useEffect, useCallback } from "react";
@@ -419,7 +420,7 @@ export function CreateAppointmentModal({
                   : "text-[var(--muted)] hover:text-[var(--foreground)]"
               }`}
             >
-              👤 Paciente
+              <Icon name="user" /> Paciente
             </button>
             <button
               type="button"
@@ -433,7 +434,7 @@ export function CreateAppointmentModal({
                   : "text-[var(--muted)] hover:text-[var(--foreground)]"
               }`}
             >
-              👤 Registro Rápido
+              <Icon name="addUser" /> Registro rápido
             </button>
           </div>
 

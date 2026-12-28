@@ -23,7 +23,7 @@ export function OrganizationSelect({ value, onChange }: OrganizationSelectProps)
           onChange(selectedOrganization ?? null);
         }}
         disabled={query.isPending || query.isError}
-        className="mt-2 h-10 min-w-64 rounded-md border border-border bg-surface px-3 text-sm"
+        className="mt-2 h-10 w-full max-w-full sm:w-64 ui-field border border-border-strong px-3 text-sm"
       >
         <option value="">
           {query.isPending

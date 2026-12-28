@@ -6,19 +6,20 @@ interface Props {
 
 export function DataTablePagination({ currentPage, totalPages, onChange }: Props) {
   return (
-    <div className="flex gap-2">
-      <button
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <button type="button"
         onClick={() => onChange(currentPage - 1)}
         disabled={currentPage === 1}
-        className="rounded-lg border border-border px-3 py-1 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-elevated transition-colors"
+        className="ui-button ui-button--outline min-h-11 border border-border px-3 py-1 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-elevated transition-colors"
       >
         Anterior
       </button>
+      <span className="tabular-nums" aria-live="polite">{currentPage} de {totalPages}</span>
 
-      <button
+      <button type="button"
         onClick={() => onChange(currentPage + 1)}
         disabled={currentPage === totalPages}
-        className="rounded-lg border border-border px-3 py-1 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-elevated transition-colors"
+        className="ui-button ui-button--outline min-h-11 border border-border px-3 py-1 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-elevated transition-colors"
       >
         Siguiente
       </button>

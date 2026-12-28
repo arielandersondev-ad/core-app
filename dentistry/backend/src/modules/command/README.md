@@ -59,6 +59,43 @@ precargados para que el usuario confirme.
 
 Todos pueden ser null.
 
+## Servicios y cotizaciones (IA-04)
+
+El módulo `services` y el permiso `dentistry:services:read` son comunes a las siete acciones. El catálogo de comandos usa también los siguientes requisitos.
+
+| Acción | Datos | Permisos adicionales de Dentistry |
+| --- | --- | --- |
+| `service.find` | `serviceName` | Ninguno |
+| `service.create` | `serviceName`, `priceMinor` | `services:create` |
+| `service.edit` | `serviceName`, `priceMinor` | `services:update` |
+| `quotation.prepare` | `patientName`, `documentNumber`, `items` | `quotations:read`, `quotations:create` |
+| `quotation.find`, `quotation.pdf` | `patientName`, `quoteNumber` | `quotations:read` |
+| `quotation.convert` | `patientName`, `quoteNumber` | `quotations:read`, `quotations:convert`, `patients:read`, `treatments:create` y módulos `patients` y `treatments` |
+
+El modelo indica el precio del catálogo en bolivianos mediante `price`. El servidor lo convierte a unidades menores para el formulario. La cotización admite hasta 30 conceptos dictados con `name` y `quantity` entre 1 y 9999. Si una fila es inválida se descarta la interpretación completa. El cliente resuelve cada concepto contra el catálogo activo, obtiene allí precios y moneda y permite revisar o elegir coincidencias. Buscar y asignar un paciente requiere el módulo `patients` y `dentistry:patients:read`. El intérprete nunca guarda, emite ni convierte cotizaciones.
+
+## Tratamientos y odontograma (IA-05)
+
+Las diez acciones requieren el módulo `patients` y el permiso `dentistry:patients:read` para resolver el paciente. Los permisos de la tabla llevan el prefijo `dentistry:`.
+
+| Acción | Módulo y permisos adicionales | Comportamiento |
+| --- | --- | --- |
+| `treatment.list`, `treatment.budget` | `treatments`, `treatments:read` | Lista y presupuesto acordado, con filtro opcional por nombre |
+| `treatment.progress`, `treatment.pending` | `treatments`, `treatments:read` | Pasos reales por tratamiento, excluyendo cancelados |
+| `treatment.balance` | `treatments`, `payments`, `treatments:read` y `payments:read` | Saldo devuelto por el servidor |
+| `treatment.create` | `treatments`, `treatments:create` | Precarga nombre y presupuesto opcional en Bs para revisar y confirmar |
+| `odontogram.open`, `odontogram.tooth`, `odontogram.history` | `encounters:read` | Consulta del odontograma y sus revisiones |
+| `odontogram.finding` | `odontogram`, `encounters:read` y `encounters:update` | Selección de pieza para registrar manualmente un hallazgo |
+
+El modelo puede devolver `treatmentName`, `amount` para el alta (convertido a `amountMinor`) y `toothNumber` en nomenclatura FDI. El asistente nunca completa la superficie, el diagnóstico, la fecha o la evolución del odontograma. La consulta de una pieza y el registro de un hallazgo requieren una pieza explícita.
+
+## Agenda avanzada (IA-06)
+
+- `agenda.availability`, `agenda.next` y `agenda.summary` consultan la sucursal activa y la membresía actual o un profesional identificado sin ambigüedad. Admiten `date` y `practitionerName`.
+- La disponibilidad estima intervalos en la cuadrícula del usuario, con duración mínima opcional en `durationMinutes`. GET de citas con `overlaps=1` y ambos extremos incluye citas iniciadas antes del rango. Solo las canceladas liberan tiempo. No se reserva un turno.
+- `appointment.find`, `appointment.reschedule` y `appointment.cancel` resuelven al paciente antes de listar las citas. Sin día explícito se buscan las próximas. `date` y `time` filtran la cita original. `targetDate` y `targetTime` precargan el nuevo inicio conservando la duración.
+- Las escrituras requieren selección, verificación del detalle y confirmación manual. Para cancelar se exige motivo. Se reutilizan los permisos y endpoints de la agenda.
+
 ## Errores
 
 | Situación | HTTP | code |

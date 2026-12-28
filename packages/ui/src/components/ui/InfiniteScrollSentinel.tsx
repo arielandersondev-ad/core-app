@@ -102,9 +102,9 @@ export function InfiniteScrollSentinel({
       {...rest}
     >
       {showLoading && (
-        <div className="flex items-center gap-2 text-xs font-mono text-[var(--muted)]">
+        <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
           <div
-            className="w-4 h-4 rounded-full border-2 border-[var(--primary)] border-t-transparent animate-spin shrink-0"
+            className="w-4 h-4 rounded-full border-2 border-[var(--primary)] border-t-transparent animate-spin motion-reduce:animate-none shrink-0"
             aria-hidden="true"
           />
           <span>{loadingMessage ?? "Cargando más registros…"}</span>
@@ -112,7 +112,7 @@ export function InfiniteScrollSentinel({
       )}
 
       {showEnd && (
-        <p className="text-[11px] font-mono text-[var(--muted)] opacity-60">
+        <p className="text-xs text-[var(--muted)]">
           {endMessage ?? (
             total !== undefined && currentCount !== undefined
               ? `Has llegado al final del catálogo (${currentCount} de ${total} registros)`

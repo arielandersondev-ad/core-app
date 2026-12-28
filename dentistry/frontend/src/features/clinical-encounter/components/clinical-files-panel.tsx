@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon, IconButton } from "@app/ui/icons";
 import { useRef, useState, type ChangeEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
@@ -289,7 +290,7 @@ function ClinicalFilesPanelContent({
           className="py-6"
           message="Sin archivos"
           description="Adjunta radiografías, fotografías o documentos del paciente."
-          icon={Icons.inventory}
+          illustration="folder"
         />
       ) : (
         <ul className="space-y-3">
@@ -299,7 +300,7 @@ function ClinicalFilesPanelContent({
               const saving = updateMutation.isPending;
               return (
                 <li key={file.id} className="space-y-3 rounded-lg border border-primary/40 bg-surface-subtle/60 p-3">
-                  <p className="truncate text-sm font-medium text-foreground">{file.originalFilename}</p>
+                  <p className="truncate text-sm font-medium text-foreground"><Icon name={isImage(file.mimeType) ? "image" : "receipt"} /> {file.originalFilename}</p>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Select
                       label="Tipo"
@@ -334,7 +335,7 @@ function ClinicalFilesPanelContent({
             return (
               <li key={file.id} className="flex flex-wrap items-start gap-3 rounded-lg border border-border bg-surface-subtle/60 p-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-foreground">{file.originalFilename}</p>
+                  <p className="truncate text-sm font-medium text-foreground"><Icon name={isImage(file.mimeType) ? "image" : "receipt"} /> {file.originalFilename}</p>
                   <p className="font-mono text-[10px] text-muted">
                     {formatBytes(file.sizeBytes)} · {formatDateTimeShort(file.uploadedAt ?? file.createdAt, displayTimeZone)}
                   </p>
@@ -363,9 +364,7 @@ function ClinicalFilesPanelContent({
                     </>
                   ) : (
                     <>
-                      <Button size="sm" variant="ghost" leftIcon={Icons.eye} onClick={() => setPreviewFile(file)}>
-                        Ver
-                      </Button>
+                      <IconButton name="eye" label={"Ver " + file.originalFilename} onClick={() => setPreviewFile(file)} />
                       <Button
                         size="sm"
                         variant="ghost"
@@ -373,17 +372,14 @@ function ClinicalFilesPanelContent({
                         disabled={downloadingId === file.id}
                         loading={downloadingId === file.id}
                       >
-                        Descargar
+                        <Icon name="download" /> Descargar
                       </Button>
                       {canEdit && (
-                        <Button size="sm" variant="ghost" onClick={() => startEditing(file)}>
-                          Editar
-                        </Button>
+                        <IconButton name="edit" label={"Editar " + file.originalFilename} onClick={() => startEditing(file)} />
                       )}
                       {canDelete && (
-                        <Button size="sm" variant="ghost" onClick={() => { setEditing(null); setPendingRemovalId(file.id); }}>
-                          Quitar
-                        </Button>
+                        <IconButton name="trash" label={"Quitar " + file.originalFilename}
+                          onClick={() => { setEditing(null); setPendingRemovalId(file.id); }} />
                       )}
                     </>
                   )}

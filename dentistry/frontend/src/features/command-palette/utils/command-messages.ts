@@ -19,14 +19,6 @@ export const COMMAND_MESSAGES = {
   moreCandidates: "Hay más resultados, añade el apellido o el CI",
 } as const;
 
-/** Ejemplos que se muestran cuando la orden no corresponde a ninguna acción. */
-export const COMMAND_EXAMPLES = [
-  "Cita para Juan Pérez mañana a las 10",
-  "Cuenta de María López",
-  "Historia clínica de Ana",
-  "Registrar paciente Ana Rojas CI 9167738",
-] as const;
-
 /**
  * Error de `POST /commands/interpret` → texto para el usuario. MODULE_NOT_IN_PLAN
  * (HAG-155: sesión desactualizada tras quitar «Comandos de voz e IA» del plan) usa el

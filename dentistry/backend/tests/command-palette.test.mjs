@@ -72,7 +72,7 @@ test('el catálogo solo ofrece acciones con permiso y módulo del plan', () => {
   assert.deepEqual(allowedIntents(['dentistry:treatments:read', 'dentistry:patients:update'], FULL_PLAN), []);
   assert.deepEqual(
     allowedIntents(['dentistry:appointments:read', 'dentistry:patients:read'], FULL_PLAN),
-    ['patient.open', 'agenda.show'],
+    ['patient.open', 'agenda.show', 'agenda.availability', 'agenda.next', 'agenda.summary', 'appointment.find'],
     'HAG-152: lectura de pacientes y citas habilita la navegación',
   );
   const noPayments = parsePlanEntitlements({ schemaVersion: 1, features: { clinicalHistory: true, appointments: true } });

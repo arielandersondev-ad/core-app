@@ -42,7 +42,7 @@ export function CreateOrganizationButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 md:flex"
+        className="hidden items-center gap-2 ui-button ui-button--primary bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 md:flex"
       >
         <PlusIcon />
         Nueva organización

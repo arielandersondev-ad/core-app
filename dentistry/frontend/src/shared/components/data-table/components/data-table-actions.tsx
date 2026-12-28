@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon, IconButton } from "@app/ui/icons";
 import { useEffect, useRef, useState } from 'react';
 
 import type { ActionButton, ActionsMode } from '../types';
@@ -19,6 +20,7 @@ export function DataTableActions<T>({
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!open) return;
     const handleClickOutside = (event: MouseEvent) => {
       if (
         ref.current &&
@@ -38,7 +40,7 @@ export function DataTableActions<T>({
         'mousedown',
         handleClickOutside
       );
-  }, []);
+  }, [open]);
 
   const visibleActions = actions.filter(
     (action) => (action.show ? action.show(row) : true)
@@ -47,14 +49,17 @@ export function DataTableActions<T>({
   if (mode === 'buttons') {
     return (
       <div className="flex flex-wrap gap-2">
-        {visibleActions.map((action, index) => (
-          <button
+        {visibleActions.map((action, index) => action.compact ? (
+          <IconButton key={index} name={action.compact.name} label={action.compact.label(row)}
+            onClick={(event) => { event.stopPropagation(); action.onClick(row); }} />
+        ) : (
+          <button type="button"
             key={index}
             onClick={(e) => {
               e.stopPropagation();
               action.onClick(row);
             }}
-            className="rounded-lg border border-border px-3 py-1 text-xs hover:bg-background transition-colors"
+            className="ui-button ui-button--outline min-h-9 border border-border px-3 py-1 text-xs hover:bg-background transition-colors"
           >
             {action.icon}
             {action.label}
@@ -67,16 +72,27 @@ export function DataTableActions<T>({
   return (
     <div
       ref={ref}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={event => {
+        if (event.key === "Escape" && open) {
+          event.preventDefault();
+          setOpen(false);
+          ref.current?.querySelector("button")?.focus();
+        }
+      }}
       className="relative"
     >
       <button
+        type="button" aria-label="Más opciones" aria-expanded={open}
         onClick={(e) => {
           e.stopPropagation();
           setOpen(!open);
         }}
         className="
-          h-8
-          w-8
+          h-11
+          w-11
           rounded-lg
           hover:bg-background
           flex
@@ -85,7 +101,7 @@ export function DataTableActions<T>({
           transition-colors
         "
       >
-        ⋮
+        <Icon name="more" />
       </button>
 
       {open && (
@@ -105,7 +121,7 @@ export function DataTableActions<T>({
           "
         >
           {visibleActions.map((action, index) => (
-            <button
+            <button type="button"
               key={index}
               onClick={(e) => {
                 e.stopPropagation();

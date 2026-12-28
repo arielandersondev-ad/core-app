@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_ITEMS, SECTION_TITLES, isNavItemActive } from "./navigation";
@@ -36,7 +37,7 @@ export function AppNavbar() {
   const canSwitchBranch = session.permissions.includes(BRANCH_SWITCH_PERMISSION);
 
   return (
-    <header className="absolute inset-x-0 top-0 z-30 flex h-[var(--shell-top)] items-center gap-0 md:gap-2 bg-linear-to-t from-background/92 to-background/55 px-2 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 md:px-6 xl:px-8">
+    <header className="absolute inset-x-0 top-0 z-30 flex h-[var(--shell-top)] items-center gap-0 md:gap-2 workspace-top px-2 pt-[env(safe-area-inset-top)] md:px-[clamp(1rem,2.7vw,3rem)]">
       {/* Mobile: logo */}
       <Link
         href="/dashboard"
@@ -49,9 +50,9 @@ export function AppNavbar() {
         </span>
       </Link>
 
-      {/* Tablet y escritorio: título; con el riel (768–1279 px) también la organización */}
+      {/* Organización y sección activa */}
       <div className="hidden min-w-0 flex-1 flex-col md:flex">
-        <span className="truncate text-xs font-medium text-muted xl:hidden">{organizationName}</span>
+        <span className="truncate text-xs font-medium text-muted">{organizationName}</span>
         <h1 className="truncate font-display text-lg font-semibold leading-tight text-foreground">{title}</h1>
       </div>
 
@@ -81,10 +82,10 @@ export function AppNavbar() {
       </Link>
       <form action={logoutAction} className="md:hidden">
         <button
-          type="submit"
+          aria-label="Cerrar sesión" title="Cerrar sesión" type="submit"
           className="h-11 rounded-lg px-2 text-sm font-medium text-muted transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          Salir
+          <Icon name="logout" />
         </button>
       </form>
     </header>

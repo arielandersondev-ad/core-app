@@ -220,11 +220,11 @@ export function MobileFloatingActionMenu({
                     closeMenu();
                     action.onClick();
                   }}
-                  className="group flex items-center justify-end gap-2.5 cursor-pointer focus:outline-none disabled:opacity-50 disabled:pointer-events-none"
+                  className="group flex items-center justify-end gap-2.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--ring)] disabled:opacity-50 disabled:pointer-events-none"
                 >
                   <span
                     data-component="mobile-fab-action-label"
-                    className="px-3.5 py-2 rounded-xl bg-[var(--surface-elevated)] bg-[var(--surface)] border border-[var(--border)] text-[var(--foreground)] text-xs sm:text-sm font-display font-semibold shadow-md whitespace-nowrap transition-transform duration-150 group-hover:scale-[1.02] group-active:scale-95"
+                    className="px-3.5 py-2 ui-float rounded-full text-xs sm:text-sm font-display font-medium max-w-[65vw] wrap-anywhere transition-transform duration-150 group-hover:scale-[1.02] group-active:scale-95"
                   >
                     {action.label}
                     {action.description && (

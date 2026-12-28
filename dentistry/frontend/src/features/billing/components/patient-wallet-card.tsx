@@ -1,12 +1,13 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { useTreatments } from "@/features/billing/hooks/use-billing";
 import type { Treatment } from "@/features/billing/types/billing";
 import { treatmentStatusLabels } from "@/features/billing/utils/forms";
 import { collectableTreatments, summarizeWallet, type WalletTotals } from "@/features/billing/utils/wallet";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
-import { Badge, Button, Icons } from "@/shared/components/ui";
+import { Badge, Button } from "@/shared/components/ui";
 import { isModuleEnabled } from "@/shared/plan/plan-access";
 import { formatMinorCurrency } from "@/shared/utils/formatters";
 
@@ -16,8 +17,8 @@ const VISIBLE_ROWS = 3;
 function Figure({ label, value, emphasis = false }: { label: string; value: string; emphasis?: boolean }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className={`truncate ${emphasis ? "text-lg font-semibold text-foreground" : "text-sm text-foreground"}`}>
+      <dt className="text-xs text-muted"><Icon name={label === "Presupuesto" ? "quote" : label === "Cobrado" ? "receipt" : "wallet"} size={15} /> {label}</dt>
+      <dd className={`tabular-nums wrap-anywhere ${emphasis ? "text-lg sm:text-xl font-medium tracking-tight text-foreground" : "text-sm text-foreground"}`}>
         {value}
       </dd>
     </div>
@@ -28,7 +29,7 @@ function TotalsBlock({ totals, showCurrency }: { totals: WalletTotals; showCurre
   return (
     <div className="space-y-2">
       {showCurrency && <p className="text-xs font-medium text-muted">{totals.currency}</p>}
-      <dl className="grid grid-cols-3 gap-4">
+      <dl className="grid grid-cols-3 gap-2 sm:gap-4">
         <Figure label="Presupuesto" value={formatMinorCurrency(totals.agreedMinor, totals.currency)} />
         <Figure label="Cobrado" value={formatMinorCurrency(totals.paidMinor, totals.currency)} />
         <Figure label="Saldo" value={formatMinorCurrency(totals.balanceMinor, totals.currency)} emphasis />
@@ -94,13 +95,13 @@ export function PatientWalletCard({
   const canCollect = isModuleEnabled(session.plan, "payments") && can("dentistry:payments:create");
 
   return (
-    <section aria-labelledby="patient-wallet-heading" className="rounded-xl border border-border bg-surface px-5 pb-5">
+    <section aria-labelledby="patient-wallet-heading" className="ui-surface px-5 pb-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-4">
-        <h2 id="patient-wallet-heading" className="font-display text-base font-semibold text-foreground">
+        <h2 id="patient-wallet-heading" className="workspace-heading">
           Cartera
         </h2>
         {treatments.data && collectableTreatments(treatments.data.items).length > 0 && canCollect && (
-          <Button variant="primary" size="sm" leftIcon={Icons.payments} onClick={onRegisterPayment}>
+          <Button variant="primary" size="sm" leftIcon={<Icon name="pay" />} onClick={onRegisterPayment}>
             Registrar abono
           </Button>
         )}
@@ -146,7 +147,7 @@ function WalletBody({
         </p>
         {canCreate && (
           <Link href={accountHref} className="inline-block font-medium text-primary hover:underline">
-            Crear tratamiento →
+            <Icon name="notes" /> Crear tratamiento
           </Link>
         )}
       </div>
@@ -176,7 +177,7 @@ function WalletBody({
           {summary.excludedCount > 0 ? `${summary.excludedCount} cancelado(s) o rechazado(s) no cuentan.` : ""}
         </span>
         <Link href={accountHref} className="text-sm font-medium text-primary hover:underline">
-          Ver cuenta →
+          <Icon name="wallet" /> Ver cuenta
         </Link>
       </div>
     </div>

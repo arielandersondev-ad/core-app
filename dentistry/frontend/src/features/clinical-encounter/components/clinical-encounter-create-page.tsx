@@ -14,12 +14,11 @@ import { DateField } from "@/features/clinical-encounter/components/clinical-enc
 import { TimeField } from "@/features/clinical-encounter/components/clinical-encounter-time-field";
 import { TextAreaField } from "@/features/clinical-encounter/components/clinical-encounter-textarea-field";
 import { TargetBadge } from "@/features/clinical-encounter/components/clinical-encounter-target-badge";
-import { ToastStack } from "@/features/clinical-encounter/components/clinical-encounter-toast-stack";
 import { ProcedureTags } from "./procedure-classification";
 import { ProcedureModal } from "@/features/clinical-encounter/components/modals/procedure-modal";
 import { useCreateClinicalEncounter } from "@/features/clinical-encounter/hooks/use-clinical-encounter-mutations";
 import { useEncounterReferenceData } from "@/features/clinical-encounter/hooks/use-clinical-encounter-data";
-import { useToasts } from "@/features/clinical-encounter/hooks/use-toasts";
+import { useToasts } from "@app/ui/notifications";
 import { ClinicalEncounterPartialCreateError } from "@/features/clinical-encounter/services/clinical-encounter.service";
 import type {
   ClinicalEncounterProcedureDraft,
@@ -91,7 +90,7 @@ export function ClinicalEncounterCreatePage({
     return (
       <PageContainer maxWidth="max-w-4xl">
         <PageHeader title="Nueva atención" breadcrumbs={[{ label: "Pacientes", href: "/patients" }]} />
-        <div role="alert" className="rounded-xl border border-border bg-surface p-8 text-center">
+        <div role="alert" className="ui-surface p-8 text-center">
           <p className="text-sm text-foreground">No tienes permiso para crear atenciones clínicas.</p>
           <p className="mt-1 text-xs text-muted">
             Solicita el permiso <code>dentistry:encounters:create</code> a un administrador.
@@ -142,7 +141,7 @@ function ClinicalEncounterCreateLoader({ patientId, patientName, requestedAppoin
     return (
       <PageContainer maxWidth="max-w-4xl">
         <PageHeader title="Nueva atención" breadcrumbs={breadcrumbs} />
-        <p role="status" className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted">
+        <p role="status" className="ui-surface p-8 text-center text-sm text-muted">
           Cargando datos de referencia…
         </p>
       </PageContainer>
@@ -153,7 +152,7 @@ function ClinicalEncounterCreateLoader({ patientId, patientName, requestedAppoin
     return (
       <PageContainer maxWidth="max-w-4xl">
         <PageHeader title="Nueva atención" breadcrumbs={breadcrumbs} />
-        <div role="alert" className="rounded-xl border border-border bg-surface p-8 text-center">
+        <div role="alert" className="ui-surface p-8 text-center">
           <p className="mb-4 text-sm text-foreground">
             No se pudieron cargar las sucursales, citas y tratamientos. Inténtalo nuevamente.
           </p>
@@ -188,7 +187,7 @@ function ClinicalEncounterCreateForm({
 }: CreateFormProps & { data: EncounterReferenceData }) {
   const router = useRouter();
   const create = useCreateClinicalEncounter();
-  const { toasts, pushToast, dismissToast } = useToasts();
+  const { pushToast } = useToasts();
 
   const timeZoneOf = useTimeZoneResolver();
   const [values, setValues] = useState<CreateEncounterFormValues>(() => {
@@ -256,6 +255,13 @@ function ClinicalEncounterCreateForm({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (values.procedures.some((procedure) => {
+      const step = data.treatmentProcedures.find((item) => item.id === procedure.treatmentProcedureId);
+      return step?.plannedTarget && step.treatmentId !== values.treatmentId;
+    })) {
+      setFormError("Hay pasos de otro tratamiento. Revisa los procedimientos antes de continuar.");
+      return;
+    }
     const result = toCreateInput(values, patientId, timeZoneOf(values.branchId));
     if ("error" in result) {
       setFormError(result.error);
@@ -537,12 +543,13 @@ function ClinicalEncounterCreateForm({
         onClose={() => setProcedureModalOpen(false)}
         onConfirm={handleProceduresAdded}
         services={data.services}
-        treatmentProcedures={data.treatmentProcedures}
+        treatmentProcedures={data.treatmentProcedures.filter((item) =>
+          !item.plannedTarget || !values.procedures.some((row) => row.treatmentProcedureId === item.id)
+        )}
         defaultTreatmentId={values.treatmentId || undefined}
         submitting={create.isPending}
       />
 
-      <ToastStack toasts={toasts} onDismiss={dismissToast} />
     </PageContainer>
   );
 }

@@ -1,0 +1,206 @@
+[
+  {
+    "id": "column.dentistry.TreatmentProcedure.quotationItemId",
+    "label": "Add column \"quotationItemId\" to \"TreatmentProcedure\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "column",
+        "name": "quotationItemId",
+        "table": "TreatmentProcedure"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"quotationItemId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "TreatmentProcedure",
+          "quotationItemId"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"quotationItemId\"",
+        "sql": "ALTER TABLE \"dentistry\".\"TreatmentProcedure\" ADD COLUMN \"quotationItemId\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"quotationItemId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "TreatmentProcedure",
+          "quotationItemId"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.QuotationItem.QuotationItem_organizationId_id_key",
+    "label": "Add unique constraint on \"QuotationItem\" (organizationId, id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "unique",
+        "name": "QuotationItem_organizationId_id_key",
+        "table": "QuotationItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"QuotationItem_organizationId_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "QuotationItem_organizationId_id_key",
+          "dentistry",
+          "\"dentistry\".\"QuotationItem\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"QuotationItem_organizationId_id_key\"",
+        "sql": "ALTER TABLE \"dentistry\".\"QuotationItem\" ADD CONSTRAINT \"QuotationItem_organizationId_id_key\" UNIQUE (\"organizationId\", \"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"QuotationItem_organizationId_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "QuotationItem_organizationId_id_key",
+          "dentistry",
+          "\"dentistry\".\"QuotationItem\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.TreatmentProcedure.TreatmentProcedure_organizationId_quotationItemId_idx_e17bd799",
+    "label": "Create index \"TreatmentProcedure_organizationId_quotationItemId_idx_e17bd799\" on \"TreatmentProcedure\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "index",
+        "name": "TreatmentProcedure_organizationId_quotationItemId_idx_e17bd799",
+        "table": "TreatmentProcedure"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"TreatmentProcedure_organizationId_quotationItemId_idx_e17bd799\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"TreatmentProcedure_organizationId_quotationItemId_idx_e17bd799\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"TreatmentProcedure_organizationId_quotationItemId_idx_e17bd799\"",
+        "sql": "CREATE INDEX \"TreatmentProcedure_organizationId_quotationItemId_idx_e17bd799\" ON \"dentistry\".\"TreatmentProcedure\" (\"organizationId\", \"quotationItemId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"TreatmentProcedure_organizationId_quotationItemId_idx_e17bd799\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"TreatmentProcedure_organizationId_quotationItemId_idx_e17bd799\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.TreatmentProcedure.treatment_procedure_quotation_item_idx_508dab1c",
+    "label": "Create index \"treatment_procedure_quotation_item_idx_508dab1c\" on \"TreatmentProcedure\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "index",
+        "name": "treatment_procedure_quotation_item_idx_508dab1c",
+        "table": "TreatmentProcedure"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"treatment_procedure_quotation_item_idx_508dab1c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"treatment_procedure_quotation_item_idx_508dab1c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"treatment_procedure_quotation_item_idx_508dab1c\"",
+        "sql": "CREATE INDEX \"treatment_procedure_quotation_item_idx_508dab1c\" ON \"dentistry\".\"TreatmentProcedure\" (\"treatmentId\", \"quotationItemId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"treatment_procedure_quotation_item_idx_508dab1c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"treatment_procedure_quotation_item_idx_508dab1c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.TreatmentProcedure.treatment_procedure_quotation_item_fk",
+    "label": "Add foreign key \"treatment_procedure_quotation_item_fk\" on \"TreatmentProcedure\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "foreignKey",
+        "name": "treatment_procedure_quotation_item_fk",
+        "table": "TreatmentProcedure"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"treatment_procedure_quotation_item_fk\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "treatment_procedure_quotation_item_fk",
+          "dentistry",
+          "\"dentistry\".\"TreatmentProcedure\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"treatment_procedure_quotation_item_fk\"",
+        "sql": "ALTER TABLE \"dentistry\".\"TreatmentProcedure\"\nADD CONSTRAINT \"treatment_procedure_quotation_item_fk\"\nFOREIGN KEY (\"organizationId\", \"quotationItemId\")\nREFERENCES \"dentistry\".\"QuotationItem\" (\"organizationId\", \"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"treatment_procedure_quotation_item_fk\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "treatment_procedure_quotation_item_fk",
+          "dentistry",
+          "\"dentistry\".\"TreatmentProcedure\""
+        ]
+      }
+    ]
+  }
+]

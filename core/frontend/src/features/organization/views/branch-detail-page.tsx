@@ -1,5 +1,6 @@
 'use client';
 
+import { Skeleton } from "@app/ui/skeleton";
 import { useMemo, useState, type FormEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { isAxiosError } from 'axios';
@@ -160,7 +161,7 @@ export default function BranchDetail({ canChangeStatus }: BranchDetailProps) {
   if (loadingOrgs || loadingBranches) {
     return (
       <div className="flex items-center justify-center h-full p-8">
-        <p className="text-sm font-mono text-muted-foreground">Cargando sucursal...</p>
+        <Skeleton layout="card" message="Cargando sucursal..." />
       </div>
     );
   }
@@ -194,7 +195,7 @@ export default function BranchDetail({ canChangeStatus }: BranchDetailProps) {
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-1">
-            <h2 className="font-display text-xl md:text-2xl font-bold text-foreground">{branch.name}</h2>
+            <h2 className="ui-title">{branch.name}</h2>
             <Badge variant={isActive ? 'active' : 'inactive'}>
               {isActive ? 'Activa' : 'Inactiva'}
             </Badge>
@@ -254,7 +255,7 @@ export default function BranchDetail({ canChangeStatus }: BranchDetailProps) {
               )}
             </div>
           ) : (
-            <div className="bg-surface border border-border rounded-md overflow-hidden">
+            <div className="ui-surface overflow-hidden">
               {/* Tabla desktop */}
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full">
@@ -324,7 +325,7 @@ export default function BranchDetail({ canChangeStatus }: BranchDetailProps) {
 
         {/* Columna derecha (1/3): Datos de la sucursal */}
         <div className="flex flex-col gap-4">
-          <div className="bg-surface border border-border rounded-md p-5">
+          <div className="ui-surface p-5">
             <p className="text-[10px] font-mono uppercase tracking-widest text-muted mb-4">
               Datos de la sucursal
             </p>

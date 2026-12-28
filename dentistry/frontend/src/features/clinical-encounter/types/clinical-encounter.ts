@@ -131,6 +131,13 @@ export interface EncounterReferenceOption {
 }
 
 export interface TreatmentProcedureOption extends EncounterReferenceOption {
+  plannedTarget?: {
+    targetType: ClinicalEncounterTargetType;
+    toothNumber: string | null;
+    targetDescription: string | null;
+    description: string;
+    serviceId?: string;
+  };
   treatmentId: string;
 }
 

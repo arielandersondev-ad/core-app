@@ -877,6 +877,52 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
     },
   });
 
+  const Quotation = model("Quotation", {
+    namespace: DENTISTRY_NAMESPACE,
+    fields: {
+      id: field.id.uuidv7Native(),
+      organizationId: field.uuidNative(),
+      patientId: field.uuidNative().optional(),
+      patientName: field.text().optional(),
+      issuerName: field.text().optional(),
+      issuerContact: field.text().optional(),
+      issuerTimeZone: field.text().optional(),
+      convertedAt: field.temporal.timestamptz().optional(),
+      number: field.int().optional(),
+      title: field.text(),
+      status: field.text().default("DRAFT"),
+      currency: field.text(),
+      totalMinor: field.int(),
+      validUntilDate: field.column({ codecId: "pg/date@1", nativeType: "date" }).optional(),
+      notes: field.text().optional(),
+      issuedAt: field.temporal.timestamptz().optional(),
+      createdByMembershipId: field.uuidNative(),
+      updatedByMembershipId: field.uuidNative().optional(),
+      createdAt: field.temporal.createdAt(),
+      updatedAt: field.temporal.updatedAt(),
+      rowVersion: field.int().default(1),
+    },
+  });
+
+  const QuotationItem = model("QuotationItem", {
+    namespace: DENTISTRY_NAMESPACE,
+    fields: {
+      id: field.id.uuidv7Native(),
+      organizationId: field.uuidNative(),
+      quotationId: field.uuidNative(),
+      serviceId: field.uuidNative(),
+      serviceName: field.text(),
+      serviceCode: field.text().optional(),
+      description: field.text().optional(),
+      quantity: field.int(),
+      basePriceMinor: field.int(),
+      unitPriceMinor: field.int(),
+      position: field.int(),
+      createdAt: field.temporal.createdAt(),
+      updatedAt: field.temporal.updatedAt(),
+    },
+  });
+
   const Treatment = model("Treatment", {
     namespace: DENTISTRY_NAMESPACE,
     fields: {
@@ -884,6 +930,7 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
       organizationId: field.uuidNative(),
       patientId: field.uuidNative(),
       serviceId: field.uuidNative().optional(),
+      quotationId: field.uuidNative().optional().unique(),
       title: field.text().optional(),
       practitionerMembershipId: field.uuidNative().optional(),
       status: field.text().default("PROPOSED"),
@@ -908,6 +955,7 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
       organizationId: field.uuidNative(),
       patientId: field.uuidNative(),
       treatmentId: field.uuidNative(),
+      quotationItemId: field.uuidNative().optional(),
       targetType: field.text(),
       toothNumber: field.text().optional(),
       targetDescription: field.text().optional(),
@@ -1076,6 +1124,7 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
           clinicalEncounters: rel.hasMany(ClinicalEncounter, {
             by: "patientId",
           }),
+          quotations: rel.hasMany(Quotation, { by: "patientId" }),
           treatments: rel.hasMany(Treatment, { by: "patientId" }),
           payments: rel.hasMany(Payment, { by: "patientId" }),
           clinicalFiles: rel.hasMany(ClinicalFile, { by: "patientId" }),
@@ -1434,6 +1483,7 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
         uniques: [constraints.unique([fields.organizationId, fields.id])],
       }))
         .relations({
+          quotationItems: rel.hasMany(QuotationItem, { by: "serviceId" }),
           supplies: rel.hasMany(DentalServiceSupply, { by: "serviceId" }),
           treatments: rel.hasMany(Treatment, { by: "serviceId" }),
           appointmentServices: rel.hasMany(AppointmentService, {
@@ -1551,6 +1601,75 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
           }),
         ],
       })),
+      Quotation: Quotation.attributes(({ fields, constraints }) => ({
+        uniques: [
+          constraints.unique([fields.organizationId, fields.id]),
+          constraints.unique([fields.organizationId, fields.patientId, fields.id]),
+        ],
+      }))
+        .relations({
+          patient: rel.belongsTo(Patient, {
+            from: ["organizationId", "patientId"],
+            to: ["organizationId", "id"],
+          }),
+          treatment: rel.hasOne(Treatment, { by: "quotationId" }),
+          items: rel.hasMany(QuotationItem, { by: "quotationId" }),
+        })
+        .sql(({ cols, constraints }) => ({
+          table: "Quotation",
+          foreignKeys: [
+            constraints.foreignKey(
+              [cols.organizationId, cols.patientId],
+              [Patient.refs.organizationId, Patient.refs.id],
+              { onDelete: "restrict" },
+            ),
+          ],
+          indexes: [
+            constraints.index([cols.organizationId, cols.number], { name: "quotation_number_uidx", unique: true }),
+            constraints.index([cols.organizationId, cols.createdAt], { name: "quotation_created_idx" }),
+          ],
+          checks: [
+            check({
+              name: "quotation_conversion",
+              expression: `"convertedAt" IS NULL OR ("status" = 'ISSUED' AND "patientId" IS NOT NULL)`,
+            }),
+            check({ name: "quotation_values", expression: `"totalMinor" >= 0 AND "currency" ~ '^[A-Z]{3}$' AND length(btrim("title")) > 0 AND "rowVersion" > 0` }),
+            check({ name: "quotation_status", expression: `"status" IN ('DRAFT','ISSUED','REJECTED','CANCELED') AND (("number" IS NULL AND "issuedAt" IS NULL AND "status" IN ('DRAFT','CANCELED')) OR ("number" IS NOT NULL AND "number" > 0 AND "issuedAt" IS NOT NULL AND "status" <> 'DRAFT'))` }),
+          ],
+        })),
+      QuotationItem: QuotationItem.attributes(({ fields, constraints }) => ({
+        uniques: [constraints.unique([fields.organizationId, fields.id])],
+      })).relations({
+        treatmentProcedures: rel.hasMany(TreatmentProcedure, { by: "quotationItemId" }),
+        quotation: rel.belongsTo(Quotation, {
+          from: ["organizationId", "quotationId"],
+          to: ["organizationId", "id"],
+        }),
+        service: rel.belongsTo(DentalService, {
+          from: ["organizationId", "serviceId"],
+          to: ["organizationId", "id"],
+        }),
+      }).sql(({ cols, constraints }) => ({
+        table: "QuotationItem",
+        foreignKeys: [
+          constraints.foreignKey(
+            [cols.organizationId, cols.quotationId],
+            [Quotation.refs.organizationId, Quotation.refs.id],
+            { onDelete: "restrict" },
+          ),
+          constraints.foreignKey(
+            [cols.organizationId, cols.serviceId],
+            [DentalService.refs.organizationId, DentalService.refs.id],
+            { onDelete: "restrict" },
+          ),
+        ],
+        indexes: [
+          constraints.index([cols.quotationId, cols.position], { name: "quotation_item_position_uidx", unique: true }),
+        ],
+        checks: [
+          check({ name: "quotation_item_values", expression: '"basePriceMinor" >= 0 AND "unitPriceMinor" >= 0 AND "quantity" > 0 AND "position" >= 0' }),
+        ],
+      })),
       TreatmentProcedure: TreatmentProcedure.attributes(
         ({ fields, constraints }) => ({
           uniques: [
@@ -1564,6 +1683,10 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
             from: ["organizationId", "patientId", "treatmentId"],
             to: ["organizationId", "patientId", "id"],
           }),
+          quotationItem: rel.belongsTo(QuotationItem, {
+            from: ["organizationId", "quotationItemId"],
+            to: ["organizationId", "id"],
+          }),
           encounterProcedures: rel.hasMany(ClinicalEncounterProcedure, {
             by: "treatmentProcedureId",
           }),
@@ -1571,6 +1694,11 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
         .sql(({ cols, constraints }) => ({
           table: "TreatmentProcedure",
           foreignKeys: [
+            constraints.foreignKey(
+              [cols.organizationId, cols.quotationItemId],
+              [QuotationItem.refs.organizationId, QuotationItem.refs.id],
+              { name: "treatment_procedure_quotation_item_fk", onDelete: "restrict" },
+            ),
             constraints.foreignKey(
               [cols.organizationId, cols.patientId, cols.treatmentId],
               [Treatment.refs.organizationId, Treatment.refs.patientId, Treatment.refs.id],
@@ -1582,6 +1710,9 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
               [cols.organizationId, cols.patientId, cols.status],
               { name: "treatment_procedure_status_idx" },
             ),
+            constraints.index([cols.treatmentId, cols.quotationItemId], {
+              name: "treatment_procedure_quotation_item_idx",
+            }),
           ],
           checks: [
             check({
@@ -1709,6 +1840,10 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
             from: ["organizationId", "serviceId"],
             to: ["organizationId", "id"],
           }),
+          quotation: rel.belongsTo(Quotation, {
+            from: ["organizationId", "patientId", "quotationId"],
+            to: ["organizationId", "patientId", "id"],
+          }),
           appointments: rel.hasMany(Appointment, { by: "treatmentId" }),
           clinicalEncounters: rel.hasMany(ClinicalEncounter, {
             by: "treatmentId",
@@ -1720,6 +1855,11 @@ function buildDentistryModels({ field, model, rel }: ContractBuilderContext) {
         .sql(({ cols, constraints }) => ({
           table: "Treatment",
           foreignKeys: [
+            constraints.foreignKey(
+              [cols.organizationId, cols.patientId, cols.quotationId],
+              [Quotation.refs.organizationId, Quotation.refs.patientId, Quotation.refs.id],
+              { onDelete: "restrict" },
+            ),
             constraints.foreignKey(
               [cols.organizationId, cols.patientId],
               [Patient.refs.organizationId, Patient.refs.id],

@@ -1,5 +1,6 @@
 'use client';
 
+import { Skeleton } from "@app/ui/skeleton";
 import { useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Badge, Avatar, Separator, Icons } from '@/shared/components/ui';
@@ -82,7 +83,7 @@ export default function OrganizationDetail() {
   if (loadingOrgs || loadingBranches) {
     return (
       <div className="flex items-center justify-center h-full p-8">
-        <p className="text-sm font-mono text-muted-foreground">Cargando organización...</p>
+        <Skeleton layout="card" message="Cargando organización..." />
       </div>
     );
   }
@@ -112,7 +113,7 @@ export default function OrganizationDetail() {
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-1">
-            <h2 className="font-display text-xl md:text-2xl font-bold text-foreground">{org.name}</h2>
+            <h2 className="ui-title">{org.name}</h2>
             <Badge variant={org.status.toLowerCase() === 'active' ? 'active' : 'inactive'}>
               {org.status.toLowerCase() === 'active' ? 'Activo' : 'Inactivo'}
             </Badge>
@@ -146,9 +147,9 @@ export default function OrganizationDetail() {
         ].map((stat) => (
           <div
             key={stat.label}
-            className="bg-surface border border-border rounded-md p-3 md:p-4"
+            className="ui-surface p-3 md:p-4"
           >
-            <p className="text-xl md:text-3xl font-display font-bold text-foreground">
+            <p className="text-2xl md:text-4xl font-display tabular-nums tracking-tight text-foreground">
               {stat.value}
             </p>
             <p className="text-[9px] md:text-[10px] font-mono uppercase tracking-widest text-muted mt-1">
@@ -175,7 +176,7 @@ export default function OrganizationDetail() {
             </div>
 
             {/* Tabla desktop */}
-            <div className="hidden md:block bg-surface border border-border rounded-md overflow-hidden">
+            <div className="hidden md:block ui-surface overflow-hidden">
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-border bg-background/50">
@@ -226,7 +227,7 @@ export default function OrganizationDetail() {
                 <button
                   key={branch.id}
                   onClick={() => router.push(`/organizations/${orgId}/branches/${branch.id}`)}
-                  className="w-full text-left bg-surface border border-border rounded-md active:opacity-70"
+                  className="w-full text-left ui-surface active:opacity-70"
                 >
                   <div className="flex items-center gap-3 px-4 py-3">
                     <span className="text-muted-foreground shrink-0">{Icons.mapPin}</span>
@@ -269,7 +270,7 @@ export default function OrganizationDetail() {
                 {Icons.plus} Agregar
               </button>
             </div>
-            <div className="bg-surface border border-border rounded-md overflow-hidden">
+            <div className="ui-surface overflow-hidden">
               {orgUsers.map((user, i) => (
                 <div key={user.id}>
                   <button
@@ -309,7 +310,7 @@ export default function OrganizationDetail() {
 
         {/* Columna derecha (1/3 en desktop): Información fiscal + Plan */}
         <div className="flex flex-col gap-4">
-          <div className="bg-surface border border-border rounded-md p-5">
+          <div className="ui-surface p-5">
             <p className="text-[10px] font-mono uppercase tracking-widest text-muted mb-4">
               Datos fiscales
             </p>
@@ -324,7 +325,7 @@ export default function OrganizationDetail() {
             </div>
           </div>
 
-          <div className="bg-surface border border-border rounded-md p-5">
+          <div className="ui-surface p-5">
             <p className="text-[10px] font-mono uppercase tracking-widest text-muted mb-3">
               Plan actual
             </p>

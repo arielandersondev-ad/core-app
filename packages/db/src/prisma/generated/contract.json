@@ -112,6 +112,14 @@
       "model": "Plan",
       "namespace": "core"
     },
+    "Quotation": {
+      "model": "Quotation",
+      "namespace": "dentistry"
+    },
+    "QuotationItem": {
+      "model": "QuotationItem",
+      "namespace": "dentistry"
+    },
     "Radiograph": {
       "model": "Radiograph",
       "namespace": "dentistry"
@@ -4178,6 +4186,21 @@
                   "namespace": "dentistry"
                 }
               },
+              "quotationItems": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "serviceId"
+                  ]
+                },
+                "to": {
+                  "model": "QuotationItem",
+                  "namespace": "dentistry"
+                }
+              },
               "supplies": {
                 "cardinality": "1:N",
                 "on": {
@@ -4968,6 +4991,21 @@
                 },
                 "to": {
                   "model": "PatientPractitionerAssignment",
+                  "namespace": "dentistry"
+                }
+              },
+              "quotations": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "patientId"
+                  ]
+                },
+                "to": {
+                  "model": "Quotation",
                   "namespace": "dentistry"
                 }
               },
@@ -5907,6 +5945,466 @@
               "table": "Person"
             }
           },
+          "Quotation": {
+            "fields": {
+              "convertedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdByMembershipId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "currency": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "issuedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz@1",
+                  "kind": "scalar"
+                }
+              },
+              "issuerContact": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "issuerName": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "issuerTimeZone": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "notes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "number": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "organizationId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "patientId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "patientName": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "rowVersion": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "title": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "totalMinor": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedByMembershipId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "validUntilDate": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "items": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "quotationId"
+                  ]
+                },
+                "to": {
+                  "model": "QuotationItem",
+                  "namespace": "dentistry"
+                }
+              },
+              "patient": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "organizationId",
+                    "patientId"
+                  ],
+                  "targetFields": [
+                    "organizationId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Patient",
+                  "namespace": "dentistry"
+                }
+              },
+              "treatment": {
+                "cardinality": "1:1",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "quotationId"
+                  ]
+                },
+                "to": {
+                  "model": "Treatment",
+                  "namespace": "dentistry"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "convertedAt": {
+                  "column": "convertedAt"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "createdByMembershipId": {
+                  "column": "createdByMembershipId"
+                },
+                "currency": {
+                  "column": "currency"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "issuedAt": {
+                  "column": "issuedAt"
+                },
+                "issuerContact": {
+                  "column": "issuerContact"
+                },
+                "issuerName": {
+                  "column": "issuerName"
+                },
+                "issuerTimeZone": {
+                  "column": "issuerTimeZone"
+                },
+                "notes": {
+                  "column": "notes"
+                },
+                "number": {
+                  "column": "number"
+                },
+                "organizationId": {
+                  "column": "organizationId"
+                },
+                "patientId": {
+                  "column": "patientId"
+                },
+                "patientName": {
+                  "column": "patientName"
+                },
+                "rowVersion": {
+                  "column": "rowVersion"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "title": {
+                  "column": "title"
+                },
+                "totalMinor": {
+                  "column": "totalMinor"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "updatedByMembershipId": {
+                  "column": "updatedByMembershipId"
+                },
+                "validUntilDate": {
+                  "column": "validUntilDate"
+                }
+              },
+              "namespaceId": "dentistry",
+              "table": "Quotation"
+            }
+          },
+          "QuotationItem": {
+            "fields": {
+              "basePriceMinor": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz@1",
+                  "kind": "scalar"
+                }
+              },
+              "description": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "organizationId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "position": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "quantity": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "quotationId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "serviceCode": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "serviceId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "serviceName": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "unitPriceMinor": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "quotation": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "organizationId",
+                    "quotationId"
+                  ],
+                  "targetFields": [
+                    "organizationId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Quotation",
+                  "namespace": "dentistry"
+                }
+              },
+              "service": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "organizationId",
+                    "serviceId"
+                  ],
+                  "targetFields": [
+                    "organizationId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "DentalService",
+                  "namespace": "dentistry"
+                }
+              },
+              "treatmentProcedures": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "quotationItemId"
+                  ]
+                },
+                "to": {
+                  "model": "TreatmentProcedure",
+                  "namespace": "dentistry"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "basePriceMinor": {
+                  "column": "basePriceMinor"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "description": {
+                  "column": "description"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "organizationId": {
+                  "column": "organizationId"
+                },
+                "position": {
+                  "column": "position"
+                },
+                "quantity": {
+                  "column": "quantity"
+                },
+                "quotationId": {
+                  "column": "quotationId"
+                },
+                "serviceCode": {
+                  "column": "serviceCode"
+                },
+                "serviceId": {
+                  "column": "serviceId"
+                },
+                "serviceName": {
+                  "column": "serviceName"
+                },
+                "unitPriceMinor": {
+                  "column": "unitPriceMinor"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "dentistry",
+              "table": "QuotationItem"
+            }
+          },
           "Radiograph": {
             "fields": {
               "clinicalFileId": {
@@ -6122,6 +6620,13 @@
                   "kind": "scalar"
                 }
               },
+              "quotationId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
               "serviceId": {
                 "nullable": true,
                 "type": {
@@ -6258,6 +6763,25 @@
                   "namespace": "dentistry"
                 }
               },
+              "quotation": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "organizationId",
+                    "patientId",
+                    "quotationId"
+                  ],
+                  "targetFields": [
+                    "organizationId",
+                    "patientId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Quotation",
+                  "namespace": "dentistry"
+                }
+              },
               "service": {
                 "cardinality": "N:1",
                 "on": {
@@ -6313,6 +6837,9 @@
                 },
                 "practitionerMembershipId": {
                   "column": "practitionerMembershipId"
+                },
+                "quotationId": {
+                  "column": "quotationId"
                 },
                 "serviceId": {
                   "column": "serviceId"
@@ -6385,6 +6912,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "quotationItemId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
                   "kind": "scalar"
                 }
               },
@@ -6461,6 +6995,23 @@
                   "namespace": "dentistry"
                 }
               },
+              "quotationItem": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "organizationId",
+                    "quotationItemId"
+                  ],
+                  "targetFields": [
+                    "organizationId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "QuotationItem",
+                  "namespace": "dentistry"
+                }
+              },
               "treatment": {
                 "cardinality": "N:1",
                 "on": {
@@ -6503,6 +7054,9 @@
                 },
                 "position": {
                   "column": "position"
+                },
+                "quotationItemId": {
+                  "column": "quotationItemId"
                 },
                 "rowVersion": {
                   "column": "rowVersion"
@@ -11415,6 +11969,376 @@
                 }
               ]
             },
+            "Quotation": {
+              "checks": [
+                {
+                  "expression": "\"convertedAt\" IS NULL OR (\"status\" = 'ISSUED' AND \"patientId\" IS NOT NULL)",
+                  "name": "quotation_conversion_663b9aa8",
+                  "prefix": "quotation_conversion"
+                },
+                {
+                  "expression": "\"status\" IN ('DRAFT','ISSUED','REJECTED','CANCELED') AND ((\"number\" IS NULL AND \"issuedAt\" IS NULL AND \"status\" IN ('DRAFT','CANCELED')) OR (\"number\" IS NOT NULL AND \"number\" > 0 AND \"issuedAt\" IS NOT NULL AND \"status\" <> 'DRAFT'))",
+                  "name": "quotation_status_36afec04",
+                  "prefix": "quotation_status"
+                },
+                {
+                  "expression": "\"totalMinor\" >= 0 AND \"currency\" ~ '^[A-Z]{3}$' AND length(btrim(\"title\")) > 0 AND \"rowVersion\" > 0",
+                  "name": "quotation_values_ef89e36e",
+                  "prefix": "quotation_values"
+                }
+              ],
+              "columns": {
+                "convertedAt": {
+                  "codecId": "pg/timestamptz@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "createdByMembershipId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "currency": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "issuedAt": {
+                  "codecId": "pg/timestamptz@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "issuerContact": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "issuerName": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "issuerTimeZone": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "notes": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "number": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "organizationId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "patientId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": true
+                },
+                "patientName": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "rowVersion": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 1
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "DRAFT"
+                  },
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "title": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "totalMinor": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "updatedByMembershipId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": true
+                },
+                "validUntilDate": {
+                  "codecId": "pg/date@1",
+                  "nativeType": "date",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "organizationId",
+                      "patientId"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "Quotation"
+                  },
+                  "target": {
+                    "columns": [
+                      "organizationId",
+                      "id"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "Patient"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "organizationId",
+                    "patientId"
+                  ],
+                  "name": "Quotation_organizationId_patientId_idx_7c150195",
+                  "prefix": "Quotation_organizationId_patientId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "organizationId",
+                    "createdAt"
+                  ],
+                  "name": "quotation_created_idx_c52d1cc3",
+                  "prefix": "quotation_created_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "organizationId",
+                    "number"
+                  ],
+                  "name": "quotation_number_uidx_7925fbc5",
+                  "prefix": "quotation_number_uidx",
+                  "unique": true
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "organizationId",
+                    "id"
+                  ]
+                },
+                {
+                  "columns": [
+                    "organizationId",
+                    "patientId",
+                    "id"
+                  ]
+                }
+              ]
+            },
+            "QuotationItem": {
+              "checks": [
+                {
+                  "expression": "\"basePriceMinor\" >= 0 AND \"unitPriceMinor\" >= 0 AND \"quantity\" > 0 AND \"position\" >= 0",
+                  "name": "quotation_item_values_64c5009a",
+                  "prefix": "quotation_item_values"
+                }
+              ],
+              "columns": {
+                "basePriceMinor": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "description": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "organizationId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "position": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "quantity": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "quotationId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "serviceCode": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "serviceId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "serviceName": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "unitPriceMinor": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "organizationId",
+                      "quotationId"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "QuotationItem"
+                  },
+                  "target": {
+                    "columns": [
+                      "organizationId",
+                      "id"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "Quotation"
+                  }
+                },
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "organizationId",
+                      "serviceId"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "QuotationItem"
+                  },
+                  "target": {
+                    "columns": [
+                      "organizationId",
+                      "id"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "DentalService"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "organizationId",
+                    "quotationId"
+                  ],
+                  "name": "QuotationItem_organizationId_quotationId_idx_d1620550",
+                  "prefix": "QuotationItem_organizationId_quotationId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "organizationId",
+                    "serviceId"
+                  ],
+                  "name": "QuotationItem_organizationId_serviceId_idx_8c10b794",
+                  "prefix": "QuotationItem_organizationId_serviceId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "quotationId",
+                    "position"
+                  ],
+                  "name": "quotation_item_position_uidx_fb2bd578",
+                  "prefix": "quotation_item_position_uidx",
+                  "unique": true
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "organizationId",
+                    "id"
+                  ]
+                }
+              ]
+            },
             "Radiograph": {
               "checks": [
                 {
@@ -11627,6 +12551,11 @@
                   "nativeType": "uuid",
                   "nullable": true
                 },
+                "quotationId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": true
+                },
                 "serviceId": {
                   "codecId": "pg/uuid@1",
                   "nativeType": "uuid",
@@ -11663,6 +12592,27 @@
                 }
               },
               "foreignKeys": [
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "organizationId",
+                      "patientId",
+                      "quotationId"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "Treatment"
+                  },
+                  "target": {
+                    "columns": [
+                      "organizationId",
+                      "patientId",
+                      "id"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "Quotation"
+                  }
+                },
                 {
                   "onDelete": "restrict",
                   "source": {
@@ -11706,6 +12656,16 @@
                 {
                   "columns": [
                     "organizationId",
+                    "patientId",
+                    "quotationId"
+                  ],
+                  "name": "Treatment_organizationId_patientId_quotationId_idx_7c65295d",
+                  "prefix": "Treatment_organizationId_patientId_quotationId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "organizationId",
                     "serviceId"
                   ],
                   "name": "Treatment_organizationId_serviceId_idx_8c10b794",
@@ -11737,6 +12697,11 @@
                 ]
               },
               "uniques": [
+                {
+                  "columns": [
+                    "quotationId"
+                  ]
+                },
                 {
                   "columns": [
                     "organizationId",
@@ -11829,6 +12794,11 @@
                   "nativeType": "int4",
                   "nullable": false
                 },
+                "quotationItemId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": true
+                },
                 "rowVersion": {
                   "codecId": "pg/int4@1",
                   "default": {
@@ -11880,6 +12850,26 @@
               },
               "foreignKeys": [
                 {
+                  "name": "treatment_procedure_quotation_item_fk",
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "organizationId",
+                      "quotationItemId"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "TreatmentProcedure"
+                  },
+                  "target": {
+                    "columns": [
+                      "organizationId",
+                      "id"
+                    ],
+                    "namespaceId": "dentistry",
+                    "tableName": "QuotationItem"
+                  }
+                },
+                {
                   "name": "treatment_procedure_treatment_fk",
                   "onDelete": "restrict",
                   "source": {
@@ -11911,6 +12901,24 @@
                   ],
                   "name": "TreatmentProcedure_organizationId_patientId_treatmentI_dd20ff46",
                   "prefix": "TreatmentProcedure_organizationId_patientId_treatmentI",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "organizationId",
+                    "quotationItemId"
+                  ],
+                  "name": "TreatmentProcedure_organizationId_quotationItemId_idx_e17bd799",
+                  "prefix": "TreatmentProcedure_organizationId_quotationItemId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "treatmentId",
+                    "quotationItemId"
+                  ],
+                  "name": "treatment_procedure_quotation_item_idx_508dab1c",
+                  "prefix": "treatment_procedure_quotation_item_idx",
                   "unique": false
                 },
                 {
@@ -11958,10 +12966,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d815e5f600b8067700eea77e581e770c498f3dd4d7cf52cc47c3bb87625bdd92"
+    "storageHash": "9ed4b3d8fa4b188b0662088ab44ee0e5bf0a67ac5eb1003958a554c2d209df5b"
   },
   "execution": {
-    "executionHash": "d304a9db39124c8da691055c2c548b1d130a6e8412d4bb952aa55b920bebb5a0",
+    "executionHash": "8569265de63db78f5514052213beed39596df742f9565781c103bddb1e0f31a7",
     "mutations": {
       "defaults": [
         {
@@ -12604,6 +13612,58 @@
             "column": "updatedAt",
             "namespace": "core",
             "table": "Plan"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv7",
+            "kind": "generator"
+          },
+          "ref": {
+            "column": "id",
+            "namespace": "dentistry",
+            "table": "Quotation"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "column": "updatedAt",
+            "namespace": "dentistry",
+            "table": "Quotation"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv7",
+            "kind": "generator"
+          },
+          "ref": {
+            "column": "id",
+            "namespace": "dentistry",
+            "table": "QuotationItem"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "column": "updatedAt",
+            "namespace": "dentistry",
+            "table": "QuotationItem"
           }
         },
         {

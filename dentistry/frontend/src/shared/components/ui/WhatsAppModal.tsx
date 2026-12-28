@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { useState, useEffect, useRef } from "react";
 import {
   DentalWhatsAppContext,
@@ -192,10 +193,11 @@ export function WhatsAppModal({
             </div>
           </div>
           <button
+            aria-label="Cerrar" type="button"
             onClick={onClose}
             className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--muted)] hover:bg-[var(--background)] hover:text-[var(--foreground)] transition-colors"
           >
-            ✕
+            <Icon name="close" />
           </button>
         </div>
 
@@ -230,10 +232,10 @@ export function WhatsAppModal({
           {/* Context pill */}
           <div className="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5 flex items-center justify-between text-xs font-mono text-[var(--muted)]">
             <span className="truncate">
-              📅 {context.dateStr} · ⏰ {context.timeStr}
+              <Icon name="calendar" /> {context.dateStr} · <Icon name="clock" /> {context.timeStr}
             </span>
             <span className="truncate font-semibold text-[var(--foreground)] ml-2">
-              🦷 {context.serviceName}
+              <Icon name="molar" /> {context.serviceName}
             </span>
           </div>
 
@@ -248,7 +250,7 @@ export function WhatsAppModal({
                 onClick={handleCopy}
                 className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
               >
-                {copied ? "✓ Copiado" : "Copiar texto"}
+                <Icon name={copied ? "check" : "copy"} /> {copied ? "Copiado" : "Copiar texto"}
               </button>
             </div>
             <textarea

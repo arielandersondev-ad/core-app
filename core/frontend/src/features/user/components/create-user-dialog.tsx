@@ -1,5 +1,6 @@
 'use client';
 
+import { useToasts } from "@app/ui/notifications";
 import { CreateUserForm, type CreateUserAssignment } from '@/features/user/components/forms/create-user-form';
 import { Modal } from '@/shared/components/ui/Modal';
 
@@ -15,6 +16,7 @@ export function CreateUserDialog({
   onClose,
   initialAssignment,
 }: CreateUserDialogProps) {
+  const { pushToast } = useToasts();
   return (
     <Modal
       open={open}
@@ -26,7 +28,7 @@ export function CreateUserDialog({
       {open && (
         <CreateUserForm
           onCancel={onClose}
-          onCreated={onClose}
+          onCreated={() => { onClose(); pushToast("Usuario creado."); }}
           initialAssignment={initialAssignment}
         />
       )}

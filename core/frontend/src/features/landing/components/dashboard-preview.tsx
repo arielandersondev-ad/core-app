@@ -1,3 +1,4 @@
+import { Icon } from "@app/ui/icons";
 import { CrowAntBrand } from "@/shared/components/brand/CrowAntBrand";
 
 const appointments = [
@@ -11,7 +12,7 @@ export function DashboardPreview() {
   return (
     <div className="relative mx-auto w-full max-w-[1120px]" aria-label="Vista ilustrativa del panel de Dentistry">
       <div className="absolute -inset-12 -z-10 bg-[radial-gradient(circle_at_center,var(--primary-subtle),transparent_68%)] opacity-40 blur-3xl" />
-      <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-[0_30px_100px_rgba(0,0,0,0.24)]">
+      <div className="overflow-hidden ui-surface shadow-[0_30px_100px_rgba(0,0,0,0.24)]">
         <div className="flex h-12 items-center gap-2 border-b border-border px-4 sm:px-6">
           <span className="size-2 rounded-full bg-danger/70" />
           <span className="size-2 rounded-full bg-warning/70" />
@@ -44,7 +45,7 @@ export function DashboardPreview() {
           <div className="min-w-0 p-5 sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">Dentistry</p>
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary"><Icon name="dentistry" /> Dentistry</p>
                 <h3 className="mt-2 font-display text-2xl font-semibold sm:text-3xl">Agenda de hoy</h3>
                 <p className="mt-1 text-sm text-muted">Tu equipo y tus pacientes, coordinados.</p>
               </div>
@@ -91,7 +92,7 @@ export function DashboardPreview() {
         </div>
       </div>
 
-      <div className="absolute -bottom-6 -right-2 hidden w-52 rounded-lg border border-border bg-surface-elevated p-4 shadow-2xl sm:block lg:-right-8">
+      <div className="absolute -bottom-6 -right-2 hidden w-52 ui-float p-4 shadow-2xl sm:block lg:-right-8">
         <div className="flex items-center justify-between">
           <span className="text-xs text-muted">Actividad semanal</span>
           <span className="size-2 rounded-full bg-primary" />

@@ -1,3 +1,4 @@
+import { NotificationProvider } from "@app/ui/notifications";
 import type { ReactNode } from "react";
 import { AppShell } from "@/shared/components/layout/app-shell";
 import { redirect } from "next/navigation";
@@ -20,10 +21,12 @@ export default async function PlatformLayout({ children }: { children: ReactNode
   return (
     <AuthenticatedSessionProvider session={session}>
       <QueryProvider key={sessionScope}>
-        {/* Altas de cita y paciente abribles con datos desde cualquier pantalla; la paleta (Ctrl+K) las usa. */}
-        <GlobalModalHost>
-          <CommandPaletteProvider><AppShell>{children}</AppShell></CommandPaletteProvider>
-        </GlobalModalHost>
+        <NotificationProvider>
+          {/* Altas de cita y paciente abribles con datos desde cualquier pantalla; la paleta (Ctrl+K) las usa. */}
+          <GlobalModalHost>
+            <CommandPaletteProvider><AppShell>{children}</AppShell></CommandPaletteProvider>
+          </GlobalModalHost>
+        </NotificationProvider>
       </QueryProvider>
     </AuthenticatedSessionProvider>
   );

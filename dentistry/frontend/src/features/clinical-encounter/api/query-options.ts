@@ -186,6 +186,8 @@ export function clinicalEncounterCreateOptions(client: QueryClient, session: Cur
           queryKey: clinicalEncounterQueryKeys.lists(encounter.patientId),
         }),
         invalidatePatientDetail(client, encounter.patientId),
+        client.invalidateQueries({ queryKey: clinicalEncounterQueryKeys.referenceData(encounter.patientId) }),
+        invalidateBilling(client, encounter.patientId),
         ...(encounter.appointmentId ? [invalidateAppointments(client)] : []),
       ]);
     },
@@ -238,6 +240,7 @@ export function clinicalEncounterCompleteOptions(
           queryKey: clinicalEncounterQueryKeys.lists(patientId),
         }),
         invalidatePatientDetail(client, patientId),
+        client.invalidateQueries({ queryKey: clinicalEncounterQueryKeys.referenceData(patientId) }),
         invalidateBilling(client, patientId),
         ...(encounter.appointmentId ? [invalidateAppointments(client)] : []),
       ]);
@@ -266,6 +269,7 @@ export function clinicalEncounterVoidOptions(
           queryKey: clinicalEncounterQueryKeys.lists(patientId),
         }),
         invalidatePatientDetail(client, patientId),
+        client.invalidateQueries({ queryKey: clinicalEncounterQueryKeys.referenceData(patientId) }),
         invalidateBilling(client, patientId),
       ]);
     },
@@ -292,6 +296,7 @@ export function clinicalEncounterAddProceduresOptions(
           queryKey: clinicalEncounterQueryKeys.lists(patientId),
         }),
         invalidatePatientDetail(client, patientId),
+        client.invalidateQueries({ queryKey: clinicalEncounterQueryKeys.referenceData(patientId) }),
         invalidateBilling(client, patientId),
       ]);
     },

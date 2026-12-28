@@ -759,6 +759,16 @@ test('PrismaAppointmentRepository: findByFilters y findById enriquecen citas con
 
   assert.equal(list.length, 2);
 
+  // IA-06. La disponibilidad también necesita citas iniciadas antes del rango.
+  const window = {
+    organizationId, authorizedBranchIds: [branchId],
+    startDate: new Date('2026-11-05T10:15:00Z'), endDate: new Date('2026-11-05T10:45:00Z'),
+  };
+  assert.ok(!(await repository.findByFilters(window)).some(row => row.id === appt2Id));
+  assert.ok((await repository.findByFilters({ ...window, overlaps: true })).some(row => row.id === appt2Id));
+  assert.ok(!(await repository.findByFilters({ ...window, overlaps: true,
+    startDate: new Date('2026-11-05T10:30:00Z') })).some(row => row.id === appt2Id));
+
   // Cita 1: Paciente
   const apt1 = list.find((a) => a.id === appt1Id);
   assert.ok(apt1);

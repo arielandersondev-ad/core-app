@@ -1,5 +1,6 @@
 'use client';
 
+import { useToasts } from "@app/ui/notifications";
 import { Modal } from '@/shared/components/ui/Modal';
 import { CreatePermissionForm } from './forms/create-permission-form';
 
@@ -9,6 +10,7 @@ type CreatePermissionDialogProps = {
 };
 
 export function CreatePermissionDialog({ open, onClose }: CreatePermissionDialogProps) {
+  const { pushToast } = useToasts();
   return (
     <Modal
       open={open}
@@ -17,7 +19,7 @@ export function CreatePermissionDialog({ open, onClose }: CreatePermissionDialog
       title="Crear permiso"
       description="Crea una capacidad reutilizable que luego podrás asignar a uno o más roles."
     >
-      <CreatePermissionForm onCancel={onClose} onCreated={onClose} />
+      <CreatePermissionForm onCancel={onClose} onCreated={() => { onClose(); pushToast("Permiso creado."); }} />
     </Modal>
   );
 }

@@ -37,7 +37,7 @@ export const targetOptions: { value: ClinicalEncounterTargetType; label: string 
   { value: "OTHER", label: targetTypeLabels.OTHER },
 ];
 
-const FDI_PATTERN = /^(1[1-8]|2[1-8]|3[1-8]|4[1-8]|5[1-5]|6[1-5]|7[1-5]|8[1-5])$/;
+export const FDI_PATTERN = /^(1[1-8]|2[1-8]|3[1-8]|4[1-8]|5[1-5]|6[1-5]|7[1-5]|8[1-5])$/;
 
 export const faceLabels: Record<string, string> = {
   M: "Mesial", D: "Distal", V: "Vestibular", P: "Palatina", L: "Lingual", I: "Incisal", O: "Oclusal",

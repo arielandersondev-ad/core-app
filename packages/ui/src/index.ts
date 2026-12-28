@@ -1,3 +1,5 @@
+export * from "./components/layout/NavigationRail";
+
 // Design System UI Primitives
 export * from "./components/ui/Icons";
 export * from "./components/ui/Button";

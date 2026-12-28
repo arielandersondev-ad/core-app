@@ -1,0 +1,419 @@
+[
+  {
+    "id": "column.dentistry.Quotation.convertedAt",
+    "label": "Add column \"convertedAt\" to \"Quotation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "column",
+        "name": "convertedAt",
+        "table": "Quotation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"convertedAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "Quotation",
+          "convertedAt"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"convertedAt\"",
+        "sql": "ALTER TABLE \"dentistry\".\"Quotation\" ADD COLUMN \"convertedAt\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"convertedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "Quotation",
+          "convertedAt"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.dentistry.Quotation.issuerContact",
+    "label": "Add column \"issuerContact\" to \"Quotation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "column",
+        "name": "issuerContact",
+        "table": "Quotation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"issuerContact\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "Quotation",
+          "issuerContact"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"issuerContact\"",
+        "sql": "ALTER TABLE \"dentistry\".\"Quotation\" ADD COLUMN \"issuerContact\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"issuerContact\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "Quotation",
+          "issuerContact"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.dentistry.Quotation.issuerName",
+    "label": "Add column \"issuerName\" to \"Quotation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "column",
+        "name": "issuerName",
+        "table": "Quotation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"issuerName\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "Quotation",
+          "issuerName"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"issuerName\"",
+        "sql": "ALTER TABLE \"dentistry\".\"Quotation\" ADD COLUMN \"issuerName\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"issuerName\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "Quotation",
+          "issuerName"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.dentistry.Quotation.issuerTimeZone",
+    "label": "Add column \"issuerTimeZone\" to \"Quotation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "column",
+        "name": "issuerTimeZone",
+        "table": "Quotation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"issuerTimeZone\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "Quotation",
+          "issuerTimeZone"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"issuerTimeZone\"",
+        "sql": "ALTER TABLE \"dentistry\".\"Quotation\" ADD COLUMN \"issuerTimeZone\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"issuerTimeZone\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "Quotation",
+          "issuerTimeZone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.dentistry.Treatment.quotationId",
+    "label": "Add column \"quotationId\" to \"Treatment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "column",
+        "name": "quotationId",
+        "table": "Treatment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"quotationId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "Treatment",
+          "quotationId"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"quotationId\"",
+        "sql": "ALTER TABLE \"dentistry\".\"Treatment\" ADD COLUMN \"quotationId\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"quotationId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "dentistry",
+          "Treatment",
+          "quotationId"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.Quotation.quotation_conversion_663b9aa8",
+    "label": "Add check constraint \"quotation_conversion_663b9aa8\" on \"Quotation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "checkConstraint",
+        "name": "quotation_conversion_663b9aa8",
+        "table": "Quotation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"quotation_conversion_663b9aa8\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "quotation_conversion_663b9aa8",
+          "dentistry",
+          "\"dentistry\".\"Quotation\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"quotation_conversion_663b9aa8\"",
+        "sql": "ALTER TABLE \"dentistry\".\"Quotation\" ADD CONSTRAINT \"quotation_conversion_663b9aa8\" CHECK (\"convertedAt\" IS NULL OR (\"status\" = 'ISSUED' AND \"patientId\" IS NOT NULL))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"quotation_conversion_663b9aa8\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "quotation_conversion_663b9aa8",
+          "dentistry",
+          "\"dentistry\".\"Quotation\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Quotation.Quotation_organizationId_patientId_id_key",
+    "label": "Add unique constraint on \"Quotation\" (organizationId, patientId, id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "unique",
+        "name": "Quotation_organizationId_patientId_id_key",
+        "table": "Quotation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Quotation_organizationId_patientId_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Quotation_organizationId_patientId_id_key",
+          "dentistry",
+          "\"dentistry\".\"Quotation\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Quotation_organizationId_patientId_id_key\"",
+        "sql": "ALTER TABLE \"dentistry\".\"Quotation\" ADD CONSTRAINT \"Quotation_organizationId_patientId_id_key\" UNIQUE (\"organizationId\", \"patientId\", \"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"Quotation_organizationId_patientId_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Quotation_organizationId_patientId_id_key",
+          "dentistry",
+          "\"dentistry\".\"Quotation\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Treatment.Treatment_quotationId_key",
+    "label": "Add unique constraint on \"Treatment\" (quotationId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "unique",
+        "name": "Treatment_quotationId_key",
+        "table": "Treatment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Treatment_quotationId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Treatment_quotationId_key",
+          "dentistry",
+          "\"dentistry\".\"Treatment\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Treatment_quotationId_key\"",
+        "sql": "ALTER TABLE \"dentistry\".\"Treatment\" ADD CONSTRAINT \"Treatment_quotationId_key\" UNIQUE (\"quotationId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"Treatment_quotationId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Treatment_quotationId_key",
+          "dentistry",
+          "\"dentistry\".\"Treatment\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Treatment.Treatment_organizationId_patientId_quotationId_idx_7c65295d",
+    "label": "Create index \"Treatment_organizationId_patientId_quotationId_idx_7c65295d\" on \"Treatment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "index",
+        "name": "Treatment_organizationId_patientId_quotationId_idx_7c65295d",
+        "table": "Treatment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Treatment_organizationId_patientId_quotationId_idx_7c65295d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"Treatment_organizationId_patientId_quotationId_idx_7c65295d\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Treatment_organizationId_patientId_quotationId_idx_7c65295d\"",
+        "sql": "CREATE INDEX \"Treatment_organizationId_patientId_quotationId_idx_7c65295d\" ON \"dentistry\".\"Treatment\" (\"organizationId\", \"patientId\", \"quotationId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Treatment_organizationId_patientId_quotationId_idx_7c65295d\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"Treatment_organizationId_patientId_quotationId_idx_7c65295d\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Treatment.Treatment_organizationId_patientId_quotationId_fkey",
+    "label": "Add foreign key \"Treatment_organizationId_patientId_quotationId_fkey\" on \"Treatment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "foreignKey",
+        "name": "Treatment_organizationId_patientId_quotationId_fkey",
+        "table": "Treatment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Treatment_organizationId_patientId_quotationId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Treatment_organizationId_patientId_quotationId_fkey",
+          "dentistry",
+          "\"dentistry\".\"Treatment\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Treatment_organizationId_patientId_quotationId_fkey\"",
+        "sql": "ALTER TABLE \"dentistry\".\"Treatment\"\nADD CONSTRAINT \"Treatment_organizationId_patientId_quotationId_fkey\"\nFOREIGN KEY (\"organizationId\", \"patientId\", \"quotationId\")\nREFERENCES \"dentistry\".\"Quotation\" (\"organizationId\", \"patientId\", \"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Treatment_organizationId_patientId_quotationId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Treatment_organizationId_patientId_quotationId_fkey",
+          "dentistry",
+          "\"dentistry\".\"Treatment\""
+        ]
+      }
+    ]
+  }
+]

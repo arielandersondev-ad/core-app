@@ -9,9 +9,8 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const COMPONENT = "src/shared/components/under-construction/UnderConstruction.tsx";
 const STYLES = "src/shared/components/under-construction/under-construction.module.css";
 
-test("HAG-100: Servicios e Inventario muestran la pantalla en construcción sin llamar a la API", () => {
+test("HAG-100: Inventario muestra la pantalla en construcción sin llamar a la API", () => {
   for (const [route, label] of [
-    ["src/app/(platform)/services/page.tsx", "Servicios"],
     ["src/app/(platform)/inventory/page.tsx", "Inventario"],
   ]) {
     const page = read(route);

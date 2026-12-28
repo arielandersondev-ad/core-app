@@ -1,10 +1,11 @@
+import { FDI_PATTERN } from "@/features/clinical-encounter/utils/procedures";
 import {
   normalizeAmountMinor,
   normalizePaymentMethod,
   registerPaymentHref,
   type PaymentPrefill,
 } from "@/features/billing/utils/payment-prefill";
-import type { CommandActionIntent, CommandIntent, CommandSlots } from "@/features/command-palette/types/command";
+import type { AgendaIntent, CommandActionIntent, CommandIntent, CommandSlots, ServiceIntent, TreatmentIntent, OdontogramIntent } from "@/features/command-palette/types/command";
 import {
   planAppointment,
   slotText,
@@ -19,10 +20,8 @@ import { agendaHref, validAgendaDate } from "@/modules/clinic/views/agenda/agend
 
 /**
  * Registro de la paleta de comandos (HAG-150/HAG-153): intent → manejador.
- * Cada manejador solo navega o abre un alta con datos; ninguno guarda nada. La
- * única escritura posible (crear la cita) ocurre tras pulsar «Confirmar» en la
- * tarjeta que devuelve `appointment.create`. El abono dictado solo precarga el
- * formulario de la cuenta del paciente.
+ * Los manejadores navegan o preparan una vista. Las escrituras requieren
+ * confirmación explícita en el formulario correspondiente.
  */
 
 /** Tipo de documento que usa el alta de paciente para la cédula (texto libre "CI"). */
@@ -45,6 +44,9 @@ export type CommandContext = {
 
 export type CommandOutcome =
   /** La acción ya navegó o abrió un modal: la paleta se cierra. */
+  | { kind: "agenda"; intent: AgendaIntent; slots: CommandSlots; patient: ResolvedPatient | null }
+  | { kind: "treatment"; intent: TreatmentIntent; slots: CommandSlots; patient: ResolvedPatient }
+  | { kind: "services"; intent: ServiceIntent; slots: CommandSlots; patient: ResolvedPatient | null }
   | { kind: "done" }
   | { kind: "message"; message: string }
   | { kind: "confirm"; draft: AppointmentDraft };
@@ -95,7 +97,75 @@ function patientNavigation(suffix: string, capability?: CommandCapability, forbi
   };
 }
 
+function agendaCommand(intent: AgendaIntent): CommandHandler {
+  const required = intent.startsWith("appointment.");
+  return {
+    patient: required ? "required" : "none",
+    run: (_context, slots, patient) => required && !patient
+      ? { kind: "message", message: COMMAND_MESSAGES.patientRequired }
+      : { kind: "agenda", intent, slots, patient: required ? patient : null },
+  };
+}
+
+function treatmentCommand(intent: TreatmentIntent): CommandHandler {
+  return {
+    patient: "required",
+    run: (_context, slots, patient) => patient
+      ? { kind: "treatment", intent, slots, patient }
+      : { kind: "message", message: COMMAND_MESSAGES.patientRequired },
+  };
+}
+
+function odontogramCommand(intent: OdontogramIntent): CommandHandler {
+  return {
+    patient: "required",
+    run: (context, slots, patient) => {
+      if (!patient) return { kind: "message", message: COMMAND_MESSAGES.patientRequired };
+      const tooth = slotText(slots, "toothNumber");
+      if ((tooth && !FDI_PATTERN.test(tooth)) || (!tooth && (intent === "odontogram.tooth" || intent === "odontogram.finding"))) {
+        return { kind: "message", message: "Indica una pieza válida de dos dígitos en nomenclatura FDI." };
+      }
+      const params = new URLSearchParams();
+      if (tooth) params.set("tooth", tooth);
+      if (intent === "odontogram.finding") params.set("mode", "finding");
+      if (intent === "odontogram.history") params.set("mode", "history");
+      context.navigate(patientPath(patient, "/odontogram") + (params.size ? "?" + params : ""));
+      return { kind: "done" };
+    },
+  };
+}
+
+function serviceCommand(intent: ServiceIntent): CommandHandler {
+  return {
+    patient: intent === "quotation.prepare" ? "optional" : "none",
+    run: (_context, slots, patient) => ({ kind: "services", intent, slots, patient }),
+  };
+}
+
 export const COMMAND_REGISTRY: Readonly<Record<CommandActionIntent, CommandHandler>> = {
+  "agenda.availability": agendaCommand("agenda.availability"),
+  "agenda.next": agendaCommand("agenda.next"),
+  "agenda.summary": agendaCommand("agenda.summary"),
+  "appointment.cancel": agendaCommand("appointment.cancel"),
+  "appointment.find": agendaCommand("appointment.find"),
+  "appointment.reschedule": agendaCommand("appointment.reschedule"),
+  "treatment.list": treatmentCommand("treatment.list"),
+  "treatment.create": treatmentCommand("treatment.create"),
+  "treatment.progress": treatmentCommand("treatment.progress"),
+  "treatment.pending": treatmentCommand("treatment.pending"),
+  "treatment.budget": treatmentCommand("treatment.budget"),
+  "treatment.balance": treatmentCommand("treatment.balance"),
+  "odontogram.open": odontogramCommand("odontogram.open"),
+  "odontogram.tooth": odontogramCommand("odontogram.tooth"),
+  "odontogram.history": odontogramCommand("odontogram.history"),
+  "odontogram.finding": odontogramCommand("odontogram.finding"),
+  "service.find": serviceCommand("service.find"),
+  "service.create": serviceCommand("service.create"),
+  "service.edit": serviceCommand("service.edit"),
+  "quotation.prepare": serviceCommand("quotation.prepare"),
+  "quotation.find": serviceCommand("quotation.find"),
+  "quotation.pdf": serviceCommand("quotation.pdf"),
+  "quotation.convert": serviceCommand("quotation.convert"),
   "patient.account": patientNavigation("/account"),
   "patient.open": patientNavigation(""),
   "patient.encounters": patientNavigation("/clinical-encounters"),

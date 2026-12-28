@@ -34,7 +34,7 @@ export function AppNavbar({ items }: AppNavbarProps) {
   const title = activeItem?.label ?? "CrowAnt Core";
 
   return (
-    <header className="flex h-16 shrink-0 items-center border-b border-border bg-surface/95 px-4 backdrop-blur lg:px-6">
+    <header className="flex h-16 shrink-0 items-center px-4 lg:px-[clamp(1rem,2.7vw,3rem)]">
       <div className="flex min-w-0 flex-1 items-center">
         <Link
           href="/dashboard"

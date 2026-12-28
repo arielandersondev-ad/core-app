@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon, IconButton } from "@app/ui/icons";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { requestJson } from "@/infrastructure/http/request-json";
@@ -24,7 +25,7 @@ const redirectMessages: Record<string, string> = {
   "different-account": "Selecciona la misma cuenta de Google que ya estaba vinculada.",
   "plan-unavailable": "El plan vigente de tu organización no incluye Google Calendar.",
 };
-const buttonClass = "min-h-10 rounded-md border border-border px-3 py-2 text-sm font-medium disabled:opacity-50";
+const buttonClass = "inline-flex items-center justify-center gap-2 min-h-11 rounded-md border border-border px-3 py-2 text-sm font-medium disabled:opacity-50";
 
 export function GoogleCalendarCard({ result, membershipId, organizationId }: {
   result?: string;
@@ -74,9 +75,18 @@ export function GoogleCalendarCard({ result, membershipId, organizationId }: {
   const canConnect = connection?.status === "DISCONNECTED" || (reconnect && (!paused || connection.cleanupPending));
 
   return (
-    <section aria-labelledby="google-calendar-heading" className="rounded-xl border border-border bg-surface p-4 sm:p-6">
-      <h2 id="google-calendar-heading" className="mb-1 font-display text-base font-semibold text-foreground">Google Calendar</h2>
-      <p className="mb-3 text-sm text-muted">Consulta tus próximas citas de Dentistry en un calendario separado.</p>
+    <section aria-labelledby="google-calendar-heading" className="ui-surface p-4 sm:p-6">
+      <h2 id="google-calendar-heading" className="mb-2 workspace-heading flex items-center gap-2">
+        <Icon name="googleCalendar" size={30} /> Google Calendar
+      </h2>
+      {connection?.available && (
+        <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-1 text-xs">
+          <Icon size={15} name={paused || reconnect || connection.errorCode ? "warning" : disconnecting ? "clock" : active ? "check" : "calendar"} />
+          {disconnecting ? "Desconectando" : paused ? "En pausa" : reconnect ? "Requiere reconexión"
+            : connection.errorCode === "SYNC_RETRYING" ? "Reintentando" : active ? "Conectado" : "Sin conectar"}
+        </span>
+      )}
+      <p className="mb-3 text-sm text-muted">Sincroniza tus citas en un calendario separado.</p>
       {(notice || redirectNotice) && <p role="status" className="mb-3 text-sm">{notice || redirectNotice}</p>}
       {connection?.accountEmail && <p className="mb-2 break-all text-sm">{connection.accountEmail}</p>}
       {connection?.lastSyncedAt && (
@@ -96,10 +106,10 @@ export function GoogleCalendarCard({ result, membershipId, organizationId }: {
       <div className="mt-3 flex flex-wrap gap-2">
         {canConnect && (
           <button type="button" className={buttonClass} disabled={busy} onClick={() => connect.mutate()}>
-            {reconnect ? "Reconectar Google Calendar" : "Conectar Google Calendar"}
+            <Icon name="google" /> {reconnect ? "Reconectar cuenta" : "Conectar cuenta"}
           </button>
         )}
-        {active && !paused && <button type="button" className={buttonClass} disabled={busy} onClick={() => operation.mutate("sync")}>Volver a sincronizar</button>}
+        {active && !paused && <IconButton name="refresh" label="Volver a sincronizar Google Calendar" disabled={busy} onClick={() => operation.mutate("sync")} />}
         {(active || reconnect) && !confirmDisconnect && (
           <button type="button" className={buttonClass} disabled={busy} onClick={() => {
             setRemoveUpcomingEvents(!reconnect);

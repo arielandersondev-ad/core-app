@@ -1,5 +1,6 @@
 'use client';
 
+import { Skeleton } from "@app/ui/skeleton";
 import { useMemo, useState } from 'react';
 import { useRoles } from '@/features/role/hooks/use-roles';
 import { OrganizationSelect } from '../components/organization-select';
@@ -16,24 +17,8 @@ import {
 import { usePermissions, useReplaceRolePermissions, useRolePermissions } from '../hooks/use-permissions';
 import { CreateRoleDialog } from '../components/create-role-dialog';
 import { CreatePermissionDialog } from '../components/create-permission-dialog';
-import type { PermissionGroup, PermissionItem } from '../types/role';
+import { groupPermissions } from '../data/permission-group-presentation';
 import { apiErrorMessage } from '@/infrastructure/http/api-error';
-
-function groupPermissions(permissions: readonly PermissionItem[]): PermissionGroup[] {
-  const groups = new Map<string, PermissionItem[]>();
-
-  for (const permission of permissions) {
-    const resource = permission.code.split(':', 1)[0] || 'other';
-    const current = groups.get(resource) ?? [];
-    current.push(permission);
-    groups.set(resource, current);
-  }
-
-  return [...groups.entries()].map(([key, items]) => ({
-    key,
-    permissions: items.sort((a, b) => a.code.localeCompare(b.code)),
-  }));
-}
 
 type PermissionSelection = { roleId: string; ids: Set<string> };
 
@@ -52,7 +37,7 @@ export default function RolePage() {
   const queryRolePermissions = useRolePermissions(selectedRoleId);
   const queryPermissions = usePermissions(Boolean(selectedRoleId));
   const replaceRolePermissions = useReplaceRolePermissions();
-  const permissionGroups = useMemo(
+  const permissionSections = useMemo(
     () => groupPermissions(queryPermissions.data ?? []),
     [queryPermissions.data],
   );
@@ -112,7 +97,7 @@ export default function RolePage() {
   }
 
   async function handleSavePermissions() {
-    if (!selectedRoleId) return;
+    if (!selectedRoleId || replaceRolePermissions.isPending) return;
 
     try {
       await replaceRolePermissions.mutateAsync({
@@ -166,10 +151,10 @@ export default function RolePage() {
 
   return (
     <section className="mx-auto w-full max-w-[1440px] p-4 md:p-8">
-      <header className="flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="mb-2 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-primary">Administración de acceso</p>
-          <h1 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
+          <p className="mb-2 text-xs font-medium text-primary">Administración de acceso</p>
+          <h1 className="ui-title text-foreground">
           Roles y permisos
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted">
@@ -186,7 +171,7 @@ export default function RolePage() {
       </header>
 
       {!organizationId && (
-        <div className="mt-8 flex min-h-72 rounded-lg border border-dashed border-border bg-surface">
+        <div className="mt-8 flex min-h-72 ui-surface border-dashed">
           <EmptyState
             message="Selecciona una organización"
             description="Elige una organización para consultar sus roles y comenzar a configurar permisos."
@@ -196,11 +181,7 @@ export default function RolePage() {
       )}
 
       {organizationId && query.isPending && (
-        <div role="status" className="mt-8 grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
-          <div className="h-80 animate-pulse rounded-lg border border-border bg-surface" />
-          <div className="h-96 animate-pulse rounded-lg border border-border bg-surface" />
-          <span className="sr-only">Cargando roles…</span>
-        </div>
+        <Skeleton layout="dashboard" message="Cargando roles…" />
       )}
 
       {organizationId && error && (
@@ -247,9 +228,7 @@ export default function RolePage() {
               />
             </PullToRefresh>
             {selectedRole && (queryPermissions.isPending || queryRolePermissions.isPending) ? (
-              <div role="status" className="h-96 animate-pulse rounded-lg border border-border bg-surface">
-                <span className="sr-only">Cargando permisos…</span>
-              </div>
+              <Skeleton layout="dashboard" message="Cargando permisos…" />
             ) : selectedRole && permissionsError ? (
               <div role="alert" className="rounded-md border border-danger/30 bg-danger-subtle p-4 text-sm text-danger">
                 {permissionsError}
@@ -263,11 +242,12 @@ export default function RolePage() {
               </div>
             ) : (
               <PermissionEditorPanel
+                key={selectedRoleId}
                 roleName={selectedRole?.name}
                 roleCode={selectedRole?.code}
                 readOnly={selectedRole?.organizationId === null}
                 isEditing={isEditingPermissions}
-                permissionGroups={permissionGroups}
+                permissionSections={permissionSections}
                 selectedPermissionIds={selectedPermissionIds}
                 totalPermissions={queryPermissions.data?.length ?? 0}
                 hasChanges={hasChanges}

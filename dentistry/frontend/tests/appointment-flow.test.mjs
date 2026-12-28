@@ -257,7 +257,7 @@ test('Frontend UI: genera contexto de WhatsApp exacto para paciente y para perso
 // ============================================================================
 
 test('Frontend BFF Proxy: valida la lista blanca de rutas permitidas para citas, personas y profesionales', async (t) => {
-  // Se ejercita el proxy real: una lista copiada aquí se desincroniza (p.ej. `services`, retirado en HAG-95).
+  // Se ejercita el proxy real: una lista copiada aquí se desincroniza.
   const { proxyToDentistry } = createBffLoader()('src/infrastructure/http/dentistry-proxy.ts');
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url) => {
@@ -276,6 +276,18 @@ test('Frontend BFF Proxy: valida la lista blanca de rutas permitidas para citas,
   const testId = randomUUID();
 
   const allowed = [
+    ['GET', 'quotations'],
+    ['POST', 'quotations'],
+    ['GET', `quotations/${testId}`],
+    ['PATCH', `quotations/${testId}`],
+    ['POST', `quotations/${testId}/issue`],
+    ['POST', `quotations/${testId}/convert`],
+    ['POST', `quotations/${testId}/reject`],
+    ['POST', `quotations/${testId}/cancel`],
+    ['GET', 'services'],
+    ['GET', `services/${testId}`],
+    ['POST', 'services'],
+    ['PATCH', `services/${testId}`],
     ['GET', 'appointments'],
     ['POST', 'appointments'],
     ['GET', `appointments/${testId}`],
@@ -297,14 +309,26 @@ test('Frontend BFF Proxy: valida la lista blanca de rutas permitidas para citas,
     ['DELETE', 'appointments'],
     ['PUT', `appointments/${testId}`],
     ['GET', 'appointments/../../admin'],
-    ['GET', 'services'],
-    ['GET', `services/${testId}`],
+    ['DELETE', `quotations/${testId}`],
+    ['POST', `quotations/${testId}/invalid`],
+    ['DELETE', `services/${testId}`],
     ['POST', 'users'],
   ];
   for (const [method, target] of rejected) {
     assert.notEqual((await send(method, target)).status, 200, `${method} ${target}`);
   }
   assert.equal(calls.length, allowed.length, 'las rutas no permitidas no llegan al backend');
+  const pdfPath = `quotations/${testId}/pdf`;
+  assert.equal((await send('GET', pdfPath)).status, 502, 'un JSON exitoso no es un PDF');
+  globalThis.fetch.mock.mockImplementation(async () => new Response('%PDF-documento', {
+    headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="COT-000001.pdf"' },
+  }));
+  const pdf = await send('GET', pdfPath);
+  assert.equal(pdf.headers.get('cache-control'), 'private, no-store');
+  assert.match(pdf.headers.get('content-disposition'), /COT-000001/);
+  assert.equal(await pdf.text(), '%PDF-documento');
+  assert.equal((await send('GET', 'services')).status, 502);
+  assert.equal((await send('POST', pdfPath)).status, 404);
 });
 
 // ============================================================================
@@ -614,8 +638,8 @@ test('HAG-52: Agenda.tsx implementa timeline vertical en 2 columnas, tarjetas de
   assert.match(content, /durationMin/, 'Debe calcular durationMin de la cita');
   assert.match(
     content,
-    /flex-1\s+min-w-0\s+rounded-2xl[\s\S]*?bg-\[var\(--surface-elevated\)\]/,
-    'Tarjeta debe tener rounded-2xl, border, surface-elevated y p-4',
+    /flex-1\s+min-w-0\s+rounded-2xl\s+p-4[^}]*?ui-surface hover:border-primary/,
+    'La tarjeta de cita usa la superficie compartida, redondeo y espaciado propios',
   );
 
   // 3. La duración solo acompaña a las acciones de la cita desplegada.
@@ -933,7 +957,7 @@ test('HAG-83 Frontend: TanStack Query en Agenda.tsx y CreateAppointmentModal con
   // 3. Estado de Carga Declarativo con skeleton y mensaje amigable
   assert.match(
     agendaContent,
-    /isLoading\s*\?[\s\S]*?Cargando agenda de citas\.\.\./,
+    /isLoading && !isError && !dayAppts\.length\) return <Skeleton layout="agenda" message="Cargando agenda de citas…"/,
     'Agenda.tsx debe renderizar mensaje y skeleton amigable en isLoading',
   );
 

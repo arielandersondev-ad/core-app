@@ -45,15 +45,13 @@ export const NAV_ITEMS: readonly {
     href: "/agenda",
     icon: Icons.agenda,
   },
-  // HAG-100: Servicios e Inventario aún no tienen funcionalidad; muestran una
-  // pantalla en construcción. No dependen del plan porque no exponen nada.
   {
     section: "servicios",
-    module: null,
+    module: "services",
     label: "Servicios",
     href: "/services",
     icon: Icons.services,
-    comingSoon: true,
+    permission: "dentistry:services:read",
   },
   {
     section: "inventario",

@@ -19,15 +19,16 @@ function appointmentInstant(value: string, original: string, timeZone: string): 
   return date && time ? wallTimeToInstant(date, time, timeZone) : null;
 }
 
-export function EditAppointmentDetails({ appointment, rowVersion, timeZone, onCancel, onSaved }: {
+export function EditAppointmentDetails({ appointment, initialSchedule, rowVersion, timeZone, onCancel, onSaved }: {
   appointment: AppointmentDto;
+  initialSchedule?: Pick<AppointmentDto, "scheduledStartAt" | "scheduledEndAt">;
   rowVersion: number;
   timeZone: string;
   onCancel: () => void;
   onSaved: (appointment: AppointmentDto) => void;
 }) {
-  const [start, setStart] = useState(() => branchWallTime(appointment.scheduledStartAt, timeZone));
-  const [end, setEnd] = useState(() => branchWallTime(appointment.scheduledEndAt, timeZone));
+  const [start, setStart] = useState(() => branchWallTime((initialSchedule ?? appointment).scheduledStartAt, timeZone));
+  const [end, setEnd] = useState(() => branchWallTime((initialSchedule ?? appointment).scheduledEndAt, timeZone));
   const [practitionerId, setPractitionerId] = useState(appointment.practitionerMembershipId ?? "");
   const [reason, setReason] = useState(appointment.reason ?? "");
   const [validationError, setValidationError] = useState<string | null>(null);

@@ -1,22 +1,24 @@
+import { Icon } from "@app/ui/icons";
+import { AnthillBackground } from "@app/ui/anthill";
+import { BrandMark } from "@/shared/components/layout/brand-mark";
 import Link from "next/link";
 import { PRODUCT_NAME } from "@/shared/brand/brand";
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] flex flex-col justify-between">
+    <div className="workspace min-h-dvh overflow-y-auto text-[var(--foreground)] flex flex-col justify-between">
+      <AnthillBackground />
       {/* Header */}
-      <header className="h-16 border-b border-[var(--border)] px-6 flex items-center justify-between bg-[var(--surface)]">
+      <header className="ui-surface mx-3 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-3xl p-3 sm:mx-6 sm:mt-6 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center text-white text-lg">
-            🦷
-          </div>
+          <BrandMark />
           <span className="font-display font-bold text-base">
             {PRODUCT_NAME}
           </span>
         </div>
         <Link
           href="/login"
-          className="h-9 px-4 bg-[var(--primary)] text-[var(--primary-foreground)] rounded-xl text-xs font-semibold flex items-center"
+          className="h-9 px-4 bg-[var(--primary)] text-[var(--primary-foreground)] ui-button ui-button--primary text-xs font-semibold flex items-center"
         >
           Acceso Equipo
         </Link>
@@ -24,10 +26,10 @@ export default function LandingPage() {
 
       {/* Hero */}
       <main className="flex-1 flex flex-col items-center justify-center p-6 text-center max-w-2xl mx-auto">
-        <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-mono font-semibold mb-4">
+        <span className="px-3 py-1 rounded-full bg-primary-subtle text-primary text-sm font-medium mb-4">
           Gestión clínica odontológica
         </span>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight mb-4">
+        <h1 className="workspace-title text-balance mb-4">
           Tu consultorio dental, en un solo lugar
         </h1>
         <p className="text-sm sm:text-base text-[var(--muted)] mb-8 leading-relaxed">
@@ -37,10 +39,10 @@ export default function LandingPage() {
 
         <Link
           href="/login"
-          className="w-full sm:w-auto h-12 px-6 bg-[var(--primary)] text-[var(--primary-foreground)] rounded-xl font-semibold flex items-center justify-center gap-2 shadow-sm"
+          className="w-full sm:w-auto h-12 px-6 bg-[var(--primary)] text-[var(--primary-foreground)] ui-button ui-button--primary font-semibold flex items-center justify-center gap-2 shadow-sm"
         >
           <span>Ingresar</span>
-          <span>→</span>
+          <Icon name="forward" />
         </Link>
       </main>
 

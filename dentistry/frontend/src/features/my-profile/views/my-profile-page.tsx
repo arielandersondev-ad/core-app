@@ -1,5 +1,7 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
+import { AnthillSettings } from "@app/ui/anthill";
 import { PageContainer, PageHeader } from "@/shared/components/layout";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 import { activeBranchLabel, organizationDisplayName } from "@/shared/session/display-names";
@@ -20,8 +22,8 @@ export function MyProfilePage({ calendarResult }: { calendarResult?: string }) {
     <PageContainer>
       <PageHeader title="Mi perfil" description="Datos de tu cuenta y seguridad de acceso." />
       <div className="grid gap-6 lg:grid-cols-2">
-        <section aria-labelledby="account-heading" className="rounded-xl border border-border bg-surface p-4 sm:p-6">
-          <h2 id="account-heading" className="mb-4 font-display text-base font-semibold text-foreground">Tu cuenta</h2>
+        <section aria-labelledby="account-heading" className="ui-surface p-4 sm:p-6">
+          <h2 id="account-heading" className="mb-4 workspace-heading"><Icon name="user" /> Tu cuenta</h2>
           <dl className="grid gap-3">
             {details.map(({ label, value }) => (
               <div key={label} className="min-w-0">
@@ -31,8 +33,8 @@ export function MyProfilePage({ calendarResult }: { calendarResult?: string }) {
             ))}
           </dl>
         </section>
-        <section aria-labelledby="password-heading" className="rounded-xl border border-border bg-surface p-4 sm:p-6">
-          <h2 id="password-heading" className="mb-1 font-display text-base font-semibold text-foreground">Cambiar contraseña</h2>
+        <section aria-labelledby="password-heading" className="ui-surface p-4 sm:p-6">
+          <h2 id="password-heading" className="mb-1 workspace-heading"><Icon name="key" /> Cambiar contraseña</h2>
           <p className="mb-4 text-xs text-muted">Al cambiarla se cierran tus otras sesiones abiertas.</p>
           <ChangePasswordForm />
         </section>
@@ -41,6 +43,7 @@ export function MyProfilePage({ calendarResult }: { calendarResult?: string }) {
           membershipId={session.context.membershipId}
           organizationId={session.context.organizationId}
         />
+        <div className="ui-surface p-4 sm:p-6"><AnthillSettings /></div>
       </div>
     </PageContainer>
   );

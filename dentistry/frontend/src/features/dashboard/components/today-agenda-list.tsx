@@ -14,7 +14,7 @@ type Props = {
 function StatusBadge({ row }: { row: TodayAgendaRow }) {
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 text-[10px] font-mono font-medium rounded-md whitespace-nowrap ${APPOINTMENT_STATUS_STYLES[row.status]}`}
+      className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-full ${APPOINTMENT_STATUS_STYLES[row.status]}`}
     >
       {APPOINTMENT_STATUS_LABELS[row.status]}
     </span>
@@ -28,23 +28,27 @@ function StatusBadge({ row }: { row: TodayAgendaRow }) {
 export function TodayAgendaList({ rows, onOpen }: Props) {
   return (
     <>
-      <ul className="divide-y divide-[var(--border)] sm:hidden">
+      <ul className="divide-y divide-[var(--panel-line)] @2xl:hidden">
         {rows.map((row) => (
           <li key={row.id}>
             <button
               type="button"
               onClick={() => onOpen(row.id)}
-              className="flex w-full min-h-14 items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--background)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary)]/40"
+              className="flex w-full min-h-14 items-start gap-2 px-0.5 py-3 text-left transition-colors hover:bg-[var(--background)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary)]/40"
             >
-              <span className="w-12 shrink-0 pt-0.5 font-mono text-xs font-medium leading-tight text-[var(--foreground)]">
+              <span className="w-12 shrink-0 pt-0.5 tabular-nums text-xs font-medium leading-tight text-[var(--foreground)]">
                 {row.startTime}
                 <span className="block text-[var(--muted)]">{row.endTime}</span>
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="font-display text-sm font-semibold text-[var(--foreground)]">{row.patientName}</span>
-                {row.reasonLabel && <span className="truncate text-xs text-[var(--muted)]">{row.reasonLabel}</span>}
+                <span className="text-sm font-medium break-words text-[var(--foreground)]">
+                  {row.patientName}
+                </span>
+                {row.reasonLabel && (
+                  <span className="truncate text-xs text-[var(--muted)]">{row.reasonLabel}</span>
+                )}
               </span>
-              <span className="shrink-0 pt-0.5">
+              <span className="max-w-[42%] pt-0.5 text-right">
                 <StatusBadge row={row} />
               </span>
             </button>
@@ -52,33 +56,38 @@ export function TodayAgendaList({ rows, onOpen }: Props) {
         ))}
       </ul>
 
-      <div className="hidden overflow-x-auto sm:block">
+      <div className="hidden overflow-x-auto @2xl:block">
         <table className="w-full text-left">
           <thead>
-            <tr className="border-b border-[var(--border)] bg-[var(--background)]/50">
+            <tr className="border-b border-[var(--panel-line)]">
               {["Hora", "Paciente", "Motivo", "Estado"].map((heading) => (
-                <th
-                  key={heading}
-                  scope="col"
-                  className="px-4 py-3 text-[11px] font-mono uppercase tracking-wider text-[var(--muted)]"
-                >
+                <th key={heading} scope="col" className="px-4 py-3 text-xs font-medium text-[var(--muted)]">
                   {heading}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--border)]">
+          <tbody className="divide-y divide-[var(--panel-line)]">
             {rows.map((row) => (
               <tr
                 key={row.id}
                 onClick={() => onOpen(row.id)}
                 className="hover:bg-[var(--background)]/60 cursor-pointer transition-colors"
               >
-                <td className="px-4 py-3.5 text-xs font-mono font-medium text-[var(--foreground)] whitespace-nowrap">
+                <td className="px-4 py-3.5 text-sm tabular-nums font-medium text-[var(--foreground)] whitespace-nowrap">
                   {row.startTime} – {row.endTime}
                 </td>
-                <td className="px-4 py-3.5 text-sm font-display font-semibold text-[var(--foreground)]">
-                  {row.patientName}
+                <td className="px-4 py-3.5 text-sm font-medium text-[var(--foreground)]">
+                  <button
+                    type="button"
+                    className="cursor-pointer text-left hover:underline"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onOpen(row.id);
+                    }}
+                  >
+                    {row.patientName}
+                  </button>
                 </td>
                 <td className="px-4 py-3.5 text-sm text-[var(--muted)]">{row.reasonLabel ?? "—"}</td>
                 <td className="px-4 py-3.5">

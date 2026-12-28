@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@app/ui/icons";
 import { useState, useEffect, useRef } from "react";
 import { statusChangeErrorMessage } from "@/modules/clinic/utils/status-change-error";
 import { BottomSheet } from "@/shared/components/ui";
@@ -356,7 +357,7 @@ export function AppointmentDetailSheet({
             title="Opciones y cambios de estado"
             aria-label="Opciones y cambios de estado"
           >
-            <span className="text-base font-bold leading-none select-none">⋮</span>
+            <Icon name="more" />
           </button>}
 
           {/* Dropdown Kebab Menu */}
@@ -373,7 +374,7 @@ export function AppointmentDetailSheet({
                   onClick={() => handleMutateStatus("CONFIRMED")}
                   className="w-full text-left px-3 py-2 hover:bg-[var(--surface-subtle)] flex items-center gap-2 text-[var(--foreground)] transition-colors"
                 >
-                  <span className="text-emerald-600 font-bold">✓</span>
+                  <span className="text-emerald-600 font-bold"><Icon name="check" /></span>
                   <span>Confirmar turno</span>
                 </button>
               )}
@@ -384,8 +385,8 @@ export function AppointmentDetailSheet({
                   onClick={() => handleMutateStatus("WAITING_ROOM")}
                   className="w-full text-left px-3 py-2 hover:bg-[var(--surface-subtle)] flex items-center gap-2 text-[var(--foreground)] transition-colors"
                 >
-                  <span className="text-purple-600 font-bold">🛋</span>
-                  <span>Marcar en sala de espera</span>
+                  <span className="text-purple-600 font-bold"><Icon name="waiting" /></span>
+                  <span>En sala de espera</span>
                 </button>
               )}
 
@@ -395,7 +396,7 @@ export function AppointmentDetailSheet({
                   onClick={() => handleMutateStatus("IN_PROGRESS")}
                   className="w-full text-left px-3 py-2 hover:bg-[var(--surface-subtle)] flex items-center gap-2 text-[var(--foreground)] transition-colors"
                 >
-                  <span className="text-amber-600 font-bold">🦷</span>
+                  <span className="text-amber-600 font-bold"><Icon name="chair" /></span>
                   <span>Pasar a sillón</span>
                 </button>
               )}
@@ -406,8 +407,8 @@ export function AppointmentDetailSheet({
                   onClick={() => handleMutateStatus("COMPLETED")}
                   className="w-full text-left px-3 py-2 hover:bg-[var(--surface-subtle)] flex items-center gap-2 text-[var(--foreground)] transition-colors"
                 >
-                  <span className="text-zinc-600 font-bold">🏁</span>
-                  <span>Marcar cita como completada</span>
+                  <span className="text-zinc-600 font-bold"><Icon name="complete" /></span>
+                  <span>Completar cita</span>
                 </button>
               )}
 
@@ -417,8 +418,8 @@ export function AppointmentDetailSheet({
                   onClick={() => handleMutateStatus("NO_SHOW")}
                   className="w-full text-left px-3 py-2 hover:bg-[var(--surface-subtle)] flex items-center gap-2 text-[var(--foreground)] transition-colors"
                 >
-                  <span className="text-orange-600 font-bold">✕</span>
-                  <span>Marcar como no asistió</span>
+                  <span className="text-orange-600 font-bold"><Icon name="absent" /></span>
+                  <span>No asistió</span>
                 </button>
               )}
 
@@ -430,8 +431,8 @@ export function AppointmentDetailSheet({
                 onClick={handleTriggerPayment}
                 className="w-full text-left px-3 py-2 hover:bg-[var(--surface-subtle)] flex items-center gap-2 text-[var(--primary)] font-semibold transition-colors"
               >
-                <span>💳</span>
-                <span>Registrar cobro / pago</span>
+                <span><Icon name="pay" /></span>
+                <span>Registrar cobro</span>
               </button>
 
               <button
@@ -442,7 +443,7 @@ export function AppointmentDetailSheet({
                 <span className="w-3.5 h-3.5 flex items-center justify-center">
                   {Icons.whatsappReal}
                 </span>
-                <span>Enviar mensaje de WhatsApp</span>
+                <span>Enviar WhatsApp</span>
               </button>
 
               {currentStatus !== "CANCELED" && currentStatus !== "COMPLETED" && (
@@ -456,7 +457,7 @@ export function AppointmentDetailSheet({
                     }}
                     className="w-full text-left px-3 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 font-medium transition-colors"
                   >
-                    🚫 Cancelar cita...
+                    <Icon name="cancel" /> Cancelar cita...
                   </button>
                 </>
               )}
@@ -570,7 +571,7 @@ export function AppointmentDetailSheet({
                   </p>
                   <div className="flex items-center gap-3 text-[11px] text-[var(--muted)] tabular-nums mt-0.5">
                     {patientDetails?.phone && (
-                      <span>📞 {patientDetails.phone}</span>
+                      <span><Icon name="phone" /> {patientDetails.phone}</span>
                     )}
                     {patientDetails?.email && (
                       <span>✉ {patientDetails.email}</span>

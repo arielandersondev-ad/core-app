@@ -20,7 +20,7 @@ const hourOptions = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, index) => from + index);
 const label = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
 const selectClass =
-  "h-8 min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 text-xs text-[var(--foreground)]";
+  "ui-field h-9 min-w-0 rounded-full border border-border-strong px-3 text-xs text-[var(--foreground)]";
 
 /** Filtro por profesional (siempre) y rango horario de la grilla (solo con la grilla visible). */
 export function AgendaFilters({ toolbar, showHourRange }: { toolbar: AgendaToolbar; showHourRange: boolean }) {

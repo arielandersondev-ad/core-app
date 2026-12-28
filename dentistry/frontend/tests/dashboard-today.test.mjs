@@ -3,7 +3,7 @@ import test from "node:test";
 import { createSourceLoader } from "./support/load-source.mjs";
 
 const load = createSourceLoader();
-const { toTodayAgenda, summarizeToday, greetingAt, APPOINTMENT_STATUS_LABELS } = load(
+const { hourlyTotals, toTodayAgenda, summarizeToday, greetingAt, APPOINTMENT_STATUS_LABELS } = load(
   "src/features/dashboard/utils/today-agenda.ts",
 );
 
@@ -57,4 +57,17 @@ test("saludo según la hora de la organización y etiquetas de estado completas"
   for (const status of ["SCHEDULED", "CONFIRMED", "WAITING_ROOM", "IN_PROGRESS", "COMPLETED", "NO_SHOW", "CANCELED"]) {
     assert.ok(APPOINTMENT_STATUS_LABELS[status], status);
   }
+});
+
+test("el gráfico acumula por hora local, conserva citas simultáneas y abarca el día completo", () => {
+  const hours = hourlyTotals([
+    { startTime: "00:05", status: "COMPLETED" },
+    { startTime: "08:00", status: "SCHEDULED" },
+    { startTime: "08:00", status: "COMPLETED" },
+    { startTime: "23:59", status: "CONFIRMED" },
+  ]);
+  assert.deepEqual(hours[0], { hour: 0, total: 1, completed: 1 });
+  assert.deepEqual(hours[8], { hour: 8, total: 3, completed: 2 });
+  assert.deepEqual(hours.at(-1), { hour: 23, total: 4, completed: 2 });
+  assert.ok(hourlyTotals([]).every(({ total }) => total === 0));
 });

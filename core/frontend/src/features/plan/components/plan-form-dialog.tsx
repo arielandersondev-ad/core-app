@@ -1,5 +1,7 @@
 'use client';
 
+import { useDiscardChanges } from "@app/ui/confirm";
+import { Icon } from "@app/ui/icons";
 import { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -82,20 +84,21 @@ export function PlanFormDialog({ open, plan, onClose }: Props) {
 
   function close() { mutation.reset(); form.reset(defaults(plan)); onClose(); }
 
-  async function submit(values: PlanFormValues) {
+  function submit(values: PlanFormValues) {
     const common = {
       name: values.name, description: values.description || undefined, type: values.type,
       durationDays: values.durationDays, priceMinor: values.price === '' ? undefined : Math.round(Number(values.price) * 100),
       currency: values.currency.toUpperCase(),
       entitlements: toEntitlements(values, plan),
     };
-    if (plan) await update.mutateAsync({ id: plan.id, payload: { ...common, isActive: values.isActive } });
-    else await create.mutateAsync({ ...common, code: values.code.toUpperCase(), vertical: values.vertical });
-    close();
+    if (plan) update.mutate({ id: plan.id, payload: { ...common, isActive: values.isActive } }, { onSuccess: close });
+    else create.mutate({ ...common, code: values.code.toUpperCase(), vertical: values.vertical }, { onSuccess: close });
   }
 
+  const { requestClose, confirmation } = useDiscardChanges(form.formState.isDirty, mutation.isPending, close);
   return (
-    <Modal open={open} onClose={close} eyebrow="Catálogo de planes" title={plan ? 'Editar plan' : 'Crear plan'}
+    <>
+    <Modal open={open} onClose={requestClose} eyebrow="Catálogo de planes" title={plan ? 'Editar plan' : 'Crear plan'}
       description={plan ? 'El código y la vertical permanecen inmutables.' : 'Define la oferta que luego podrás asignar a una organización.'}>
       <form onSubmit={form.handleSubmit(submit)} className="flex min-h-0 flex-1 flex-col">
         <div className="grid flex-1 gap-5 overflow-y-auto p-5 sm:grid-cols-2 sm:p-6">
@@ -104,7 +107,7 @@ export function PlanFormDialog({ open, plan, onClose }: Props) {
           <div className="sm:col-span-2"><Input id="plan-name" label="Nombre" placeholder="Dentistry estándar" error={form.formState.errors.name?.message} {...form.register('name')} /></div>
           <div className="sm:col-span-2 flex flex-col gap-1">
             <Label htmlFor="plan-description">Descripción</Label>
-            <textarea id="plan-description" rows={3} className="w-full resize-none rounded-md border border-border bg-background px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/20" {...form.register('description')} />
+            <textarea id="plan-description" rows={3} className="w-full resize-none ui-field border border-border-strong px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/20" {...form.register('description')} />
             {form.formState.errors.description && <p className="text-[11px] text-danger">{form.formState.errors.description.message}</p>}
           </div>
           <Select id="plan-type" label="Tipo" {...form.register('type')}><option value="PUBLIC">Público</option><option value="CUSTOM">Personalizado</option></Select>
@@ -117,7 +120,7 @@ export function PlanFormDialog({ open, plan, onClose }: Props) {
               {PLAN_FEATURES.DENTISTRY.map((option) => (
                 <label key={option.code} className="flex items-center gap-2 text-sm">
                   <input type="checkbox" value={option.code} className="size-4 accent-primary" {...form.register('features')} />
-                  {option.label}
+                  {option.code === "googleCalendar" && <Icon name="googleCalendar" />} {option.label}
                 </label>
               ))}
             </div>
@@ -137,10 +140,12 @@ export function PlanFormDialog({ open, plan, onClose }: Props) {
           {mutation.isError && <p role="alert" className="sm:col-span-2 rounded-md border border-danger/30 bg-danger-subtle p-3 text-sm text-danger">{mutationMessage(mutation.error)}</p>}
         </div>
         <footer className="flex flex-col-reverse gap-2 border-t border-border p-4 sm:flex-row sm:justify-end sm:px-6">
-          <Button variant="ghost" onClick={close} disabled={mutation.isPending}>Cancelar</Button>
+          <Button variant="ghost" onClick={requestClose} disabled={mutation.isPending}>Cancelar</Button>
           <Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? 'Guardando…' : 'Guardar plan'}</Button>
         </footer>
       </form>
     </Modal>
+    {confirmation}
+    </>
   );
 }

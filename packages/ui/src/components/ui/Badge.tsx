@@ -26,7 +26,7 @@ const variantClasses: Record<BadgeVariant, string> = {
 };
 
 const sizeClasses: Record<BadgeSize, string> = {
-  sm: "min-h-5 gap-1.5 px-2 py-0.5 text-[10px]",
+  sm: "min-h-5 gap-1.5 px-2 py-0.5 text-[11px]",
   md: "min-h-6 gap-2 px-2.5 py-1 text-xs",
 };
 
@@ -40,7 +40,7 @@ export function Badge({
 }: BadgeProps) {
   return (
     <span
-      className={`inline-flex w-fit items-center rounded-md font-medium leading-none ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+      className={`inline-flex w-fit items-center rounded-full font-medium tabular-nums inset-ring inset-ring-current/10 leading-none ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
       {...props}
     >
       {dot && (

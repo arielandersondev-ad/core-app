@@ -1,10 +1,14 @@
 "use client";
 
+import { Skeleton } from "@app/ui/skeleton";
+import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PatientContextBoundary } from "@/features/clinical-encounter/components/patient-context-boundary";
 import { PatientTabs } from "@/features/patient/components/patient-tabs";
+import { QuotationDetail } from "@/features/services/quotation-history";
+import { TreatmentPlan } from "./treatment-plan";
 import { TreatmentModal } from "@/features/billing/components/treatment-modal";
 import { TreatmentPaymentDialog } from "@/features/billing/components/treatment-payment-dialog";
 import { VoidPaymentModal } from "@/features/billing/components/void-payment-modal";
@@ -23,7 +27,7 @@ import {
 } from "@/features/billing/utils/payment-prefill";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 import { PageContainer, PageHeader } from "@/shared/components/layout";
-import { Badge, Button, Icons, StatusMessage } from "@/shared/components/ui";
+import { Badge, Button, StatusMessage } from "@/shared/components/ui";
 import { formatMinorCurrency } from "@/shared/utils/formatters";
 import { isModuleEnabled } from "@/shared/plan/plan-access";
 import { useTimeZone } from "@/shared/time/use-time-zone";
@@ -113,7 +117,7 @@ function Movements({
   onVoid: (payment: Payment) => void;
 }) {
   const account = useTreatmentAccount(patientId, treatment.id);
-  if (account.isPending) return <p className="py-3 text-sm text-muted">Cargando movimientos…</p>;
+  if (account.isPending) return <Skeleton layout="card" message="Cargando movimientos…" />;
   if (account.isError) {
     return (
       <p role="alert" className="py-3 text-sm text-danger">
@@ -158,15 +162,20 @@ function TreatmentCard({
   onVoid: (payment: Payment) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [showPlan, setShowPlan] = useState(false);
+  const [showQuote, setShowQuote] = useState(false);
+  const session = useAuthenticatedSession();
+  const quotationId = isModuleEnabled(session.plan, "services") && session.permissions.includes("dentistry:quotations:read")
+    ? treatment.quotationId : null;
   const hasBudget = treatment.agreedPriceMinor !== null && treatment.currency !== null;
   const collectable =
     canCollect && hasBudget && treatmentAcceptsPayments(treatment.status) && (treatment.balanceMinor ?? 0) > 0;
 
   return (
-    <li className="rounded-xl border border-border bg-surface px-5 py-4">
+    <li className="ui-surface px-5 py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-display text-base font-semibold text-foreground">
+          <h3 className="workspace-heading">
             {treatment.title ?? "Tratamiento sin nombre"}
           </h3>
           <Badge variant={treatment.status === "COMPLETED" ? "success" : "primary"} size="sm">
@@ -174,8 +183,18 @@ function TreatmentCard({
           </Badge>
         </div>
         <div className="flex flex-wrap gap-2">
+          {quotationId && (
+            <Button variant="outline" size="sm" onClick={() => setShowQuote(true)}>
+              <Icon name="quote" /> Ver servicios cotizados
+            </Button>
+          )}
+          {quotationId && (
+            <Button variant="outline" size="sm" aria-expanded={showPlan} onClick={() => setShowPlan(!showPlan)}>
+              {showPlan ? "Ocultar plan clínico" : "Plan clínico"}
+            </Button>
+          )}
           {collectable && (
-            <Button variant="primary" size="sm" leftIcon={Icons.payments} onClick={() => onCollect(treatment)}>
+            <Button variant="primary" size="sm" leftIcon={<Icon name="pay" />} onClick={() => onCollect(treatment)}>
               Registrar abono
             </Button>
           )}
@@ -193,6 +212,10 @@ function TreatmentCard({
       ) : (
         <p className="mt-3 text-sm text-muted">Sin presupuesto definido: aún no admite abonos.</p>
       )}
+      {showPlan && quotationId && (
+        <TreatmentPlan patientId={patientId} treatment={treatment} quotationId={quotationId} />
+      )}
+      {showQuote && quotationId && <QuotationDetail id={quotationId} close={() => setShowQuote(false)} />}
       {open && <Movements patientId={patientId} treatment={treatment} canVoid={canVoid} onVoid={onVoid} />}
     </li>
   );
@@ -257,7 +280,7 @@ function PatientAccount({
     <PageContainer>
       <div className="mb-4 text-sm">
         <Link href={`/patients/${encodeURIComponent(patientId)}`} className="text-primary hover:underline">
-          ← Volver al paciente
+          <Icon name="back" /> Volver al paciente
         </Link>
       </div>
       <PageHeader
@@ -270,7 +293,7 @@ function PatientAccount({
         ]}
         action={
           treatmentsEnabled && can("dentistry:treatments:create") ? (
-            <Button variant="primary" leftIcon={Icons.plus} onClick={() => setCreating(true)}>
+            <Button variant="primary" leftIcon={<Icon name="notes" />} onClick={() => setCreating(true)}>
               Nuevo tratamiento
             </Button>
           ) : undefined
@@ -287,7 +310,7 @@ function PatientAccount({
           description="Requiere el módulo de tratamientos en el plan y permiso para consultarlos."
         />
       ) : treatments.isPending ? (
-        <StatusMessage variant="loading" message="Cargando tratamientos…" />
+        <Skeleton layout="card" message="Cargando tratamientos…" />
       ) : treatments.isError ? (
         <StatusMessage
           variant="error"

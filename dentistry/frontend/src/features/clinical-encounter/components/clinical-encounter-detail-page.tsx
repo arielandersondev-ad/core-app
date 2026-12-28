@@ -1,5 +1,7 @@
 "use client";
 
+import { Skeleton } from "@app/ui/skeleton";
+import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -18,7 +20,6 @@ import { PatientContextBoundary } from "@/features/clinical-encounter/components
 import { StatusBadge } from "@/features/clinical-encounter/components/clinical-encounter-status-badge";
 import { TargetBadge } from "@/features/clinical-encounter/components/clinical-encounter-target-badge";
 import { TextBlock } from "@/features/clinical-encounter/components/clinical-encounter-text-block";
-import { ToastStack } from "@/features/clinical-encounter/components/clinical-encounter-toast-stack";
 import { CompleteEncounterModal } from "@/features/clinical-encounter/components/modals/complete-encounter-modal";
 import { ProcedureTags } from "./procedure-classification";
 import { ProcedureModal } from "@/features/clinical-encounter/components/modals/procedure-modal";
@@ -32,7 +33,7 @@ import {
   useCompleteClinicalEncounter,
   useVoidClinicalEncounter,
 } from "@/features/clinical-encounter/hooks/use-clinical-encounter-mutations";
-import { useToasts } from "@/features/clinical-encounter/hooks/use-toasts";
+import { useToasts } from "@app/ui/notifications";
 import type {
   ClinicalEncounterProcedureDraft,
   CompleteClinicalEncounterInput,
@@ -94,12 +95,12 @@ function EncounterDetailGate({
   if (!session.permissions.includes(READ_PERMISSION)) {
     return (
       <PageContainer>
-        <div role="alert" className="rounded-xl border border-border bg-surface p-8 text-center">
+        <div role="alert" className="ui-surface p-8 text-center">
           <p className="mb-4 text-sm text-foreground">
             No tienes permiso para consultar las atenciones clínicas de este paciente.
           </p>
           <Link href={`/patients/${encodeURIComponent(patient.id)}`} className="text-sm text-primary hover:underline">
-            Volver al paciente
+            <Icon name="back" /> Volver al paciente
           </Link>
         </div>
       </PageContainer>
@@ -120,7 +121,7 @@ function EncounterDetailContent({
   const router = useRouter();
   const session = useAuthenticatedSession();
   const timeZoneOf = useTimeZoneResolver();
-  const { toasts, pushToast, dismissToast } = useToasts();
+  const { pushToast } = useToasts();
 
   const encounterQuery = useClinicalEncounter(patientId, encounterId);
   const referenceQuery = useEncounterReferenceData(patientId);
@@ -142,9 +143,7 @@ function EncounterDetailContent({
   if (encounterQuery.isPending) {
     return (
       <PageContainer>
-        <p role="status" className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted">
-          Cargando atención clínica…
-        </p>
+        <Skeleton layout="form" message="Cargando atención clínica…" />
       </PageContainer>
     );
   }
@@ -154,7 +153,7 @@ function EncounterDetailContent({
 
     return (
       <PageContainer>
-        <div role="alert" className="rounded-xl border border-border bg-surface p-8 text-center">
+        <div role="alert" className="ui-surface p-8 text-center">
           <p className="mb-4 text-sm text-foreground">
             {notFound
               ? "No se encontró esta atención clínica en tu organización."
@@ -167,7 +166,7 @@ function EncounterDetailContent({
           )}
           <div className="mt-4">
             <Link href={listHref} className="text-sm text-primary hover:underline">
-              Volver al listado
+              <Icon name="back" /> Volver al listado
             </Link>
           </div>
         </div>
@@ -275,10 +274,10 @@ function EncounterDetailContent({
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => router.push(listHref)}>
-              Volver al listado
+              <Icon name="back" /> Volver al listado
             </Button>
             <Link className="inline-flex min-h-11 items-center rounded-lg border border-border px-3" href={`/patients/${encodeURIComponent(patient.id)}/odontogram?encounterId=${encodeURIComponent(encounter.id)}`}>
-              Ver odontograma
+              <Icon name="molar" /> Ver odontograma
             </Link>
             {canCompleteNow && (
               <Button
@@ -442,7 +441,7 @@ function EncounterDetailContent({
                         ? "Plan: Cargando…"
                         : referenceFailed
                           ? "Plan: No disponible"
-                          : `Plan: ${linked?.label ?? "No disponible"}`
+                          : linked ? `Plan: ${linked.label}` : "Vinculado al plan"
                       : "Sin vínculo a plan";
 
                     return (
@@ -547,7 +546,6 @@ function EncounterDetailContent({
         />
       )}
 
-      <ToastStack toasts={toasts} onDismiss={dismissToast} />
     </PageContainer>
   );
 }

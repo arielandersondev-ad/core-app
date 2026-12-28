@@ -55,17 +55,17 @@ export function AgendaAppointmentCard({
 
   return (
     <div
-      className={`flex-1 min-w-0 rounded-2xl p-4 transition-all shadow-2xs ${
+      className={`flex-1 min-w-0 rounded-2xl p-4 transition-colors ${
         isOverdue
           ? "border border-dashed border-rose-500/35 dark:border-rose-400/30 bg-rose-500/[0.03] dark:bg-rose-950/10 opacity-75 hover:opacity-100"
-          : "border border-[var(--border)] bg-[var(--surface-elevated)]"
+          : "ui-surface hover:border-primary/40"
       }`}
     >
       <div className="relative">
         <button
           type="button"
           onClick={onOpenDetail}
-          className={`relative z-10 block max-w-[calc(100%-2.25rem)] text-left text-base font-bold text-[var(--foreground)] underline decoration-dotted decoration-[var(--muted)]/70 underline-offset-4 hover:decoration-[var(--primary)] hover:text-[var(--primary)] transition-colors cursor-pointer ${isExpanded ? "wrap-anywhere" : "truncate"}`}
+          className={`relative z-10 block max-w-[calc(100%-2.25rem)] text-left text-base font-medium tracking-tight text-[var(--foreground)] underline decoration-dotted decoration-[var(--muted)]/70 underline-offset-4 hover:decoration-[var(--primary)] hover:text-[var(--primary)] transition-colors cursor-pointer ${isExpanded ? "wrap-anywhere" : "truncate"}`}
         >
           {patientName}
           {isOverdue && <span className="sr-only">, cita vencida</span>}

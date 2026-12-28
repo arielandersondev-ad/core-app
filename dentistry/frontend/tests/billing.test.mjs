@@ -119,6 +119,9 @@ test("el BFF expone solo las rutas de tratamientos y pagos acordadas", async (t)
     ["POST", `patients/${PATIENT}/treatments`],
     ["GET", `patients/${PATIENT}/treatments/${TREATMENT}`],
     ["PATCH", `patients/${PATIENT}/treatments/${TREATMENT}`],
+    ["GET", `patients/${PATIENT}/treatments/${TREATMENT}/procedures`],
+    ["POST", `patients/${PATIENT}/treatments/${TREATMENT}/procedures`],
+    ["POST", `patients/${PATIENT}/treatments/${TREATMENT}/procedures/${ENCOUNTER}/cancel`],
     ["GET", `patients/${PATIENT}/treatments/${TREATMENT}/account`],
     ["POST", `patients/${PATIENT}/treatments/${TREATMENT}/payments`],
     ["GET", `patients/${PATIENT}/payments`],
@@ -141,6 +144,8 @@ test("el BFF expone solo las rutas de tratamientos y pagos acordadas", async (t)
     ["POST", `patients/${PATIENT}/payments`],
     ["GET", `patients/${PATIENT}/payments/not-a-uuid`],
     ["POST", `patients/${PATIENT}/clinical-encounters/${ENCOUNTER}/payment-proposal`],
+    ["GET", `patients/${PATIENT}/treatments/${TREATMENT}/procedures/${ENCOUNTER}/cancel`],
+    ["POST", `patients/${PATIENT}/treatments/${TREATMENT}/procedures/otro/cancel`],
     ["GET", `patients/${PATIENT}/treatments/${TREATMENT}/payments`],
   ];
   for (const [method, path] of rejected) {
@@ -342,4 +347,15 @@ test("el autor de un cobro se muestra por su nombre, con respaldo si ya no exist
   assert.equal(memberLabel({ membershipId: PAYMENT, displayName: "  " }), UNKNOWN_MEMBER_LABEL);
   assert.equal(memberLabel({ membershipId: PAYMENT, displayName: null }), "Usuario no disponible");
   assert.equal(memberLabel(null), UNKNOWN_MEMBER_LABEL);
+});
+
+test("el avance cuenta pasos clínicos vigentes y distingue servicios sin planificar", () => {
+  const { planProgress } = load("src/features/billing/utils/treatment-plan.ts");
+  assert.deepEqual(planProgress([]), { total: 0, completed: 0, plannedServices: 0 });
+  assert.deepEqual(planProgress([
+    { quotationItemId: "a", status: "COMPLETED" },
+    { quotationItemId: "a", status: "IN_PROGRESS" },
+    { quotationItemId: "b", status: "CANCELED" },
+    { quotationItemId: "c", status: "PLANNED" },
+  ]), { total: 3, completed: 1, plannedServices: 2 });
 });

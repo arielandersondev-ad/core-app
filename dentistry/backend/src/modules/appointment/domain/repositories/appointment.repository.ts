@@ -6,6 +6,7 @@ export interface FindAppointmentsFilters {
   branchId?: string;
   patientId?: string;
   practitionerMembershipId?: string;
+  overlaps?: boolean;
   startDate?: Date;
   endDate?: Date;
   /**

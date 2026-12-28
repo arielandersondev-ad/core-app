@@ -124,7 +124,8 @@ test("HAG-149 host global: API, sucursal activa, permisos e invalidación", () =
   // Al crear: aviso, invalidación y navegación al paciente nuevo.
   assert.match(source, /invalidateQueries\(\{ queryKey: patientQueryKeys\.all \}\)/);
   assert.match(source, /router\.push\(`\/patients\/\$\{encodeURIComponent\(patient\.id\)\}`\)/);
-  assert.match(source, /<ToastStack toasts=\{toasts\} onDismiss=\{dismissToast\} \/>/);
+  assert.match(source, /const \{ pushToast \} = useToasts\(\)/);
+  assert.match(read("src/app/(platform)/layout.tsx"), /<NotificationProvider>\s*[\s\S]*<GlobalModalHost>[\s\S]*<\/NotificationProvider>/);
   // La mutación de citas invalida toda la familia ["appointments"] (agenda, hoy, paciente).
   assert.match(read("src/modules/clinic/hooks/use-appointments.ts"), /useCreateAppointment[\s\S]*?invalidateQueries\(\{\s*queryKey: appointmentQueryKeys\.all/);
 });

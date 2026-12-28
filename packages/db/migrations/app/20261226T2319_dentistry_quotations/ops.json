@@ -1,0 +1,482 @@
+[
+  {
+    "id": "table.Quotation",
+    "label": "Create table \"Quotation\"",
+    "summary": "Creates table \"Quotation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "table",
+        "name": "Quotation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Quotation\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"Quotation\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Quotation\"",
+        "sql": "CREATE TABLE \"dentistry\".\"Quotation\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"createdByMembershipId\" uuid NOT NULL,\n  \"currency\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"issuedAt\" timestamptz,\n  \"notes\" text,\n  \"number\" int4,\n  \"organizationId\" uuid NOT NULL,\n  \"patientId\" uuid,\n  \"patientName\" text,\n  \"rowVersion\" int4 DEFAULT 1 NOT NULL,\n  \"status\" text DEFAULT 'DRAFT' NOT NULL,\n  \"title\" text NOT NULL,\n  \"totalMinor\" int4 NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  \"updatedByMembershipId\" uuid,\n  \"validUntilDate\" date,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"quotation_status_36afec04\" CHECK (\"status\" IN ('DRAFT','ISSUED','REJECTED','CANCELED') AND ((\"number\" IS NULL AND \"issuedAt\" IS NULL AND \"status\" IN ('DRAFT','CANCELED')) OR (\"number\" IS NOT NULL AND \"number\" > 0 AND \"issuedAt\" IS NOT NULL AND \"status\" <> 'DRAFT'))),\n  CONSTRAINT \"quotation_values_ef89e36e\" CHECK (\"totalMinor\" >= 0 AND \"currency\" ~ '^[A-Z]{3}$' AND length(btrim(\"title\")) > 0 AND \"rowVersion\" > 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Quotation\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"Quotation\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.QuotationItem",
+    "label": "Create table \"QuotationItem\"",
+    "summary": "Creates table \"QuotationItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "table",
+        "name": "QuotationItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"QuotationItem\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"QuotationItem\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"QuotationItem\"",
+        "sql": "CREATE TABLE \"dentistry\".\"QuotationItem\" (\n  \"basePriceMinor\" int4 NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"description\" text,\n  \"id\" uuid NOT NULL,\n  \"organizationId\" uuid NOT NULL,\n  \"position\" int4 NOT NULL,\n  \"quantity\" int4 NOT NULL,\n  \"quotationId\" uuid NOT NULL,\n  \"serviceCode\" text,\n  \"serviceId\" uuid NOT NULL,\n  \"serviceName\" text NOT NULL,\n  \"unitPriceMinor\" int4 NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"quotation_item_values_64c5009a\" CHECK (\"basePriceMinor\" >= 0 AND \"unitPriceMinor\" >= 0 AND \"quantity\" > 0 AND \"position\" >= 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"QuotationItem\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"QuotationItem\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Quotation.Quotation_organizationId_id_key",
+    "label": "Add unique constraint on \"Quotation\" (organizationId, id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "unique",
+        "name": "Quotation_organizationId_id_key",
+        "table": "Quotation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Quotation_organizationId_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Quotation_organizationId_id_key",
+          "dentistry",
+          "\"dentistry\".\"Quotation\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Quotation_organizationId_id_key\"",
+        "sql": "ALTER TABLE \"dentistry\".\"Quotation\" ADD CONSTRAINT \"Quotation_organizationId_id_key\" UNIQUE (\"organizationId\", \"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"Quotation_organizationId_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Quotation_organizationId_id_key",
+          "dentistry",
+          "\"dentistry\".\"Quotation\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Quotation.Quotation_organizationId_patientId_idx_7c150195",
+    "label": "Create index \"Quotation_organizationId_patientId_idx_7c150195\" on \"Quotation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "index",
+        "name": "Quotation_organizationId_patientId_idx_7c150195",
+        "table": "Quotation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Quotation_organizationId_patientId_idx_7c150195\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"Quotation_organizationId_patientId_idx_7c150195\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Quotation_organizationId_patientId_idx_7c150195\"",
+        "sql": "CREATE INDEX \"Quotation_organizationId_patientId_idx_7c150195\" ON \"dentistry\".\"Quotation\" (\"organizationId\", \"patientId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Quotation_organizationId_patientId_idx_7c150195\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"Quotation_organizationId_patientId_idx_7c150195\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Quotation.quotation_created_idx_c52d1cc3",
+    "label": "Create index \"quotation_created_idx_c52d1cc3\" on \"Quotation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "index",
+        "name": "quotation_created_idx_c52d1cc3",
+        "table": "Quotation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"quotation_created_idx_c52d1cc3\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"quotation_created_idx_c52d1cc3\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"quotation_created_idx_c52d1cc3\"",
+        "sql": "CREATE INDEX \"quotation_created_idx_c52d1cc3\" ON \"dentistry\".\"Quotation\" (\"organizationId\", \"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"quotation_created_idx_c52d1cc3\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"quotation_created_idx_c52d1cc3\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Quotation.quotation_number_uidx_7925fbc5",
+    "label": "Create index \"quotation_number_uidx_7925fbc5\" on \"Quotation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "index",
+        "name": "quotation_number_uidx_7925fbc5",
+        "table": "Quotation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"quotation_number_uidx_7925fbc5\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"quotation_number_uidx_7925fbc5\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"quotation_number_uidx_7925fbc5\"",
+        "sql": "CREATE UNIQUE INDEX \"quotation_number_uidx_7925fbc5\" ON \"dentistry\".\"Quotation\" (\"organizationId\", \"number\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"quotation_number_uidx_7925fbc5\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"quotation_number_uidx_7925fbc5\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.QuotationItem.QuotationItem_organizationId_quotationId_idx_d1620550",
+    "label": "Create index \"QuotationItem_organizationId_quotationId_idx_d1620550\" on \"QuotationItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "index",
+        "name": "QuotationItem_organizationId_quotationId_idx_d1620550",
+        "table": "QuotationItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"QuotationItem_organizationId_quotationId_idx_d1620550\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"QuotationItem_organizationId_quotationId_idx_d1620550\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"QuotationItem_organizationId_quotationId_idx_d1620550\"",
+        "sql": "CREATE INDEX \"QuotationItem_organizationId_quotationId_idx_d1620550\" ON \"dentistry\".\"QuotationItem\" (\"organizationId\", \"quotationId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"QuotationItem_organizationId_quotationId_idx_d1620550\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"QuotationItem_organizationId_quotationId_idx_d1620550\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.QuotationItem.QuotationItem_organizationId_serviceId_idx_8c10b794",
+    "label": "Create index \"QuotationItem_organizationId_serviceId_idx_8c10b794\" on \"QuotationItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "index",
+        "name": "QuotationItem_organizationId_serviceId_idx_8c10b794",
+        "table": "QuotationItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"QuotationItem_organizationId_serviceId_idx_8c10b794\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"QuotationItem_organizationId_serviceId_idx_8c10b794\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"QuotationItem_organizationId_serviceId_idx_8c10b794\"",
+        "sql": "CREATE INDEX \"QuotationItem_organizationId_serviceId_idx_8c10b794\" ON \"dentistry\".\"QuotationItem\" (\"organizationId\", \"serviceId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"QuotationItem_organizationId_serviceId_idx_8c10b794\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"QuotationItem_organizationId_serviceId_idx_8c10b794\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.QuotationItem.quotation_item_position_uidx_fb2bd578",
+    "label": "Create index \"quotation_item_position_uidx_fb2bd578\" on \"QuotationItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "index",
+        "name": "quotation_item_position_uidx_fb2bd578",
+        "table": "QuotationItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"quotation_item_position_uidx_fb2bd578\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"quotation_item_position_uidx_fb2bd578\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"quotation_item_position_uidx_fb2bd578\"",
+        "sql": "CREATE UNIQUE INDEX \"quotation_item_position_uidx_fb2bd578\" ON \"dentistry\".\"QuotationItem\" (\"quotationId\", \"position\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"quotation_item_position_uidx_fb2bd578\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"dentistry\".\"quotation_item_position_uidx_fb2bd578\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Quotation.Quotation_organizationId_patientId_fkey",
+    "label": "Add foreign key \"Quotation_organizationId_patientId_fkey\" on \"Quotation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "foreignKey",
+        "name": "Quotation_organizationId_patientId_fkey",
+        "table": "Quotation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Quotation_organizationId_patientId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Quotation_organizationId_patientId_fkey",
+          "dentistry",
+          "\"dentistry\".\"Quotation\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Quotation_organizationId_patientId_fkey\"",
+        "sql": "ALTER TABLE \"dentistry\".\"Quotation\"\nADD CONSTRAINT \"Quotation_organizationId_patientId_fkey\"\nFOREIGN KEY (\"organizationId\", \"patientId\")\nREFERENCES \"dentistry\".\"Patient\" (\"organizationId\", \"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Quotation_organizationId_patientId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Quotation_organizationId_patientId_fkey",
+          "dentistry",
+          "\"dentistry\".\"Quotation\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.QuotationItem.QuotationItem_organizationId_quotationId_fkey",
+    "label": "Add foreign key \"QuotationItem_organizationId_quotationId_fkey\" on \"QuotationItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "foreignKey",
+        "name": "QuotationItem_organizationId_quotationId_fkey",
+        "table": "QuotationItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"QuotationItem_organizationId_quotationId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "QuotationItem_organizationId_quotationId_fkey",
+          "dentistry",
+          "\"dentistry\".\"QuotationItem\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"QuotationItem_organizationId_quotationId_fkey\"",
+        "sql": "ALTER TABLE \"dentistry\".\"QuotationItem\"\nADD CONSTRAINT \"QuotationItem_organizationId_quotationId_fkey\"\nFOREIGN KEY (\"organizationId\", \"quotationId\")\nREFERENCES \"dentistry\".\"Quotation\" (\"organizationId\", \"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"QuotationItem_organizationId_quotationId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "QuotationItem_organizationId_quotationId_fkey",
+          "dentistry",
+          "\"dentistry\".\"QuotationItem\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.QuotationItem.QuotationItem_organizationId_serviceId_fkey",
+    "label": "Add foreign key \"QuotationItem_organizationId_serviceId_fkey\" on \"QuotationItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "dentistry",
+        "objectType": "foreignKey",
+        "name": "QuotationItem_organizationId_serviceId_fkey",
+        "table": "QuotationItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"QuotationItem_organizationId_serviceId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "QuotationItem_organizationId_serviceId_fkey",
+          "dentistry",
+          "\"dentistry\".\"QuotationItem\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"QuotationItem_organizationId_serviceId_fkey\"",
+        "sql": "ALTER TABLE \"dentistry\".\"QuotationItem\"\nADD CONSTRAINT \"QuotationItem_organizationId_serviceId_fkey\"\nFOREIGN KEY (\"organizationId\", \"serviceId\")\nREFERENCES \"dentistry\".\"DentalService\" (\"organizationId\", \"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"QuotationItem_organizationId_serviceId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "QuotationItem_organizationId_serviceId_fkey",
+          "dentistry",
+          "\"dentistry\".\"QuotationItem\""
+        ]
+      }
+    ]
+  }
+]

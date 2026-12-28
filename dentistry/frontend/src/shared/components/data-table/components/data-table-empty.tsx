@@ -1,21 +1,7 @@
-interface Props {
-  message: string;
-}
+import { Button, EmptyState } from '@app/ui';
 
-export function DataTableEmpty({ message }: Props) {
-  return (
-    <div className="py-12 text-center">
-      <div className="mb-3 text-5xl">
-        📂
-      </div>
-
-      <h3 className="font-medium">
-        {message}
-      </h3>
-
-      <p className="mt-2 text-sm text-muted">
-        Intenta cambiar los filtros.
-      </p>
-    </div>
-  );
+export function DataTableEmpty({ message, onClear }: { message: string; onClear?: () => void }) {
+  return <EmptyState message={message} illustration={onClear ? "search" : "folder"}
+    description={onClear ? "Prueba otra búsqueda o quita los filtros." : undefined}
+    action={onClear && <Button variant="outline" onClick={onClear}>Limpiar filtros</Button>} />;
 }

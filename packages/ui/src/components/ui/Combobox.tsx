@@ -187,17 +187,17 @@ export function Combobox({
 
   const heightClass =
     selectSize === "sm"
-      ? "h-9 text-xs px-3 pr-10 rounded-md"
-      : "h-11 text-sm px-3.5 pr-12 rounded-md";
+      ? "h-9 text-xs px-3 pr-10"
+      : "h-11 text-sm px-3.5 pr-12";
   const itemPaddingClass =
     selectSize === "sm"
-      ? "px-2.5 py-1 text-xs rounded-md"
-      : "px-3 py-1.5 text-sm rounded-md";
+      ? "px-2.5 py-1 text-xs rounded-xl"
+      : "px-3 py-1.5 text-sm rounded-xl";
 
   return (
     <div
       ref={containerRef}
-      className={`relative flex flex-col gap-1 w-full ${className}`}
+      className={`relative flex min-w-0 flex-col gap-1 w-full ${className}`}
       onKeyDown={handleKeyDown}
     >
       {label && <Label htmlFor={id}>{label}</Label>}
@@ -211,7 +211,7 @@ export function Combobox({
           onClick={() => !disabled && setIsOpen((prev) => !prev)}
           aria-haspopup="listbox"
           aria-expanded={isOpen}
-          className={`${heightClass} w-full bg-[var(--surface)] border ${
+          className={`${heightClass} w-full ui-field border ${
             error
               ? "border-[var(--danger)] ring-1 ring-[var(--danger)]/30"
               : isOpen
@@ -298,11 +298,11 @@ export function Combobox({
         {/* Dropdown Popover */}
         {isOpen && (
           <div
-            className="absolute left-0 right-0 top-full mt-1 z-50 bg-[var(--surface-elevated)] border border-[var(--border)] rounded-md shadow-xl overflow-hidden flex flex-col"
+            className="absolute left-0 right-0 top-full mt-1 z-50 ui-float rounded-2xl overflow-hidden flex flex-col"
             style={{ maxHeight: "15rem" }}
           >
             {/* Search Input Box */}
-            <div className="p-1.5 border-b border-[var(--border)] bg-[var(--surface)] sticky top-0 z-10 flex items-center gap-1.5">
+            <div className="p-2.5 border-b border-[var(--border)] bg-[var(--surface)] sticky top-0 z-10 flex items-center gap-1.5">
               <span className="text-[var(--muted)] shrink-0 pl-1 scale-90">
                 {Icons.search}
               </span>

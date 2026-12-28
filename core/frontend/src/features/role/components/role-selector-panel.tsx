@@ -30,7 +30,7 @@ export function RoleSelectorPanel({
   }, [roles, search]);
 
   return (
-    <aside className="overflow-hidden rounded-lg border border-border bg-surface lg:sticky lg:top-6 lg:self-start">
+    <aside className="overflow-hidden ui-surface lg:sticky lg:top-6 lg:self-start">
       <div className="border-b border-border p-4">
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -61,7 +61,7 @@ export function RoleSelectorPanel({
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Buscar por nombre o cÃ³digo"
+            placeholder="Buscar por nombre o código"
             className="h-10 w-full rounded-md border border-border bg-background pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </label>
@@ -81,13 +81,13 @@ export function RoleSelectorPanel({
                   role="option"
                   aria-selected={selected}
                   onClick={() => onSelectRole(role.id)}
-                  className={`flex w-full items-center gap-3 rounded-md border px-3 py-3 text-left transition-colors ${
+                  className={`flex w-full items-center gap-3 rounded-2xl border px-3 py-3 text-left transition-colors ${
                     selected
                       ? 'border-primary bg-primary-subtle text-foreground'
                       : 'border-transparent hover:border-border hover:bg-background'
                   }`}
                 >
-                  <span className={`flex size-9 shrink-0 items-center justify-center rounded-md ${selected ? 'bg-primary text-primary-foreground' : 'bg-neutral-subtle text-muted'}`}>
+                  <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ${selected ? 'bg-primary text-primary-foreground' : 'bg-neutral-subtle text-muted'}`}>
                     {Icons.shield}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -105,7 +105,7 @@ export function RoleSelectorPanel({
         ) : (
           <div className="px-4 py-10 text-center">
             <p className="text-sm font-medium">No encontramos roles</p>
-            <p className="mt-1 text-xs text-muted">Prueba con otro nombre o cÃ³digo.</p>
+            <p className="mt-1 text-xs text-muted">Prueba con otro nombre o código.</p>
           </div>
         )}
       </div>
