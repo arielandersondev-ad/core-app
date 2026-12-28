@@ -1,5 +1,6 @@
 'use client';
 
+import { Skeleton } from "@app/ui/skeleton";
 import { Icon } from "@app/ui/icons";
 import { useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -87,7 +88,7 @@ export default function UserDetail({ canResetPassword, canManageMemberships, cur
   if (loadingUsers) {
     return (
       <div className="flex items-center justify-center h-full p-8">
-        <p className="text-sm font-mono text-muted-foreground">Cargando usuario...</p>
+        <Skeleton layout="card" message="Cargando usuario..." />
       </div>
     );
   }

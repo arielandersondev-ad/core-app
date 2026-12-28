@@ -1,5 +1,6 @@
 "use client";
 
+import { useToasts } from "@app/ui/notifications";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
 import { Button, Input, ResponsiveModal } from "@/shared/components/ui";
@@ -7,6 +8,7 @@ import { minorToInputValue, parseAmountToMinor } from "@/features/billing/utils/
 import { catalogKey, save, type DentalService } from "./api";
 
 export function ServiceEditor({ service, close }: { service: DentalService | null; close: () => void }) {
+  const { pushToast } = useToasts();
   const session = useAuthenticatedSession();
   const client = useQueryClient();
   const mutation = useMutation({
@@ -39,6 +41,7 @@ export function ServiceEditor({ service, close }: { service: DentalService | nul
         }),
       ]);
       close();
+      pushToast(service ? "Servicio actualizado." : "Servicio creado.");
     },
   });
   return (

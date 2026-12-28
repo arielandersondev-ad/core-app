@@ -1,5 +1,6 @@
 'use client';
 
+import { Skeleton } from "@app/ui/skeleton";
 import { Icon } from "@app/ui/icons";
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -55,6 +56,10 @@ export default function Dashboard() {
   const isPending = queries.some((query) => query.isPending);
   const failedQuery = queries.find((query) => query.isError);
   const hasError = failedQuery !== undefined;
+
+  if (queries.every(query => query.isPending)) {
+    return <div className="workspace-dashboard"><Skeleton layout="dashboard" message="Cargando resumen…" /></div>;
+  }
 
   function retryQueries() {
     queries.forEach((query) => void query.refetch());

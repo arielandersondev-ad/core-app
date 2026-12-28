@@ -14,12 +14,11 @@ import { DateField } from "@/features/clinical-encounter/components/clinical-enc
 import { TimeField } from "@/features/clinical-encounter/components/clinical-encounter-time-field";
 import { TextAreaField } from "@/features/clinical-encounter/components/clinical-encounter-textarea-field";
 import { TargetBadge } from "@/features/clinical-encounter/components/clinical-encounter-target-badge";
-import { ToastStack } from "@/features/clinical-encounter/components/clinical-encounter-toast-stack";
 import { ProcedureTags } from "./procedure-classification";
 import { ProcedureModal } from "@/features/clinical-encounter/components/modals/procedure-modal";
 import { useCreateClinicalEncounter } from "@/features/clinical-encounter/hooks/use-clinical-encounter-mutations";
 import { useEncounterReferenceData } from "@/features/clinical-encounter/hooks/use-clinical-encounter-data";
-import { useToasts } from "@/features/clinical-encounter/hooks/use-toasts";
+import { useToasts } from "@app/ui/notifications";
 import { ClinicalEncounterPartialCreateError } from "@/features/clinical-encounter/services/clinical-encounter.service";
 import type {
   ClinicalEncounterProcedureDraft,
@@ -188,7 +187,7 @@ function ClinicalEncounterCreateForm({
 }: CreateFormProps & { data: EncounterReferenceData }) {
   const router = useRouter();
   const create = useCreateClinicalEncounter();
-  const { toasts, pushToast, dismissToast } = useToasts();
+  const { pushToast } = useToasts();
 
   const timeZoneOf = useTimeZoneResolver();
   const [values, setValues] = useState<CreateEncounterFormValues>(() => {
@@ -551,7 +550,6 @@ function ClinicalEncounterCreateForm({
         submitting={create.isPending}
       />
 
-      <ToastStack toasts={toasts} onDismiss={dismissToast} />
     </PageContainer>
   );
 }

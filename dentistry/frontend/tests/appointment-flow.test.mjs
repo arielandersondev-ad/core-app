@@ -638,8 +638,8 @@ test('HAG-52: Agenda.tsx implementa timeline vertical en 2 columnas, tarjetas de
   assert.match(content, /durationMin/, 'Debe calcular durationMin de la cita');
   assert.match(
     content,
-    /flex-1\s+min-w-0\s+rounded-2xl[\s\S]*?bg-\[var\(--surface-elevated\)\]/,
-    'Tarjeta debe tener rounded-2xl, border, surface-elevated y p-4',
+    /flex-1\s+min-w-0\s+rounded-2xl\s+p-4[^}]*?ui-surface hover:border-primary/,
+    'La tarjeta de cita usa la superficie compartida, redondeo y espaciado propios',
   );
 
   // 3. La duración solo acompaña a las acciones de la cita desplegada.
@@ -957,7 +957,7 @@ test('HAG-83 Frontend: TanStack Query en Agenda.tsx y CreateAppointmentModal con
   // 3. Estado de Carga Declarativo con skeleton y mensaje amigable
   assert.match(
     agendaContent,
-    /isLoading\s*\?[\s\S]*?Cargando agenda de citas\.\.\./,
+    /isLoading && !isError && !dayAppts\.length\) return <Skeleton layout="agenda" message="Cargando agenda de citas…"/,
     'Agenda.tsx debe renderizar mensaje y skeleton amigable en isLoading',
   );
 

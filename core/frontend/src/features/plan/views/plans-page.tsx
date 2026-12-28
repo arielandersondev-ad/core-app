@@ -1,5 +1,6 @@
 'use client';
 
+import { Skeleton } from "@app/ui/skeleton";
 import { Icon, IconButton } from "@app/ui/icons";
 import { useState } from 'react';
 import { Badge, Button, MobileCardItem, ResponsiveModal } from '@/shared/components/ui';
@@ -92,7 +93,7 @@ export default function PlansPage() {
       {actionError && <div role="alert" className="mt-5 rounded-md border border-danger/30 bg-danger-subtle p-4 text-sm text-danger">{actionError}</div>}
 
       <div className="mt-8 flex items-center justify-between"><div><h2 className="workspace-heading">Catálogo</h2><p className="text-sm text-muted">{plans.length} planes registrados</p></div></div>
-      {plansQuery.isPending ? <div role="status" className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3"><div className="h-56 animate-pulse rounded-xl bg-surface" /><div className="h-56 animate-pulse rounded-xl bg-surface" /></div>
+      {plansQuery.isPending ? <Skeleton layout="dashboard" message="Cargando planes…" />
       : plansQuery.isError ? <ErrorState message={errorMessage(plansQuery.error, 'No se pudo cargar el catálogo.')} retry={() => void plansQuery.refetch()} />
       : plans.length === 0 ? <EmptyState title="Aún no hay planes" body="Crea el primer plan para comenzar a asignar acceso a Dentistry." />
       : <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{plans.map((plan) => (
@@ -105,7 +106,7 @@ export default function PlansPage() {
       ))}</div>}
 
       <div className="mt-12"><h2 className="workspace-heading">Asignaciones por organización</h2><p className="text-sm text-muted">Una asignación vigente habilita el acceso de la organización a Dentistry.</p></div>
-      {assignmentsQuery.isPending ? <div className="mt-4 h-56 animate-pulse rounded-xl bg-surface" />
+      {assignmentsQuery.isPending ? <Skeleton layout="table" message="Cargando asignaciones…" />
       : assignmentsQuery.isError ? <ErrorState message={errorMessage(assignmentsQuery.error, 'No se pudieron cargar las asignaciones.')} retry={() => void assignmentsQuery.refetch()} />
       : assignments.length === 0 ? <EmptyState title="Sin asignaciones" body="Asigna un plan a una organización para habilitar su acceso." />
       : (

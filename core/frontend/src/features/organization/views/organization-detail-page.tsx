@@ -1,5 +1,6 @@
 'use client';
 
+import { Skeleton } from "@app/ui/skeleton";
 import { useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Badge, Avatar, Separator, Icons } from '@/shared/components/ui';
@@ -82,7 +83,7 @@ export default function OrganizationDetail() {
   if (loadingOrgs || loadingBranches) {
     return (
       <div className="flex items-center justify-center h-full p-8">
-        <p className="text-sm font-mono text-muted-foreground">Cargando organización...</p>
+        <Skeleton layout="card" message="Cargando organización..." />
       </div>
     );
   }

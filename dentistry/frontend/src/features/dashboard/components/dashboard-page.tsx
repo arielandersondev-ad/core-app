@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@app/ui/skeleton";
 import { Icon } from "@app/ui/icons";
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -145,9 +146,7 @@ export function DashboardPage() {
         </div>
         <div>
           {appointmentsQuery.isPending ? (
-            <p role="status" className="px-4 py-10 text-center text-sm text-[var(--muted)]">
-              Cargando la agenda de hoy…
-            </p>
+            <Skeleton layout="agenda" message="Cargando la agenda de hoy…" />
           ) : isModuleNotInPlanError(appointmentsQuery.error) ? (
             <ModuleNotInPlanNotice />
           ) : appointmentsQuery.isError ? (

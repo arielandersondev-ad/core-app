@@ -1,4 +1,4 @@
-import { InputHTMLAttributes, ReactNode } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { Label } from "./Label";
 
 export type InputSize = "sm" | "md" | "lg";
@@ -26,10 +26,16 @@ export function Input({
   rightIcon,
   inputSize = "md",
   className = "",
-  id,
+  id: providedId,
   disabled,
+  "aria-describedby": describedBy,
+  "aria-invalid": invalid,
   ...props
 }: InputProps) {
+  const generatedId = useId();
+  const id = providedId ?? generatedId;
+  const messageId = error || hint ? `${id}-message` : undefined;
+  const description = [describedBy, messageId].filter(Boolean).join(" ") || undefined;
   const isSm = inputSize === "sm";
 
   return (
@@ -47,6 +53,8 @@ export function Input({
         )}
         <input
           id={id}
+          aria-invalid={error ? true : invalid}
+          aria-describedby={description}
           disabled={disabled}
           className={`${sizeClasses[inputSize]} w-full ${
             leftIcon ? "pl-9" : ""
@@ -66,9 +74,9 @@ export function Input({
         )}
       </div>
       {hint && !error && (
-        <p className="text-xs text-[var(--muted)]">{hint}</p>
+        <p id={messageId} className="text-xs text-[var(--muted)]">{hint}</p>
       )}
-      {error && <p className="text-xs text-[var(--danger)] font-medium">{error}</p>}
+      {error && <p id={messageId} className="text-xs text-[var(--danger)] font-medium">{error}</p>}
     </div>
   );
 }

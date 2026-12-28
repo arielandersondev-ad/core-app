@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@app/ui/skeleton";
 import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -116,7 +117,7 @@ function Movements({
   onVoid: (payment: Payment) => void;
 }) {
   const account = useTreatmentAccount(patientId, treatment.id);
-  if (account.isPending) return <p className="py-3 text-sm text-muted">Cargando movimientos…</p>;
+  if (account.isPending) return <Skeleton layout="card" message="Cargando movimientos…" />;
   if (account.isError) {
     return (
       <p role="alert" className="py-3 text-sm text-danger">
@@ -309,7 +310,7 @@ function PatientAccount({
           description="Requiere el módulo de tratamientos en el plan y permiso para consultarlos."
         />
       ) : treatments.isPending ? (
-        <StatusMessage variant="loading" message="Cargando tratamientos…" />
+        <Skeleton layout="card" message="Cargando tratamientos…" />
       ) : treatments.isError ? (
         <StatusMessage
           variant="error"

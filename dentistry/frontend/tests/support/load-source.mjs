@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { runInThisContext } from "node:vm";
 import ts from "typescript";
 
+// Los hooks de @app/ui deben compartir React con el renderer del frontend.
+const frontendRequire = createRequire(import.meta.url);
 const frontendRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 // Execute the production TypeScript in memory; only explicitly supplied boundaries are replaced.
@@ -21,6 +23,7 @@ export function createSourceLoader(overrides = {}) {
     const nativeRequire = createRequire(filename);
     const requireSource = (specifier) => {
       if (Object.hasOwn(overrides, specifier)) return overrides[specifier];
+      if (specifier === "react" || specifier === "react/jsx-runtime") return frontendRequire(specifier);
       if (specifier.startsWith("@/")) {
         const source = resolve(frontendRoot, "src", specifier.slice(2));
         return load(existsSync(`${source}.ts`) ? `${source}.ts` : `${source}.tsx`);
@@ -31,7 +34,7 @@ export function createSourceLoader(overrides = {}) {
           if (existsSync(sibling)) return load(sibling);
         }
       }
-      if (specifier === "@app/ui/icons") return load(nativeRequire.resolve(specifier));
+      if (["@app/ui/icons", "@app/ui/skeleton", "@app/ui/notifications"].includes(specifier)) return load(nativeRequire.resolve(specifier));
       return nativeRequire(specifier);
     };
     const execute = runInThisContext(`(function(require, module, exports) {\n${compiled.outputText}\n})`, { filename });

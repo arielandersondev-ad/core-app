@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@app/ui/skeleton";
 import { Icon } from "@app/ui/icons";
 import { Fragment } from "react";
 import { ModuleNotInPlanNotice } from "@/shared/components/plan/ModuleNotInPlanNotice";
@@ -63,6 +64,7 @@ export function AgendaTimeline({
   const maxLanes = Math.max(1, ...Array.from(lanes.values(), ({ lanes }) => lanes));
   // Sin el módulo en el plan no hay citas que mostrar ni nada que reintentar.
   if (isNotInPlan) return <ModuleNotInPlanNotice />;
+  if (isLoading && !isError && !dayAppts.length) return <Skeleton layout="agenda" message="Cargando agenda de citas…" />;
   return (
     <div className="flex min-w-0 flex-col gap-3">
       {/* ── ESTADO DE ERROR DECLARATIVO ── */}
@@ -91,30 +93,7 @@ export function AgendaTimeline({
 
       {viewMode === "feed" ? (
         <div className="flex min-w-0 flex-col gap-3">
-          {isLoading ? (
-            <div className="flex flex-col gap-3 p-4">
-              <div className="p-6 text-center text-xs text-[var(--muted)] animate-pulse bg-[var(--surface)] border border-[var(--border)] rounded-2xl flex flex-col items-center justify-center gap-2">
-                <div className="w-5 h-5 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
-                <span>Cargando agenda de citas...</span>
-              </div>
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="flex gap-3 sm:gap-4 items-stretch opacity-60 animate-pulse"
-                >
-                  <div className="w-12 sm:w-14 flex flex-col items-center pt-3.5 shrink-0">
-                    <div className="h-4 w-10 bg-[var(--border)] rounded" />
-                    <div className="w-2.5 h-2.5 rounded-full bg-[var(--border)] mt-2" />
-                    <div className="w-px flex-1 bg-[var(--border)] my-1.5" />
-                  </div>
-                  <div className="flex-1 min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)] p-4 flex flex-col gap-2.5">
-                    <div className="h-4 w-1/3 bg-[var(--border)] rounded" />
-                    <div className="h-3 w-1/2 bg-[var(--border)]/60 rounded" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : dayAppts.length === 0 ? (
+          {dayAppts.length === 0 ? (
             <EmptyState
               icon={<Icon name="molar" size={32} />}
               message="No hay citas en este horario o filtro"

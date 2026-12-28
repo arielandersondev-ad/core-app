@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@app/ui/skeleton";
 import { Icon } from "@app/ui/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
@@ -26,7 +27,7 @@ import type { Mark, Revision, RevisionDetail, Selection } from "./types";
 
 const Viewer = dynamic(() => import("./odontogram-viewer"), {
   ssr: false,
-  loading: () => <p role="status">Cargando visor 3D…</p>,
+  loading: () => <Skeleton layout="odontogram" message="Cargando visor 3D…" />,
 });
 const teeth: Record<string, { dentition: string; name: string; surfaces: Record<string, string> }> = catalog.teeth;
 const surfaces: Record<string, string> = { M: "Mesial", D: "Distal", V: "Vestibular", L: "Lingual", P: "Palatina", I: "Incisal", O: "Oclusal" };
@@ -222,7 +223,7 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
           : "El servicio clínico no pudo cargar el historial del odontograma."}</p>
         <button type="button" className={control} onClick={() => void revisions.refetch()}>Reintentar</button>
       </div> : pending ?
-        <p role="status">Cargando odontograma…</p> :
+        <Skeleton layout="odontogram" message="Cargando odontograma…" /> :
         <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
           <section className="ui-surface space-y-4 p-3 sm:p-5" aria-label="Piezas dentales">
             <div className="flex items-start justify-between gap-2">

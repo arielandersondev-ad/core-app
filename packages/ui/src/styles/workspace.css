@@ -1,10 +1,20 @@
+/* Escala compartida para vistas y diálogos, también fuera del shell. */
+:root {
+  --ui-heading: 500 1.0625rem/1.35 var(--font-display);
+  --ui-caption: 500 .8125rem/1.45 var(--font-sans);
+  --ui-title: 400 clamp(1.75rem, 2.8vw, 2.5rem)/1.12 var(--font-display);
+  --ui-control-radius: .95rem;
+  --ui-touch-target: 2.75rem;
+  --ui-section-gap: clamp(.75rem, 1.25vw, 1.25rem);
+}
+
 /* Las capas se calculan dentro del tema activo, también en Storybook. */
 .workspace {
   isolation: isolate;
   --panel-radius: 1.5rem;
   --ambient-light: color-mix(in oklab, var(--surface-elevated) 66%, transparent);
   --ambient-sheen: color-mix(in oklab, var(--surface-elevated) 25%, transparent);
-  --panel-gap: clamp(.75rem, 1.25vw, 1.25rem);
+  --panel-gap: var(--ui-section-gap);
   --panel-line: color-mix(in oklab, var(--foreground) 9%, transparent);
   --panel-fill: color-mix(in oklab, var(--surface-elevated) 48%, transparent);
   --floating-fill: color-mix(in oklab, var(--surface-elevated) 88%, transparent);
@@ -131,7 +141,7 @@
 }
 .workspace-panel { padding: clamp(1rem, 1.7vw, 1.625rem); }
 .workspace-panel h2, .workspace-heading {
-  font: 500 1.0625rem/1.35 var(--font-display);
+  font: var(--ui-heading);
   letter-spacing: -.035em;
 }
 
@@ -280,7 +290,7 @@
 
   .ui-field {
     min-width: 0;
-    border-radius: .95rem;
+    border-radius: var(--ui-control-radius);
     background-color: color-mix(in oklab, var(--surface) 85%, transparent);
     transition: background-color var(--motion-time, 150ms), border-color var(--motion-time, 150ms);
   }
@@ -289,12 +299,12 @@
   select.ui-field option { color: var(--foreground); background: var(--surface-elevated); }
 
   .ui-title {
-    font: 400 clamp(1.75rem, 2.8vw, 2.5rem)/1.12 var(--font-display);
+    font: var(--ui-title);
     letter-spacing: -.045em;
     overflow-wrap: anywhere;
   }
   .ui-caption {
-    font: 500 .8125rem/1.45 var(--font-sans);
+    font: var(--ui-caption);
     color: var(--muted);
   }
   .ui-button {
@@ -342,7 +352,7 @@
 .ui-icon-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .ui-icon-action:disabled { opacity: .5; cursor: default; }
 @media (pointer: coarse) {
-  .ui-icon-action { width: 2.75rem; height: 2.75rem; }
+  .ui-icon-action { width: var(--ui-touch-target); height: var(--ui-touch-target); }
 }
 
 .dark { --dentistry-mark: #99cf82; }
@@ -365,3 +375,133 @@
   overflow-wrap: anywhere;
   pointer-events: none;
 }
+
+:is(.ui-field, .ui-button):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.ui-field[aria-invalid="true"] { border-color: var(--danger); }
+@media (pointer: coarse) {
+  :is(.ui-button, input.ui-field, select.ui-field) { min-height: var(--ui-touch-target); }
+  :is(input, select, textarea).ui-field { font-size: max(1rem, 16px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-field, .ui-button, .ui-icon-action { transition: none; }
+}
+
+.ui-skeleton { min-width: 0; width: 100%; }
+.ui-skeleton-body {
+  display: grid;
+  gap: var(--ui-section-gap);
+  overflow: hidden;
+  border-radius: var(--panel-radius, 1.25rem);
+}
+.ui-skeleton-row {
+  display: grid;
+  align-items: center;
+  gap: .75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--panel-line, var(--border));
+  border-radius: inherit;
+  background: var(--panel-fill, var(--surface));
+}
+.ui-skeleton-row span {
+  height: .75rem;
+  background: color-mix(in oklab, var(--foreground) 11%, transparent);
+  border-radius: .5rem;
+}
+.ui-skeleton-row span:first-child { width: 55%; height: 1.125rem; }
+.ui-skeleton-row span:last-child { width: 70%; }
+.ui-skeleton[data-layout="table"] .ui-skeleton-body { gap: 0; }
+.ui-skeleton[data-layout="table"] .ui-skeleton-row {
+  grid-template-columns: 2fr 1fr 1fr;
+  border-radius: 0;
+  border-width: 0 0 1px;
+}
+.ui-skeleton[data-layout="form"] .ui-skeleton-row { padding: .5rem; border: 0; background: transparent; }
+.ui-skeleton[data-layout="form"] span:first-child { width: 30%; height: .875rem; }
+.ui-skeleton[data-layout="form"] span:nth-child(2) { height: 2.75rem; border-radius: var(--ui-control-radius); }
+.ui-skeleton[data-layout="form"] span:last-child { display: none; }
+.ui-skeleton[data-layout="agenda"] .ui-skeleton-row { grid-template-columns: 4rem 1fr; }
+.ui-skeleton[data-layout="agenda"] span:first-child { grid-row: span 2; width: 80%; }
+.ui-skeleton[data-layout="patient"] .ui-skeleton-row { min-height: 9rem; }
+.ui-skeleton[data-layout="odontogram"] .ui-skeleton-body { gap: .25rem; padding: 1rem; }
+.ui-skeleton[data-layout="odontogram"] .ui-skeleton-row {
+  grid-template-columns: repeat(3, 1fr);
+  height: clamp(5rem, 12vw, 9rem);
+  border-radius: 50% 50% .5rem .5rem;
+  overflow: hidden;
+}
+.ui-skeleton[data-layout="odontogram"] .ui-skeleton-row:last-child { transform: rotate(180deg); }
+.ui-skeleton[data-layout="odontogram"] span { height: 100%; width: 100%; border-radius: 50% 50% 1rem 1rem; }
+@media (max-width: 47.999rem) {
+  .ui-skeleton[data-layout="table"] .ui-skeleton-body { gap: .75rem; }
+  .ui-skeleton[data-layout="table"] .ui-skeleton-row {
+    grid-template-columns: 1fr 1fr;
+    border-radius: inherit;
+    border-width: 1px;
+    min-height: 8rem;
+  }
+  .ui-skeleton[data-layout="table"] span:first-child { grid-column: span 2; }
+}
+@media (min-width: 48rem) {
+  .ui-skeleton[data-layout="dashboard"] .ui-skeleton-body { grid-template-columns: 2fr 1fr; }
+  .ui-skeleton[data-layout="dashboard"] .ui-skeleton-row:first-child { grid-row: span 2; }
+  .ui-skeleton[data-layout="dashboard"] span:nth-child(2) { height: 3rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-skeleton-body { animation: ui-breathe 1.6s ease-in-out infinite alternate; }
+  @keyframes ui-breathe { to { opacity: .62; } }
+}
+
+.ui-notifications {
+  position: fixed;
+  z-index: 100;
+  inset-block-start: calc(1rem + env(safe-area-inset-top));
+  inset-inline-end: max(1rem, env(safe-area-inset-right));
+  width: min(24rem, calc(100% - 2rem));
+  display: grid;
+  gap: .5rem;
+  max-height: 45dvh;
+  overflow-y: auto;
+  border-radius: 1rem;
+  pointer-events: none;
+}
+.ui-toast {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .5rem .5rem .5rem 1rem;
+  background: var(--surface-elevated);
+  color: var(--foreground);
+  border: 1px solid var(--border-strong);
+  border-radius: 1rem;
+  font-size: .875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ui-toast > .ui-symbol { color: var(--primary); }
+.ui-toast[data-tone="danger"] > .ui-symbol { color: var(--danger); }
+.ui-toast[data-tone="warning"] > .ui-symbol { color: var(--warning, var(--gold-accent)); }
+.ui-toast[data-tone="success"] > .ui-symbol { color: var(--success); }
+.ui-toast button {
+  min-width: var(--ui-touch-target);
+  min-height: var(--ui-touch-target);
+  cursor: pointer;
+  border-radius: .75rem;
+}
+.ui-toast button:hover { background: var(--surface-subtle); }
+.ui-toast button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.ui-toast-action { text-decoration: underline; font-weight: 600; }
+@media (max-width: 48rem) {
+  .ui-notifications { inset-block-start: auto; bottom: calc(6rem + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-toast { animation: ui-toast-enter .2s ease-out; }
+  .ui-toast[data-tone="pending"] > .ui-symbol { animation: ui-toast-spin 1.2s linear infinite; }
+  @keyframes ui-toast-enter { from { opacity: 0; transform: translateY(.5rem); } }
+  @keyframes ui-toast-spin { to { transform: rotate(1turn); } }
+}
+@media print { .ui-notifications { display: none; } }

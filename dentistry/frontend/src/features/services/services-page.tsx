@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@app/ui/skeleton";
 import { Icon } from "@app/ui/icons";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -76,7 +77,7 @@ export function ServicesPage() {
       {canReadQuotes && history ? (
         <QuotationHistory open={setDetail} />
       ) : catalog.isPending ? (
-        <StatusMessage variant="loading" message="Cargando servicios…" />
+        <Skeleton layout="table" message="Cargando servicios…" />
       ) : catalog.isError ? (
         <StatusMessage variant="error" message="No se pudo cargar el catálogo." />
       ) : (

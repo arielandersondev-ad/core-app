@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@app/ui/skeleton";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,10 +9,9 @@ import { PatientTabs } from "@/features/patient/components/patient-tabs";
 import { Panel } from "@/features/clinical-encounter/components/clinical-encounter-panel";
 import { TextAreaField } from "@/features/clinical-encounter/components/clinical-encounter-textarea-field";
 import { TextBlock } from "@/features/clinical-encounter/components/clinical-encounter-text-block";
-import { ToastStack } from "@/features/clinical-encounter/components/clinical-encounter-toast-stack";
 import { usePatientHealthProfile } from "@/features/clinical-encounter/hooks/use-clinical-encounter-data";
 import { useSavePatientHealthProfile } from "@/features/clinical-encounter/hooks/use-clinical-encounter-mutations";
-import { useToasts } from "@/features/clinical-encounter/hooks/use-toasts";
+import { useToasts } from "@app/ui/notifications";
 import { formatDateTimeShort } from "@/features/clinical-encounter/utils/dates";
 import { useTimeZone } from "@/shared/time/use-time-zone";
 import {
@@ -74,7 +74,7 @@ function PatientHealthProfileView({
   const timeZone = useTimeZone();
   const query = usePatientHealthProfile(patient.id);
   const saveProfile = useSavePatientHealthProfile(patient.id);
-  const { toasts, pushToast, dismissToast } = useToasts();
+  const { pushToast } = useToasts();
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<HealthProfileDraft | null>(null);
@@ -170,12 +170,7 @@ function PatientHealthProfileView({
       <PatientTabs patientId={patient.id} active="health" />
 
       {query.isPending ? (
-        <p
-          role="status"
-          className="ui-surface p-8 text-center text-sm text-muted"
-        >
-          Cargando perfil de salud…
-        </p>
+        <Skeleton layout="form" message="Cargando perfil de salud…" />
       ) : query.isError ? (
         <div role="alert" className="ui-surface p-8 text-center">
           <p className="mb-4 text-sm text-foreground">
@@ -229,7 +224,6 @@ function PatientHealthProfileView({
         </>
       ) : null}
 
-      <ToastStack toasts={toasts} onDismiss={dismissToast} />
     </PageContainer>
   );
 }

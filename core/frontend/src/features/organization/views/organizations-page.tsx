@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@app/ui/skeleton";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -87,9 +88,9 @@ export function OrganizationsPage() {
 
   const organizations = useMemo(() => query.data?.items ?? [], [query.data]);
   const filteredTotal = query.data?.total ?? 0;
-  const totalCount = allCountQuery.data?.total ?? 0;
-  const activeCount = activeCountQuery.data?.total ?? 0;
-  const inactiveCount = inactiveCountQuery.data?.total ?? 0;
+  const totalCount = allCountQuery.data?.total ?? "—";
+  const activeCount = activeCountQuery.data?.total ?? "—";
+  const inactiveCount = inactiveCountQuery.data?.total ?? "—";
   const totalPages = Math.max(1, Math.ceil(filteredTotal / PAGE_SIZE));
   const error = query.isError
     ? apiErrorMessage(query.error, 'No se pudo cargar el listado de organizaciones.')
@@ -202,9 +203,7 @@ export function OrganizationsPage() {
       </div>
 
       {query.isPending && (
-        <p role="status" className="mt-6 text-sm text-muted">
-          Cargando organizaciones…
-        </p>
+        <Skeleton layout="table" message="Cargando organizaciones…" />
       )}
 
       {error && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@app/ui/skeleton";
 import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { useState } from "react";
@@ -64,7 +65,7 @@ export function PatientDetailPage({ patientId, tab = "summary" }: { patientId: s
   const collectable = collectableTreatments(treatments.data?.items ?? []);
 
   if (query.isPending) {
-    return <PageContainer><StatusMessage variant="loading" message="Cargando paciente…" /></PageContainer>;
+    return <PageContainer><Skeleton layout="patient" message="Cargando paciente…" /></PageContainer>;
   }
 
   if (query.isError) {

@@ -11,8 +11,7 @@ import { patientQueryKeys, patientQuotaOptions } from "@/features/patient/api/qu
 import type { PatientDto } from "@/features/patient/types/patient";
 import type { PatientPrefill } from "@/features/patient/types/patient-form";
 import { isPatientLimitReached, PATIENT_LIMIT_MESSAGE } from "@/features/patient/utils/patient-quota";
-import { useToasts } from "@/features/clinical-encounter/hooks/use-toasts";
-import { ToastStack } from "@/features/clinical-encounter/components/clinical-encounter-toast-stack";
+import { useToasts } from "@app/ui/notifications";
 import { Icons, ResponsiveModal } from "@/shared/components/ui";
 import { isModuleEnabled } from "@/shared/plan/plan-access";
 import { useTimeZoneResolver } from "@/shared/time/use-time-zone";
@@ -68,7 +67,7 @@ export function GlobalModalHost({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const timeZoneOf = useTimeZoneResolver();
-  const { toasts, pushToast, dismissToast } = useToasts();
+  const { pushToast } = useToasts();
   const [active, setActive] = useState<ActiveModal | null>(null);
 
   const branchId = session.context.branchIds[0];
@@ -160,7 +159,6 @@ export function GlobalModalHost({ children }: { children: ReactNode }) {
             onCreated={handlePatientCreated}
           />
         ))}
-      <ToastStack toasts={toasts} onDismiss={dismissToast} />
     </GlobalModalsContext.Provider>
   );
 }

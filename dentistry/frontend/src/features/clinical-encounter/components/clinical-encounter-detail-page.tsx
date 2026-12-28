@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@app/ui/skeleton";
 import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,7 +20,6 @@ import { PatientContextBoundary } from "@/features/clinical-encounter/components
 import { StatusBadge } from "@/features/clinical-encounter/components/clinical-encounter-status-badge";
 import { TargetBadge } from "@/features/clinical-encounter/components/clinical-encounter-target-badge";
 import { TextBlock } from "@/features/clinical-encounter/components/clinical-encounter-text-block";
-import { ToastStack } from "@/features/clinical-encounter/components/clinical-encounter-toast-stack";
 import { CompleteEncounterModal } from "@/features/clinical-encounter/components/modals/complete-encounter-modal";
 import { ProcedureTags } from "./procedure-classification";
 import { ProcedureModal } from "@/features/clinical-encounter/components/modals/procedure-modal";
@@ -33,7 +33,7 @@ import {
   useCompleteClinicalEncounter,
   useVoidClinicalEncounter,
 } from "@/features/clinical-encounter/hooks/use-clinical-encounter-mutations";
-import { useToasts } from "@/features/clinical-encounter/hooks/use-toasts";
+import { useToasts } from "@app/ui/notifications";
 import type {
   ClinicalEncounterProcedureDraft,
   CompleteClinicalEncounterInput,
@@ -121,7 +121,7 @@ function EncounterDetailContent({
   const router = useRouter();
   const session = useAuthenticatedSession();
   const timeZoneOf = useTimeZoneResolver();
-  const { toasts, pushToast, dismissToast } = useToasts();
+  const { pushToast } = useToasts();
 
   const encounterQuery = useClinicalEncounter(patientId, encounterId);
   const referenceQuery = useEncounterReferenceData(patientId);
@@ -143,9 +143,7 @@ function EncounterDetailContent({
   if (encounterQuery.isPending) {
     return (
       <PageContainer>
-        <p role="status" className="ui-surface p-8 text-center text-sm text-muted">
-          Cargando atención clínica…
-        </p>
+        <Skeleton layout="form" message="Cargando atención clínica…" />
       </PageContainer>
     );
   }
@@ -548,7 +546,6 @@ function EncounterDetailContent({
         />
       )}
 
-      <ToastStack toasts={toasts} onDismiss={dismissToast} />
     </PageContainer>
   );
 }

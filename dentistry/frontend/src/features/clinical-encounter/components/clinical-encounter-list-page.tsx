@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@app/ui/skeleton";
 import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -181,13 +182,7 @@ function EncounterListResults({
 
   if (query.isPending) {
     return (
-      <p
-        role="status"
-        aria-live="polite"
-        className="ui-surface p-8 text-center text-sm text-muted"
-      >
-        Cargando atenciones clínicas…
-      </p>
+      <Skeleton layout="table" message="Cargando atenciones clínicas…" />
     );
   }
 

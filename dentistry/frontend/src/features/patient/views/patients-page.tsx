@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@app/ui/skeleton";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import {
@@ -413,12 +414,7 @@ export default function PatientsPage() {
             }}
           />
         ) : isLoading && currentItems.length === 0 ? (
-          <p
-            role="status"
-            className="ui-surface p-8 text-center text-sm text-muted"
-          >
-            Cargando pacientes…
-          </p>
+          <Skeleton layout="table" message="Cargando pacientes…" />
         ) : (
           result && (
             <>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@app/ui/skeleton";
 import { Icon } from "@app/ui/icons";
 import Link from "next/link";
 import { isModuleEnabled } from "@/shared/plan/plan-access";
@@ -20,7 +21,7 @@ export function QuotationHistory({ open }: { open: (id: string) => void }) {
   const [filter, setFilter] = useState("");
   const zone = useTimeZone();
   const result = useQuery({ queryKey: quoteKey, queryFn: listQuotes });
-  if (result.isPending) return <StatusMessage variant="loading" message="Cargando cotizaciones…" />;
+  if (result.isPending) return <Skeleton layout="table" message="Cargando cotizaciones…" />;
   if (result.isError) return <StatusMessage variant="error" message="No se pudieron cargar las cotizaciones." />;
   const data = result.data
     .filter((q) => !filter || q.status === filter)
@@ -175,7 +176,7 @@ export function QuotationDetail({ id, close, edit }: Props) {
       }
     >
       {result.isPending ? (
-        <StatusMessage variant="loading" message="Cargando detalle…" />
+        <Skeleton layout="card" message="Cargando detalle…" />
       ) : result.isError ? (
         <StatusMessage variant="error" message="No se pudo abrir la cotización." />
       ) : (

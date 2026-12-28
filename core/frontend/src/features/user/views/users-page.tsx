@@ -1,5 +1,6 @@
 'use client';
 
+import { Skeleton } from "@app/ui/skeleton";
 import { Icon } from "@app/ui/icons";
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
@@ -97,9 +98,11 @@ export default function UserList() {
   // activa cuenta como bloqueada o inactiva.
   const allUsersQuery = useUserPage({ limit: 1 });
   const activeUsersQuery = useUserPage({ status: 'ACTIVE', limit: 1 });
-  const catalogTotal = allUsersQuery.data?.total ?? 0;
-  const activeCount = activeUsersQuery.data?.total ?? 0;
-  const suspendedCount = Math.max(0, catalogTotal - activeCount);
+  const catalogTotal = allUsersQuery.data?.total ?? '—';
+  const activeCount = activeUsersQuery.data?.total ?? '—';
+  const suspendedCount = typeof catalogTotal === 'number' && typeof activeCount === 'number'
+    ? Math.max(0, catalogTotal - activeCount)
+    : '—';
 
   // Debounce search input (250ms)
   useEffect(() => {
@@ -391,10 +394,7 @@ export default function UserList() {
       {/* 4. Listado Bimodal & Infinite Scroll con PullToRefresh */}
       <PullToRefresh onRefresh={handlePullRefresh}>
         {isLoading && items.length === 0 ? (
-          <div className="p-12 flex flex-col items-center justify-center gap-3 bg-surface border border-border rounded-xl shadow-xs">
-            <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-            <p className="text-xs font-mono text-muted">Cargando directorio de usuarios…</p>
-          </div>
+          <Skeleton layout="table" message="Cargando directorio de usuarios…" />
         ) : !error && displayedItems.length === 0 ? (
           <div className="flex-1 min-h-64 flex ui-surface border-dashed my-2">
             <EmptyState

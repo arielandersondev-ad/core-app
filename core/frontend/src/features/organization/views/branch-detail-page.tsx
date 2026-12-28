@@ -1,5 +1,6 @@
 'use client';
 
+import { Skeleton } from "@app/ui/skeleton";
 import { useMemo, useState, type FormEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { isAxiosError } from 'axios';
@@ -160,7 +161,7 @@ export default function BranchDetail({ canChangeStatus }: BranchDetailProps) {
   if (loadingOrgs || loadingBranches) {
     return (
       <div className="flex items-center justify-center h-full p-8">
-        <p className="text-sm font-mono text-muted-foreground">Cargando sucursal...</p>
+        <Skeleton layout="card" message="Cargando sucursal..." />
       </div>
     );
   }

@@ -1,5 +1,6 @@
 'use client';
 
+import { Skeleton } from "@app/ui/skeleton";
 import { useMemo, useState } from 'react';
 import { useRoles } from '@/features/role/hooks/use-roles';
 import { OrganizationSelect } from '../components/organization-select';
@@ -180,11 +181,7 @@ export default function RolePage() {
       )}
 
       {organizationId && query.isPending && (
-        <div role="status" className="mt-8 grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
-          <div className="h-80 animate-pulse ui-surface" />
-          <div className="h-96 animate-pulse ui-surface" />
-          <span className="sr-only">Cargando roles…</span>
-        </div>
+        <Skeleton layout="dashboard" message="Cargando roles…" />
       )}
 
       {organizationId && error && (
@@ -231,9 +228,7 @@ export default function RolePage() {
               />
             </PullToRefresh>
             {selectedRole && (queryPermissions.isPending || queryRolePermissions.isPending) ? (
-              <div role="status" className="h-96 animate-pulse ui-surface">
-                <span className="sr-only">Cargando permisos…</span>
-              </div>
+              <Skeleton layout="dashboard" message="Cargando permisos…" />
             ) : selectedRole && permissionsError ? (
               <div role="alert" className="rounded-md border border-danger/30 bg-danger-subtle p-4 text-sm text-danger">
                 {permissionsError}
