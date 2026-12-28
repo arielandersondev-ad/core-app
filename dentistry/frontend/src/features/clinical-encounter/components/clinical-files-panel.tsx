@@ -290,7 +290,7 @@ function ClinicalFilesPanelContent({
           className="py-6"
           message="Sin archivos"
           description="Adjunta radiografías, fotografías o documentos del paciente."
-          icon={Icons.inventory}
+          illustration="folder"
         />
       ) : (
         <ul className="space-y-3">

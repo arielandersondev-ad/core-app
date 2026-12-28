@@ -82,7 +82,9 @@ export function ServicesPage() {
         <StatusMessage variant="error" message="No se pudo cargar el catálogo." />
       ) : (
         <DynamicTable<DentalService>
-          key={JSON.stringify([category, status])}
+          filterKey={JSON.stringify([category, status])}
+          filterCount={Number(Boolean(category)) + Number(Boolean(status))}
+          onClearFilters={() => { setCategory(""); setStatus(""); }}
           data={filtered}
           toolbarFilters={
             <div className="grid w-full max-w-lg grid-cols-2 gap-3">

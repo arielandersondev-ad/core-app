@@ -398,6 +398,7 @@ export default function UserList() {
         ) : !error && displayedItems.length === 0 ? (
           <div className="flex-1 min-h-64 flex ui-surface border-dashed my-2">
             <EmptyState
+              illustration={debouncedSearch || status !== 'all' || organizationId !== 'all' || role !== 'all' ? "search" : "user"}
               message="No se encontraron usuarios"
               description={
                 debouncedSearch || status !== 'all' || organizationId !== 'all' || role !== 'all'

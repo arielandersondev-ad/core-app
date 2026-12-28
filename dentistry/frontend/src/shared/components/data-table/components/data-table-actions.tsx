@@ -20,6 +20,7 @@ export function DataTableActions<T>({
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!open) return;
     const handleClickOutside = (event: MouseEvent) => {
       if (
         ref.current &&
@@ -39,7 +40,7 @@ export function DataTableActions<T>({
         'mousedown',
         handleClickOutside
       );
-  }, []);
+  }, [open]);
 
   const visibleActions = actions.filter(
     (action) => (action.show ? action.show(row) : true)
@@ -52,7 +53,7 @@ export function DataTableActions<T>({
           <IconButton key={index} name={action.compact.name} label={action.compact.label(row)}
             onClick={(event) => { event.stopPropagation(); action.onClick(row); }} />
         ) : (
-          <button
+          <button type="button"
             key={index}
             onClick={(e) => {
               e.stopPropagation();
@@ -71,6 +72,16 @@ export function DataTableActions<T>({
   return (
     <div
       ref={ref}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={event => {
+        if (event.key === "Escape" && open) {
+          event.preventDefault();
+          setOpen(false);
+          ref.current?.querySelector("button")?.focus();
+        }
+      }}
       className="relative"
     >
       <button
@@ -110,7 +121,7 @@ export function DataTableActions<T>({
           "
         >
           {visibleActions.map((action, index) => (
-            <button
+            <button type="button"
               key={index}
               onClick={(e) => {
                 e.stopPropagation();

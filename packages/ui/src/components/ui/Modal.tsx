@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from "react";
 export { ModalFooter, type ModalFooterProps } from "./ModalFooter";
 
 export interface ModalProps {
@@ -41,15 +41,11 @@ export function Modal({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const displaySubtitle = subtitle || description;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
+    if (!open || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
   }, [open]);
 
   if (!open) return null;
@@ -65,7 +61,6 @@ export function Modal({
       ref={dialogRef}
       role="dialog"
       aria-label={title}
-      onClose={onClose}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -104,7 +99,7 @@ export function Modal({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-9 h-9 rounded-full text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--neutral-subtle)] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                className="w-11 h-11 rounded-full text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--neutral-subtle)] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
                 aria-label="Cerrar modal"
               >
                 <svg

@@ -138,7 +138,8 @@ export function BottomSheet({
     if (!open) return;
 
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("dialog[open]")) {
+        e.preventDefault();
         onClose();
       }
     }

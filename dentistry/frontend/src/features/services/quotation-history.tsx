@@ -44,7 +44,9 @@ export function QuotationHistory({ open }: { open: (id: string) => void }) {
         </Select>
       </div>
       <DynamicTable
-        key={filter}
+        filterKey={filter}
+        filterCount={filter ? 1 : 0}
+        onClearFilters={() => setFilter("")}
         data={data}
         emptyMessage="No se encontraron cotizaciones"
         actionsMode="buttons"

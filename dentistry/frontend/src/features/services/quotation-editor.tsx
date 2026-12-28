@@ -1,5 +1,6 @@
 "use client";
 
+import { useDiscardChanges } from "@app/ui/confirm";
 import { Icon } from "@app/ui/icons";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -136,18 +137,20 @@ export function QuotationEditor({ services, source, duplicate, close, saved }: P
       saved(result.id);
     },
   });
+  const current = JSON.stringify([patient, title, validUntil, notes, lines]);
+  const [initial] = useState(current);
+  const { requestClose, confirmation } = useDiscardChanges(current !== initial, mutation.isPending, close);
   return (
+    <>
     <ResponsiveModal
       forceMode="modal"
       open
       maxWidth="max-w-3xl"
       title={editing ? "Editar borrador" : "Nueva cotización"}
-      onClose={() => {
-        if (!mutation.isPending) close();
-      }}
+      onClose={requestClose}
       footer={
         <>
-          <Button variant="outline" onClick={close} disabled={mutation.isPending}>
+          <Button variant="outline" onClick={requestClose} disabled={mutation.isPending}>
             Cancelar
           </Button>
           <Button
@@ -205,7 +208,7 @@ export function QuotationEditor({ services, source, duplicate, close, saved }: P
           emptyMessage="Sin servicios disponibles para esta selección"
           onChange={add}
         />
-        {rows.map(({ line, subtotal, obsolete }) => (
+        {rows.map(({ line, quantity, price, subtotal, obsolete }) => (
           <div
             key={line.serviceId}
             className="grid grid-cols-2 items-end gap-3 rounded-2xl bg-[var(--soft-fill)] p-3 md:grid-cols-[minmax(0,1fr)_5rem_7rem_7rem_auto]"
@@ -222,6 +225,7 @@ export function QuotationEditor({ services, source, duplicate, close, saved }: P
               min={1}
               max={9999}
               required
+              error={!Number.isInteger(quantity) || quantity < 1 || quantity > 9999 ? "Usa un entero de 1 a 9999." : undefined}
               value={line.quantity}
               onChange={(e) => change(line.serviceId, { quantity: e.target.value })}
             />
@@ -231,6 +235,7 @@ export function QuotationEditor({ services, source, duplicate, close, saved }: P
               id={"p-" + line.serviceId}
               readOnly={!canOverride}
               inputMode="decimal"
+              error={price === null ? "Precio inválido. Usa hasta dos decimales." : undefined}
               value={line.price}
               onChange={(e) => change(line.serviceId, { price: e.target.value })}
             />
@@ -271,5 +276,7 @@ export function QuotationEditor({ services, source, duplicate, close, saved }: P
         )}
       </form>
     </ResponsiveModal>
+    {confirmation}
+    </>
   );
 }

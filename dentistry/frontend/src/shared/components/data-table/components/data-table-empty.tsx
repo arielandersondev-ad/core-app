@@ -1,9 +1,7 @@
-import { EmptyState } from '@app/ui';
+import { Button, EmptyState } from '@app/ui';
 
-interface Props {
-  message: string;
-}
-
-export function DataTableEmpty({ message }: Props) {
-  return <EmptyState message={message} description="Intenta cambiar los filtros." />;
+export function DataTableEmpty({ message, onClear }: { message: string; onClear?: () => void }) {
+  return <EmptyState message={message} illustration={onClear ? "search" : "folder"}
+    description={onClear ? "Prueba otra búsqueda o quita los filtros." : undefined}
+    action={onClear && <Button variant="outline" onClick={onClear}>Limpiar filtros</Button>} />;
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { useDiscardChanges } from "@app/ui/confirm";
+import { useState } from "react";
 import { useToasts } from "@app/ui/notifications";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuthenticatedSession } from "@/infrastructure/auth/authenticated-session";
@@ -44,16 +46,18 @@ export function ServiceEditor({ service, close }: { service: DentalService | nul
       pushToast(service ? "Servicio actualizado." : "Servicio creado.");
     },
   });
+  const [dirty, setDirty] = useState(false);
+  const [errors, setErrors] = useState<{ name?: string; price?: string }>({});
+  const { requestClose, confirmation } = useDiscardChanges(dirty, mutation.isPending, close);
   return (
+    <>
     <ResponsiveModal
       open
       title={service ? "Editar servicio" : "Nuevo servicio"}
-      onClose={() => {
-        if (!mutation.isPending) close();
-      }}
+      onClose={requestClose}
       footer={
         <>
-          <Button variant="outline" disabled={mutation.isPending} onClick={close}>
+          <Button variant="outline" disabled={mutation.isPending} onClick={requestClose}>
             Cancelar
           </Button>
           <Button form="service-editor" type="submit" loading={mutation.isPending} disabled={mutation.isPending}>
@@ -66,12 +70,30 @@ export function ServiceEditor({ service, close }: { service: DentalService | nul
         id="service-editor"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!mutation.isPending) mutation.mutate(new FormData(event.currentTarget));
+          const form = event.currentTarget;
+          const data = new FormData(form);
+          const name = String(data.get("name")).trim() ? undefined : "Escribe el nombre del servicio.";
+          const price = parseAmountToMinor(String(data.get("price"))) === null
+            ? "Ingresa un precio válido con hasta dos decimales." : undefined;
+          setErrors({ name, price });
+          if (name || price) {
+            form.querySelector<HTMLInputElement>(name ? "#service-name" : "#service-price")?.focus();
+            return;
+          }
+          if (!mutation.isPending) mutation.mutate(data);
+        }}
+        onChange={(event) => {
+          const target = event.target;
+          if (!(target instanceof HTMLInputElement)) return;
+          setErrors(previous => ({ ...previous, [target.name]: undefined }));
+          setDirty(Array.from(event.currentTarget.querySelectorAll("input")).some(input =>
+            input.type === "checkbox" ? input.checked !== input.defaultChecked : input.value !== input.defaultValue
+          ));
         }}
         className="space-y-4"
       >
         <Input
-          id="service-name"
+          id="service-name" error={errors.name}
           name="name"
           label="Nombre"
           required
@@ -88,7 +110,7 @@ export function ServiceEditor({ service, close }: { service: DentalService | nul
             defaultValue={service?.category ?? ""}
           />
           <Input
-            id="service-price"
+            id="service-price" error={errors.price}
             name="price"
             label={"Precio base (" + (service?.currency ?? "BOB") + ")"}
             inputMode="decimal"
@@ -123,5 +145,7 @@ export function ServiceEditor({ service, close }: { service: DentalService | nul
         )}
       </form>
     </ResponsiveModal>
+    {confirmation}
+    </>
   );
 }

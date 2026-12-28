@@ -51,6 +51,9 @@ export function DynamicTable<
 
   showToolbar = true,
   toolbarFilters,
+  filterKey,
+  filterCount = 0,
+  onClearFilters,
 
   showPagination = true,
 
@@ -95,18 +98,25 @@ export function DynamicTable<
     sortConfig
   );
 
-  // El hook se llama siempre (Rules of Hooks); showPagination solo decide
-  // qué filas se muestran.
-  const pageData = useTablePagination(
-    sortedData,
-    currentPage,
-    pageSize
-  );
+  const totalPages = Math.ceil(sortedData.length / pageSize);
+  const [previousFilter, setPreviousFilter] = useState(filterKey);
+  const page = Math.min(currentPage, Math.max(1, totalPages));
+  if (previousFilter !== filterKey) {
+    setPreviousFilter(filterKey);
+    setCurrentPage(1);
+  } else if (page !== currentPage) {
+    setCurrentPage(page);
+  }
+  const pageData = useTablePagination(sortedData, page, pageSize);
   const paginatedData = showPagination ? pageData : sortedData;
 
-  const totalPages = Math.ceil(
-    sortedData.length / pageSize
-  );
+  const activeCount = filterCount + Number(Boolean(searchTerm.trim()));
+  function clearFilters() {
+    setSearchTerm('');
+    setCurrentPage(1);
+    onClearFilters?.();
+  }
+  const empty = <DataTableEmpty message={emptyMessage} onClear={activeCount ? clearFilters : undefined} />;
 
   const densityClass =
     getDensityClass(density);
@@ -114,6 +124,7 @@ export function DynamicTable<
   const handleSort = (
     key: string
   ) => {
+    setCurrentPage(1);
     setSortConfig((current) => {
       if (current?.key === key) {
         return {
@@ -226,6 +237,10 @@ export function DynamicTable<
       {showToolbar && (
         <DataTableToolbar
           filters={toolbarFilters}
+          activeCount={activeCount}
+          onClear={clearFilters}
+          sort={sortConfig}
+          onSort={(value) => { setCurrentPage(1); setSortConfig(value); }}
           searchTerm={searchTerm}
           onSearch={(value) => {
             setSearchTerm(value);
@@ -234,9 +249,11 @@ export function DynamicTable<
           columns={columns.map((c) => ({
             key: String(c.key),
             label: c.label,
+            sortable: c.sortable !== false,
           }))}
           visibleColumns={visibleColumns}
           onToggleColumn={(key) => {
+            if (sortConfig?.key === key) setSortConfig(null);
             setVisibleColumns((prev) =>
               prev.includes(key)
                 ? prev.filter((c) => c !== key)
@@ -250,7 +267,7 @@ export function DynamicTable<
       <div className="block md:hidden divide-y divide-border">
         {paginatedData.length === 0 ? (
           <div className="p-4">
-            <DataTableEmpty message={emptyMessage} />
+            {empty}
           </div>
         ) : (
           paginatedData.map((row, rowIndex) => (
@@ -323,7 +340,7 @@ export function DynamicTable<
                       <button
                         type="button"
                         onClick={() => handleSort(key)}
-                        className="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-lg text-left hover:text-foreground"
+                        className={`flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-lg hover:text-foreground ${column.type === 'number' ? 'justify-end' : ''}`}
                       >
                         {column.label}
                         {direction && <span className={direction === 'asc' ? '-rotate-90' : 'rotate-90'}><Icon name="forward" size={14} /></span>}
@@ -351,11 +368,7 @@ export function DynamicTable<
                       : 0)
                   }
                 >
-                  <DataTableEmpty
-                    message={
-                      emptyMessage
-                    }
-                  />
+                  {empty}
                 </td>
               </tr>
             ) : (
@@ -393,6 +406,7 @@ export function DynamicTable<
                           )}
                           className={`
                             px-4
+                            ${column.type === 'number' ? 'text-right tabular-nums' : ''}
                             ${densityClass}
                             text-sm
                           `}
@@ -440,7 +454,7 @@ export function DynamicTable<
           "
         >
           {showResultCount && (
-            <span
+            <span role="status"
               className="
                 text-sm
                 text-muted-foreground
@@ -449,16 +463,14 @@ export function DynamicTable<
               {
                 sortedData.length
               }{' '}
-              resultados
+              {sortedData.length === 1 ? "resultado" : "resultados"}
             </span>
           )}
 
           {showPagination &&
             totalPages > 1 && (
               <DataTablePagination
-                currentPage={
-                  currentPage
-                }
+                currentPage={page}
                 totalPages={
                   totalPages
                 }

@@ -93,6 +93,9 @@ export interface DynamicTableProps<T = unknown> {
 
   showToolbar?: boolean;
   toolbarFilters?: React.ReactNode;
+  filterKey?: string;
+  filterCount?: number;
+  onClearFilters?: () => void;
 
   showPagination?: boolean;
 

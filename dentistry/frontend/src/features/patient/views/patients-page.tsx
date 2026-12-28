@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/shared/components/ui";
 import { Skeleton } from "@app/ui/skeleton";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
@@ -443,13 +444,13 @@ export default function PatientsPage() {
                 <PatientTable patients={currentItems} />
               ) : (
                 <div className="ui-surface p-8 text-center space-y-3">
-                  <p className="text-sm text-muted">
-                    {result.pagination.totalItems > 0
+                  <EmptyState illustration={params.search || params.status ? "search" : "user"}
+                    message={result.pagination.totalItems > 0
                       ? "Esta página no contiene pacientes."
                       : params.search || params.status
                         ? "No hay pacientes que coincidan con los filtros."
                         : "Todavía no hay pacientes registrados."}
-                  </p>
+                  />
                   {params.page > 1 && (
                     <button
                       type="button"

@@ -1,5 +1,6 @@
 'use client';
 
+import { useDiscardChanges } from "@app/ui/confirm";
 import { Icon } from "@app/ui/icons";
 import { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -83,20 +84,21 @@ export function PlanFormDialog({ open, plan, onClose }: Props) {
 
   function close() { mutation.reset(); form.reset(defaults(plan)); onClose(); }
 
-  async function submit(values: PlanFormValues) {
+  function submit(values: PlanFormValues) {
     const common = {
       name: values.name, description: values.description || undefined, type: values.type,
       durationDays: values.durationDays, priceMinor: values.price === '' ? undefined : Math.round(Number(values.price) * 100),
       currency: values.currency.toUpperCase(),
       entitlements: toEntitlements(values, plan),
     };
-    if (plan) await update.mutateAsync({ id: plan.id, payload: { ...common, isActive: values.isActive } });
-    else await create.mutateAsync({ ...common, code: values.code.toUpperCase(), vertical: values.vertical });
-    close();
+    if (plan) update.mutate({ id: plan.id, payload: { ...common, isActive: values.isActive } }, { onSuccess: close });
+    else create.mutate({ ...common, code: values.code.toUpperCase(), vertical: values.vertical }, { onSuccess: close });
   }
 
+  const { requestClose, confirmation } = useDiscardChanges(form.formState.isDirty, mutation.isPending, close);
   return (
-    <Modal open={open} onClose={close} eyebrow="Catálogo de planes" title={plan ? 'Editar plan' : 'Crear plan'}
+    <>
+    <Modal open={open} onClose={requestClose} eyebrow="Catálogo de planes" title={plan ? 'Editar plan' : 'Crear plan'}
       description={plan ? 'El código y la vertical permanecen inmutables.' : 'Define la oferta que luego podrás asignar a una organización.'}>
       <form onSubmit={form.handleSubmit(submit)} className="flex min-h-0 flex-1 flex-col">
         <div className="grid flex-1 gap-5 overflow-y-auto p-5 sm:grid-cols-2 sm:p-6">
@@ -138,10 +140,12 @@ export function PlanFormDialog({ open, plan, onClose }: Props) {
           {mutation.isError && <p role="alert" className="sm:col-span-2 rounded-md border border-danger/30 bg-danger-subtle p-3 text-sm text-danger">{mutationMessage(mutation.error)}</p>}
         </div>
         <footer className="flex flex-col-reverse gap-2 border-t border-border p-4 sm:flex-row sm:justify-end sm:px-6">
-          <Button variant="ghost" onClick={close} disabled={mutation.isPending}>Cancelar</Button>
+          <Button variant="ghost" onClick={requestClose} disabled={mutation.isPending}>Cancelar</Button>
           <Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? 'Guardando…' : 'Guardar plan'}</Button>
         </footer>
       </form>
     </Modal>
+    {confirmation}
+    </>
   );
 }

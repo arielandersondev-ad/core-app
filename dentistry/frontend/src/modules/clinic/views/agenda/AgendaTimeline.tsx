@@ -95,7 +95,7 @@ export function AgendaTimeline({
         <div className="flex min-w-0 flex-col gap-3">
           {dayAppts.length === 0 ? (
             <EmptyState
-              icon={<Icon name="molar" size={32} />}
+              illustration="calendar"
               message="No hay citas en este horario o filtro"
               description="El sillón está libre para nuevas reservas o urgencias"
               action={

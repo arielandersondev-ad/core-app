@@ -368,6 +368,7 @@ export function OrganizationsPage() {
         {!query.isPending && !error && organizations.length === 0 ? (
           <div className="flex-1 min-h-64 flex ui-surface border-dashed my-6">
             <EmptyState
+              illustration={search || status !== "all" || country !== "all" ? "search" : "building"}
               message="No se encontraron organizaciones"
               description={
                 search || status !== "all" || country !== "all"

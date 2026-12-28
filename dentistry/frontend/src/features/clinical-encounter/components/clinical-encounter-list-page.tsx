@@ -204,7 +204,7 @@ function EncounterListResults({
 
   if (encounters.length === 0) {
     return (
-      <EmptyState
+      <EmptyState illustration="notes"
         message={
           isFiltering
             ? "Sin resultados para los filtros aplicados"

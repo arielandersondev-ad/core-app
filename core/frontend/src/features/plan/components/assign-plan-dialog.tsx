@@ -1,5 +1,6 @@
 'use client';
 
+import { useDiscardChanges } from "@app/ui/confirm";
 import { useMemo, useState } from 'react';
 import { Button, Input, Select } from '@/shared/components/ui';
 import { Modal } from '@/shared/components/ui/Modal';
@@ -22,15 +23,18 @@ export function AssignPlanDialog({ open, plans, assignment, onClose }: Props) {
 
   const error = mutation.isError ? apiErrorMessage(mutation.error, 'No se pudo asignar el plan.') : null;
 
-  async function submit(event: React.FormEvent) {
+  function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!organizationId || !planId || !startsAt) return;
-    await mutation.mutateAsync({ organizationId, vertical: 'DENTISTRY', payload: { planId, status, startsAt: new Date(startsAt).toISOString() } });
-    onClose();
+    mutation.mutate({ organizationId, vertical: 'DENTISTRY', payload: { planId, status, startsAt: new Date(startsAt).toISOString() } }, { onSuccess: onClose });
   }
 
+  const current = JSON.stringify([organizationId, planId, status, startsAt]);
+  const [initial] = useState(current);
+  const { requestClose, confirmation } = useDiscardChanges(current !== initial, mutation.isPending, onClose);
   return (
-    <Modal open={open} onClose={onClose} eyebrow="Suscripciones" title={assignment ? 'Reemplazar plan asignado' : 'Asignar plan'} description="La vigencia final se calcula en el backend usando la duración del plan.">
+    <>
+    <Modal open={open} onClose={requestClose} eyebrow="Suscripciones" title={assignment ? 'Reemplazar plan asignado' : 'Asignar plan'} description="La vigencia final se calcula en el backend usando la duración del plan.">
       <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
         <div className="space-y-5 overflow-y-auto p-5 sm:p-6">
           <Select label="Organización" value={organizationId} disabled={Boolean(assignment)} required onChange={(event) => setOrganizationId(event.target.value)}>
@@ -46,10 +50,12 @@ export function AssignPlanDialog({ open, plans, assignment, onClose }: Props) {
           {error && <p role="alert" className="rounded-md border border-danger/30 bg-danger-subtle p-3 text-sm text-danger">{error}</p>}
         </div>
         <footer className="flex flex-col-reverse gap-2 border-t border-border p-4 sm:flex-row sm:justify-end sm:px-6">
-          <Button variant="ghost" onClick={onClose} disabled={mutation.isPending}>Cancelar</Button>
+          <Button variant="ghost" onClick={requestClose} disabled={mutation.isPending}>Cancelar</Button>
           <Button type="submit" disabled={mutation.isPending || !organizationId || !planId}>{mutation.isPending ? 'Asignando…' : assignment ? 'Reemplazar plan' : 'Asignar plan'}</Button>
         </footer>
       </form>
     </Modal>
+    {confirmation}
+    </>
   );
 }
