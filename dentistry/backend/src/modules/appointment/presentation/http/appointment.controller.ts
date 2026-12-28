@@ -111,6 +111,7 @@ export class AppointmentController {
       branchId: query.branchId,
       patientId: query.patientId,
       practitionerMembershipId: query.practitionerMembershipId,
+      ...(query.overlaps === '1' && startDate && endDate ? { overlaps: true } : {}),
       startDate,
       endDate,
       civilDate,

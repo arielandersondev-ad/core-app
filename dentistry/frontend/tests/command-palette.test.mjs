@@ -59,8 +59,14 @@ function fakeContext(overrides = {}) {
 test("HAG-150 registro: cada intent del backend tiene manejador y unknown no", () => {
   // HAG-153 añadió navegación, agenda y abono.
   assert.deepEqual(Object.keys(COMMAND_REGISTRY).sort(), [
+    "agenda.availability",
+    "agenda.next",
     "agenda.show",
+    "agenda.summary",
+    "appointment.cancel",
     "appointment.create",
+    "appointment.find",
+    "appointment.reschedule",
     "encounter.create",
     "odontogram.finding",
     "odontogram.history",
@@ -334,4 +340,34 @@ test("HAG-150 BFF: resolve y interpret pasan por el proxy con sus restricciones"
   assert.equal((await proxyToDentistry(bffRequest("commands/interpret", "POST", { text: "cita" }), ["commands", "interpret"])).status, 502);
   // Solo POST.
   assert.equal((await proxyToDentistry(bffRequest("commands/interpret"), ["commands", "interpret"])).status, 404);
+});
+
+const { freeIntervals, proposedSchedule, appointmentMatches } = load("src/features/command-palette/utils/agenda-actions.ts");
+const zone = "America/La_Paz";
+const slot = (start, end, status = "CONFIRMED") => ({
+  scheduledStartAt: "2027-01-10T" + start + ":00-04:00",
+  scheduledEndAt: "2027-01-10T" + end + ":00-04:00", status,
+});
+
+test("IA-06 calcula intervalos sin duplicar cruces y respeta el reloj y la duración", () => {
+  const rows = [slot("10:00", "11:30"), slot("09:00", "10:15"), slot("12:00", "13:00", "CANCELED"), slot("07:00", "08:10")];
+  const gaps = (now, minutes) => plain(freeIntervals(rows, "2027-01-10", zone, { startHour: 8, endHour: 13 }, now, minutes));
+  assert.deepEqual(gaps(0), ["08:10 – 09:00", "11:30 – 13:00"]);
+  assert.deepEqual(gaps(0, 60), ["11:30 – 13:00"]);
+  assert.deepEqual(gaps(Date.parse("2027-01-10T16:00:01Z")), ["12:01 – 13:00"]);
+});
+
+test("IA-06 reprograma en hora local, mantiene duración y exige paciente y selección", () => {
+  const row = slot("10:00", "11:30");
+  assert.equal(proposedSchedule(row, "America/New_York", "2027-03-14", "02:30"), null);
+  const next = proposedSchedule(row, zone, "2027-01-15", "23:00");
+  assert.equal(Date.parse(next.scheduledStartAt), Date.parse("2027-01-16T03:00Z"));
+  assert.equal(Date.parse(next.scheduledEndAt), Date.parse("2027-01-16T04:30Z"));
+  assert.equal(appointmentMatches(row, "appointment.find", 0, zone, "10:00"), true);
+  assert.equal(appointmentMatches(row, "agenda.next", Date.parse(row.scheduledEndAt), zone), false);
+  for (const intent of ["appointment.cancel", "appointment.reschedule"]) {
+    assert.equal(appointmentMatches({ ...row, status: "COMPLETED" }, intent, 0, zone), false);
+    assert.equal(handlerFor(intent).run({}, {}, null).kind, "message");
+    assert.equal(handlerFor(intent).run({}, {}, PATIENT).kind, "agenda");
+  }
 });

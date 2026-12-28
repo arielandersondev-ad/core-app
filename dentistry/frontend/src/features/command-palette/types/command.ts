@@ -28,7 +28,18 @@ export const ODONTOGRAM_INTENTS = [
 export type TreatmentIntent = (typeof TREATMENT_INTENTS)[number];
 export type OdontogramIntent = (typeof ODONTOGRAM_INTENTS)[number];
 
+export const AGENDA_INTENTS = [
+  "agenda.availability",
+  "agenda.next",
+  "agenda.summary",
+  "appointment.cancel",
+  "appointment.find",
+  "appointment.reschedule",
+] as const;
+export type AgendaIntent = (typeof AGENDA_INTENTS)[number];
+
 export const COMMAND_ACTION_INTENTS = [
+  ...AGENDA_INTENTS,
   ...TREATMENT_INTENTS,
   ...ODONTOGRAM_INTENTS,
   ...SERVICE_INTENTS,
@@ -51,6 +62,8 @@ export type CommandSlotName =
   | "documentNumber"
   | "date"
   | "time"
+  | "targetDate"
+  | "targetTime"
   | "durationMinutes"
   | "reason"
   | "practitionerName"

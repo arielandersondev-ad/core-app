@@ -70,6 +70,7 @@ export interface ListAppointmentsParams {
   patientId?: string;
   practitionerMembershipId?: string;
   date?: string;
+  overlaps?: "1";
   startDate?: string;
   endDate?: string;
   status?: string;

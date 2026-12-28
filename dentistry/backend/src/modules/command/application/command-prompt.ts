@@ -66,10 +66,10 @@ export function buildCommandInstructions(
   timeZone: string,
 ): string {
   const intents = allowed.map((intent) => {
-    const { description, slots } = COMMAND_CATALOG[intent];
+    const { label, slots } = COMMAND_CATALOG[intent];
     const fields = slots.map(name => name === 'patientName' ? 'paciente' : name)
       .filter(name => name !== 'documentNumber' || !slots.includes('patientName'));
-    return `- ${intent}: ${description} (${fields.join(',')})`;
+    return `- ${intent}: ${label} (${fields.join(',')})`;
   });
   const nextDays = Array.from({ length: 7 }, (_, offset) => {
     const date = addDays(today, offset + 1);
@@ -85,6 +85,8 @@ export function buildCommandInstructions(
       '- Cotizar: "Dos limpiezas y una restauración para Ana" da patientName Ana e items [{"name":"limpieza","quantity":2},{"name":"restauración","quantity":1}]. Sin cantidad usa 1. No calcules precios.',
     (offers('service.create') || offers('service.edit')) &&
       '- price solo para alta o edición de servicio con precio explícito.',
+    offers('appointment.reschedule') &&
+      '- Al mover, date/time son el inicio original y targetDate/targetTime el nuevo. "Al viernes" solo indica targetDate.',
     offers('agenda.show') &&
       '- agenda.show admite días pasados ("ayer", "el lunes pasado"); sin día, usa hoy.',
     offers('payment.register') &&

@@ -47,7 +47,7 @@ const ROUTES: readonly ProxyRule[] = [
     method: "GET",
     pattern: /^appointments$/,
     query: {
-      parameters: ["branchId", "patientId", "practitionerMembershipId", "date", "startDate", "endDate", "status"],
+      parameters: ["branchId", "patientId", "practitionerMembershipId", "date", "startDate", "endDate", "overlaps", "status"],
       maxValueLength: 100,
       errorMessage: "Filtro de citas inválido.",
     },

@@ -47,6 +47,8 @@ const ALL_PERMISSIONS = [
   'dentistry:treatments:create',
   'dentistry:appointments:create',
   'dentistry:appointments:read',
+  'dentistry:appointments:cancel',
+  'dentistry:appointments:manage',
   'dentistry:patients:create',
   'dentistry:patients:read',
   'dentistry:encounters:read',
@@ -445,4 +447,19 @@ test('IA-05 el presupuesto dictado solo precarga un alta y nunca modifica el sal
   assert.equal(normalizeCommand({intent:'treatment.create',slots:{...slots,amount:-1}},COMMAND_INTENTS,TODAY).intent,'unknown');
   assert.deepEqual(normalizeCommand({intent:'treatment.balance',slots},COMMAND_INTENTS,TODAY).slots,
     {patientName:'María',documentNumber:null,treatmentName:'Ortodoncia'});
+});
+
+test('IA-06 distingue la cita original del destino y exige permisos de agenda', () => {
+  const intent = 'appointment.reschedule';
+  const slots = { patientName: 'Ana', date: TODAY, time: '09:30', targetDate: '2026-12-11', targetTime: '15:00' };
+  const parse = patch => normalizeCommand({ intent, slots: { ...slots, ...patch } }, [intent], TODAY);
+  assert.deepEqual(parse({}).slots, { ...slots, documentNumber: null });
+  assert.equal(parse({ targetTime: '25:00' }).intent, 'unknown');
+  assert.equal(parse({ targetDate: '2026-12-07' }).intent, 'unknown');
+  assert.equal(parse({ date: '2026-02-30' }).intent, 'unknown');
+  assert.equal(parse({ date: null }).slots.date, null);
+  for (const permission of ['appointments:read', 'patients:read', 'appointments:manage']) {
+    assert.ok(!allowedIntents(ALL_PERMISSIONS.filter(p => p !== 'dentistry:' + permission), FULL_PLAN).includes(intent));
+  }
+  assert.ok(!allowedIntents(ALL_PERMISSIONS.filter(p => p !== 'dentistry:appointments:cancel'), FULL_PLAN).includes('appointment.cancel'));
 });

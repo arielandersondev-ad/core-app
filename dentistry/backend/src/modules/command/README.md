@@ -89,6 +89,13 @@ Las diez acciones requieren el módulo `patients` y el permiso `dentistry:patien
 
 El modelo puede devolver `treatmentName`, `amount` para el alta (convertido a `amountMinor`) y `toothNumber` en nomenclatura FDI. El asistente nunca completa la superficie, el diagnóstico, la fecha o la evolución del odontograma. La consulta de una pieza y el registro de un hallazgo requieren una pieza explícita.
 
+## Agenda avanzada (IA-06)
+
+- `agenda.availability`, `agenda.next` y `agenda.summary` consultan la sucursal activa y la membresía actual o un profesional identificado sin ambigüedad. Admiten `date` y `practitionerName`.
+- La disponibilidad estima intervalos en la cuadrícula del usuario, con duración mínima opcional en `durationMinutes`. GET de citas con `overlaps=1` y ambos extremos incluye citas iniciadas antes del rango. Solo las canceladas liberan tiempo. No se reserva un turno.
+- `appointment.find`, `appointment.reschedule` y `appointment.cancel` resuelven al paciente antes de listar las citas. Sin día explícito se buscan las próximas. `date` y `time` filtran la cita original. `targetDate` y `targetTime` precargan el nuevo inicio conservando la duración.
+- Las escrituras requieren selección, verificación del detalle y confirmación manual. Para cancelar se exige motivo. Se reutilizan los permisos y endpoints de la agenda.
+
 ## Errores
 
 | Situación | HTTP | code |

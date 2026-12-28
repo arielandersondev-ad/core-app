@@ -196,11 +196,14 @@ export function normalizeSlot(
       return normalizeDocumentNumber(value);
     case 'date':
       // Ver la agenda de un día pasado es válido; una cita nueva no.
-      return intent === 'agenda.show'
+      return ['agenda.show', 'agenda.summary', 'appointment.find'].includes(intent ?? '')
         ? normalizeAgendaDate(value, today)
         : normalizeFutureDate(value, today);
     case 'birthDate':
       return normalizePastDate(value, today);
+    case 'targetDate':
+      return normalizeFutureDate(value, today);
+    case 'targetTime':
     case 'time':
       return normalizeTime(value);
     case 'durationMinutes':
@@ -291,6 +294,14 @@ export function normalizeCommand(
       intent,
     );
   }
+  if ((intent.startsWith('agenda.') && intent !== 'agenda.show') ||
+      (intent.startsWith('appointment.') && intent !== 'appointment.create')) {
+    for (const key of COMMAND_CATALOG[intent].slots) {
+      if (rawSlots[key] != null && slots[responseSlotName(key)] == null) {
+        return { intent: 'unknown', slots: {} };
+      }
+    }
+  }
   if (intent.startsWith('odontogram.') && rawSlots.toothNumber != null && !slots.toothNumber) {
     return { intent: 'unknown', slots: {} };
   }
@@ -358,6 +369,8 @@ export function summarizeCommand(command: InterpretedCommand): string {
     document && `CI ${document}`,
     date && shortDateLabel(date),
     text('time'),
+    text('targetDate') && `para ${text('targetDate')}`,
+    text('targetTime'),
     duration && `${duration} min`,
     practitionerLabel,
     text('reason'),

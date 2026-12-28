@@ -1,6 +1,10 @@
-import { IsDateString, IsOptional, IsString, IsUUID, Matches } from 'class-validator';
+import { IsDateString, IsIn, IsOptional, IsString, IsUUID, Matches } from 'class-validator';
 
 export class ListAppointmentsQueryDto {
+  @IsOptional()
+  @IsIn(['1'])
+  overlaps?: string;
+
   @IsOptional()
   @IsUUID('all')
   branchId?: string;
