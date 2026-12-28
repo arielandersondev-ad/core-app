@@ -9,7 +9,7 @@ import { Button, Input, ResponsiveModal } from "@/shared/components/ui";
 import { minorToInputValue, parseAmountToMinor } from "@/features/billing/utils/money";
 import { catalogKey, save, type DentalService } from "./api";
 
-export function ServiceEditor({ service, close }: { service: DentalService | null; close: () => void }) {
+export function ServiceEditor({ service, close, prefill }: { service: DentalService | null; close: () => void; prefill?: { name?: string; priceMinor?: number } }) {
   const { pushToast } = useToasts();
   const session = useAuthenticatedSession();
   const client = useQueryClient();
@@ -98,7 +98,7 @@ export function ServiceEditor({ service, close }: { service: DentalService | nul
           label="Nombre"
           required
           maxLength={150}
-          defaultValue={service?.name}
+          defaultValue={service?.name ?? prefill?.name}
         />
         <div className="grid grid-cols-2 gap-3">
           <Input id="service-code" name="code" label="Código" maxLength={40} defaultValue={service?.code ?? ""} />
@@ -115,7 +115,8 @@ export function ServiceEditor({ service, close }: { service: DentalService | nul
             label={"Precio base (" + (service?.currency ?? "BOB") + ")"}
             inputMode="decimal"
             required
-            defaultValue={service?.basePriceMinor == null ? "" : minorToInputValue(service.basePriceMinor)}
+            hint={prefill?.priceMinor != null && service?.basePriceMinor != null ? "Precio anterior: " + minorToInputValue(service.basePriceMinor) : undefined}
+            defaultValue={prefill?.priceMinor != null ? minorToInputValue(prefill.priceMinor) : service?.basePriceMinor == null ? "" : minorToInputValue(service.basePriceMinor)}
           />
           <Input
             id="service-duration"

@@ -4,7 +4,7 @@ import {
   registerPaymentHref,
   type PaymentPrefill,
 } from "@/features/billing/utils/payment-prefill";
-import type { CommandActionIntent, CommandIntent, CommandSlots } from "@/features/command-palette/types/command";
+import type { CommandActionIntent, CommandIntent, CommandSlots, ServiceIntent } from "@/features/command-palette/types/command";
 import {
   planAppointment,
   slotText,
@@ -45,6 +45,7 @@ export type CommandContext = {
 
 export type CommandOutcome =
   /** La acción ya navegó o abrió un modal: la paleta se cierra. */
+  | { kind: "services"; intent: ServiceIntent; slots: CommandSlots; patient: ResolvedPatient | null }
   | { kind: "done" }
   | { kind: "message"; message: string }
   | { kind: "confirm"; draft: AppointmentDraft };
@@ -95,7 +96,21 @@ function patientNavigation(suffix: string, capability?: CommandCapability, forbi
   };
 }
 
+function serviceCommand(intent: ServiceIntent): CommandHandler {
+  return {
+    patient: intent === "quotation.prepare" ? "optional" : "none",
+    run: (_context, slots, patient) => ({ kind: "services", intent, slots, patient }),
+  };
+}
+
 export const COMMAND_REGISTRY: Readonly<Record<CommandActionIntent, CommandHandler>> = {
+  "service.find": serviceCommand("service.find"),
+  "service.create": serviceCommand("service.create"),
+  "service.edit": serviceCommand("service.edit"),
+  "quotation.prepare": serviceCommand("quotation.prepare"),
+  "quotation.find": serviceCommand("quotation.find"),
+  "quotation.pdf": serviceCommand("quotation.pdf"),
+  "quotation.convert": serviceCommand("quotation.convert"),
   "patient.account": patientNavigation("/account"),
   "patient.open": patientNavigation(""),
   "patient.encounters": patientNavigation("/clinical-encounters"),

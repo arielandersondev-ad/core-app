@@ -2,6 +2,7 @@
 
 import { availableCommands, HELP_LABEL, localCommand } from "../command-catalog";
 import { CommandHelp } from "./command-help";
+import dynamic from "next/dynamic";
 import { Icon } from "@app/ui/icons";
 import { useId, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -50,6 +51,8 @@ import { isModuleEnabled } from "@/shared/plan/plan-access";
 import { useTimeZone, useTimeZoneResolver } from "@/shared/time/use-time-zone";
 import { todayIn } from "@/shared/time/zoned-time";
 
+const ServiceCommand = dynamic(() => import("./service-command"));
+
 /** Intents que buscan un profesional dictado en el directorio de la sucursal. */
 const PRACTITIONER_INTENTS: readonly CommandActionIntent[] = ["appointment.create", "agenda.show"];
 
@@ -59,6 +62,7 @@ const MAX_COMMAND_LENGTH = 300;
 type PendingCommand = { intent: CommandActionIntent; slots: CommandSlots; summary: string };
 
 type Step =
+  | Extract<CommandOutcome, { kind: "services" }>
   | { kind: "idle" }
   | { kind: "help" }
   | { kind: "working"; label: string; summary?: string }
@@ -147,6 +151,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
 
   function applyOutcome(outcome: CommandOutcome, summary: string) {
     if (outcome.kind === "done") onClose();
+    else if (outcome.kind === "services") setStep(outcome);
     else if (outcome.kind === "message") setStep({ kind: "message", message: outcome.message, summary, tone: "info" });
     else setStep({ kind: "confirm", summary, draft: outcome.draft, saving: false });
   }
@@ -181,7 +186,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       if (local.href) {
         router.push(local.href);
         onClose();
-      } else if (local.id === "appointment.create" || local.id === "patient.create" || local.id === "agenda.show") {
+      } else if (local.id === "appointment.create" || local.id === "patient.create" || local.id === "agenda.show" || local.id === "quotation.find" || local.id === "service.create") {
         await runCommand({ intent: local.id, slots: {}, summary: local.title }, null, current);
       }
       return;
@@ -196,6 +201,10 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
         setStep({ kind: "unknown", summary: result.summary });
         return;
       }
+      if (!commands.some(entry => entry.id === result.intent)) {
+        setStep({ kind: "message", message: "Tu plan o tus permisos no permiten esta acción.", tone: "info" });
+        return;
+      }
       command = { intent: result.intent as CommandActionIntent, slots: result.slots ?? {}, summary: result.summary };
       if (handler.patient === "none") {
         await runCommand(command, null, current);
@@ -207,6 +216,10 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     }
 
     const criteria = patientCriteria(command.slots);
+    if (criteria && command.intent === "quotation.prepare" && !commands.some(entry => entry.id === "patient.open")) {
+      setStep({ kind: "message", message: COMMAND_MESSAGES.resolveForbidden, tone: "info" });
+      return;
+    }
     if (!criteria) {
       if (handlerFor(command.intent)?.patient === "required") {
         setStep({ kind: "message", message: COMMAND_MESSAGES.patientRequired, summary: command.summary, tone: "info" });
@@ -331,6 +344,10 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     if (event.target === event.currentTarget) onClose();
   }
 
+  if (step.kind === "services") {
+    return <ServiceCommand command={step} close={onClose} />;
+  }
+
   const summary = "summary" in step ? step.summary : step.kind === "choose" || step.kind === "not-found" ? step.command.summary : undefined;
   const activeOption = step.kind === "choose" ? `${listId}-${step.highlighted}` : undefined;
 
@@ -340,6 +357,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       role="dialog"
       aria-modal="true"
       aria-label="Paleta de comandos"
+      data-command-palette=""
       onKeyDown={handleDialogKeyDown}
       onMouseDown={handleBackdrop}
       className="fixed inset-0 z-[70] flex flex-col items-center overflow-y-auto bg-background/92 px-5 pb-10 pt-[calc(env(safe-area-inset-top,0px)+4rem)] backdrop-blur-xl backdrop-saturate-150 sm:px-8 md:pt-[10vh]"

@@ -38,9 +38,12 @@ const { parsePlanEntitlements } = await import(
 
 const FULL_PLAN = parsePlanEntitlements({
   schemaVersion: 1,
-  features: { clinicalHistory: true, appointments: true, payments: true },
+  features: { clinicalHistory: true, appointments: true, payments: true, services: true, treatments: true },
 });
 const ALL_PERMISSIONS = [
+  'dentistry:services:read', 'dentistry:services:create', 'dentistry:services:update',
+  'dentistry:quotations:read', 'dentistry:quotations:create', 'dentistry:quotations:convert',
+  'dentistry:treatments:create',
   'dentistry:appointments:create',
   'dentistry:appointments:read',
   'dentistry:patients:create',
@@ -365,4 +368,38 @@ test('caso de uso: el filtro previo responde unknown sin llamar a Core ni regist
     summary: 'Entendí: Registrar pago · Armando · Bs 200,00 · efectivo',
   });
   assert.deepEqual(calls[0].jsonSchema.properties.intent.enum, ['payment.register', 'unknown']);
+});
+
+test('IA-04 limita servicios y conversión a los permisos y módulos de sus pantallas', () => {
+  const read = ['dentistry:services:read', 'dentistry:quotations:read'];
+  assert.deepEqual(allowedIntents(read, FULL_PLAN), ['service.find', 'quotation.find', 'quotation.pdf']);
+  for (const permission of [...read, 'dentistry:patients:read', 'dentistry:treatments:create', 'dentistry:quotations:convert']) {
+    assert.ok(!allowedIntents(ALL_PERMISSIONS.filter(p => p !== permission), FULL_PLAN).includes('quotation.convert'));
+  }
+  const restricted = parsePlanEntitlements({schemaVersion: 1, features: {services: true}});
+  assert.ok(!allowedIntents(ALL_PERMISSIONS, restricted).includes('quotation.convert'));
+  assert.ok(allowedIntents(ALL_PERMISSIONS, restricted).includes('quotation.prepare'));
+  assert.ok(!allowedIntents(['dentistry:quotations:create'], FULL_PLAN).includes('quotation.prepare'));
+  assert.ok(passesCommandPrefilter('¿Cuánto cuesta una limpieza?', ['service.find']));
+  assert.ok(passesCommandPrefilter('Cotizar dos limpiezas', ['quotation.prepare']));
+});
+
+test('IA-04 valida la lista completa e ignora precios e identificadores inventados', () => {
+  const schema = buildCommandSchema(['quotation.prepare']);
+  const fields = schema.properties.slots.properties;
+  assert.deepEqual(fields.items.items.required, ['name', 'quantity']);
+  assert.equal(fields.items.items.additionalProperties, false);
+  assert.equal(fields.price, undefined);
+  const prepare = items => normalizeCommand({intent:'quotation.prepare', slots:{items, patientName:'María', price:1}}, COMMAND_INTENTS, TODAY);
+  const first = {name:' limpieza ',quantity:2, serviceId:'fake', price:1};
+  assert.deepEqual(prepare([first, {name:'restauración',quantity:1}]).slots, {
+    patientName:'María',documentNumber:null,items:[{name:'limpieza',quantity:2},{name:'restauración',quantity:1}],
+  });
+  for (const quantity of [-1,0,1.5,10000,'1',null]) {
+    assert.equal(prepare([first,{name:'otro',quantity}]).intent,'unknown');
+  }
+  assert.equal(prepare(Array(31).fill(first)).intent,'unknown');
+  assert.equal(prepare(null).intent,'quotation.prepare');
+  assert.deepEqual(normalizeCommand({intent:'service.edit',slots:{price:150.75,serviceName:'Resina'}},COMMAND_INTENTS,TODAY).slots,
+    {serviceName:'Resina',priceMinor:15075});
 });

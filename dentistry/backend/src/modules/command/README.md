@@ -59,6 +59,21 @@ precargados para que el usuario confirme.
 
 Todos pueden ser null.
 
+## Servicios y cotizaciones (IA-04)
+
+El módulo `services` y el permiso `dentistry:services:read` son comunes a las siete acciones. El catálogo de comandos usa también los siguientes requisitos.
+
+| Acción | Datos | Permisos adicionales de Dentistry |
+| --- | --- | --- |
+| `service.find` | `serviceName` | Ninguno |
+| `service.create` | `serviceName`, `priceMinor` | `services:create` |
+| `service.edit` | `serviceName`, `priceMinor` | `services:update` |
+| `quotation.prepare` | `patientName`, `documentNumber`, `items` | `quotations:read`, `quotations:create` |
+| `quotation.find`, `quotation.pdf` | `patientName`, `quoteNumber` | `quotations:read` |
+| `quotation.convert` | `patientName`, `quoteNumber` | `quotations:read`, `quotations:convert`, `patients:read`, `treatments:create` y módulos `patients` y `treatments` |
+
+El modelo indica el precio del catálogo en bolivianos mediante `price`. El servidor lo convierte a unidades menores para el formulario. La cotización admite hasta 30 conceptos dictados con `name` y `quantity` entre 1 y 9999. Si una fila es inválida se descarta la interpretación completa. El cliente resuelve cada concepto contra el catálogo activo, obtiene allí precios y moneda y permite revisar o elegir coincidencias. Buscar y asignar un paciente requiere el módulo `patients` y `dentistry:patients:read`. El intérprete nunca guarda, emite ni convierte cotizaciones.
+
 ## Errores
 
 | Situación | HTTP | code |

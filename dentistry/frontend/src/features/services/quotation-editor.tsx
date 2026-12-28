@@ -17,12 +17,13 @@ import { quoteKey, type Quotation, type Summary } from "./quotations";
 
 type Props = {
   services: DentalService[];
+  prefill?: { patient: { value: string; label: string } | null; lines: Line[] };
   source?: Quotation;
   duplicate?: boolean;
   close: () => void;
   saved: (id: string) => void;
 };
-type Line = {
+export type Line = {
   serviceId: string;
   serviceName: string;
   quantity: string;
@@ -37,7 +38,7 @@ function expiry(today: string) {
   return date.toISOString().slice(0, 10);
 }
 
-export function QuotationEditor({ services, source, duplicate, close, saved }: Props) {
+export function QuotationEditor({ services, source, duplicate, close, saved, prefill }: Props) {
   const session = useAuthenticatedSession();
   const client = useQueryClient();
   const zone = useTimeZone();
@@ -46,9 +47,9 @@ export function QuotationEditor({ services, source, duplicate, close, saved }: P
   const canChoosePatient =
     isModuleEnabled(session.plan, "patients") && session.permissions.includes("dentistry:patients:read");
   const [patient, setPatient] = useState(
-    source?.patientId && source.patientName ? { value: source.patientId, label: source.patientName ?? "" } : null,
+    source?.patientId && source.patientName ? { value: source.patientId, label: source.patientName ?? "" } : prefill?.patient ?? null,
   );
-  const [title, setTitle] = useState(source?.title ?? "");
+  const [title, setTitle] = useState(source?.title ?? (prefill ? "Cotización de servicios" : ""));
   const [validUntil, setValidUntil] = useState(() =>
     editing ? (source.validUntilDate?.slice(0, 10) ?? "") : expiry(todayIn(zone)),
   );
@@ -62,7 +63,7 @@ export function QuotationEditor({ services, source, duplicate, close, saved }: P
         price: minorToInputValue(item.unitPriceMinor),
         basePriceMinor: item.basePriceMinor,
         currency: source.currency,
-      })) ?? [],
+      })) ?? prefill?.lines ?? [],
   );
   const currency = lines[0]?.currency ?? "BOB";
   const available = services.filter(

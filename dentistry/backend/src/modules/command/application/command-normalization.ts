@@ -16,12 +16,16 @@ import { addDays, isValidCivilDate, shortDateLabel } from './civil-calendar.js';
  * en null y los slots ajenos a la acción elegida se descartan.
  */
 
-export type SlotValue = string | number | null;
+export type RequestedItem = { name: string; quantity: number };
+export type SlotValue = string | number | RequestedItem[] | null;
 /**
  * Nombre de cada slot en la respuesta. El modelo da el importe en bolivianos
  * (`amount`); el frontend recibe unidades menores enteras (`amountMinor`).
  */
-export type ResponseSlotName = Exclude<SlotName, 'amount'> | 'amountMinor';
+export type ResponseSlotName =
+  | Exclude<SlotName, 'amount' | 'price'>
+  | 'amountMinor'
+  | 'priceMinor';
 export type CommandSlots = Partial<Record<ResponseSlotName, SlotValue>>;
 export type InterpretedCommand = { intent: CommandIntent; slots: CommandSlots };
 
@@ -37,6 +41,7 @@ export const MAX_COMMAND_AMOUNT_MINOR = 100_000_000;
 const AGENDA_RANGE_DAYS = 366;
 
 export function responseSlotName(name: SlotName): ResponseSlotName {
+  if (name === 'price') return 'priceMinor';
   return name === 'amount' ? 'amountMinor' : name;
 }
 
@@ -46,31 +51,46 @@ function asText(value: unknown): string | null {
 }
 
 /** Recorta, colapsa espacios y limita la longitud; vacío → null. */
-export function normalizeFreeText(value: unknown, maxLength: number): string | null {
+export function normalizeFreeText(
+  value: unknown,
+  maxLength: number,
+): string | null {
   const text = asText(value)?.replace(/\s+/g, ' ').trim();
   return text ? text.slice(0, maxLength).trim() : null;
 }
 
 /** "91 67 738" → "9167738"; "9.167.738-lp" → "9167738LP". */
 export function normalizeDocumentNumber(value: unknown): string | null {
-  const compact = asText(value)?.replace(/[^0-9A-Za-z]/g, '').toUpperCase() ?? '';
+  const compact =
+    asText(value)
+      ?.replace(/[^0-9A-Za-z]/g, '')
+      .toUpperCase() ?? '';
   return DOCUMENT_NUMBER.test(compact) ? compact : null;
 }
 
 /** Fecha válida de hoy en adelante (`today` en la zona de la sucursal). */
-export function normalizeFutureDate(value: unknown, today: string): string | null {
+export function normalizeFutureDate(
+  value: unknown,
+  today: string,
+): string | null {
   const date = asText(value)?.trim() ?? '';
   return isValidCivilDate(date) && date >= today ? date : null;
 }
 
 /** Fecha válida que no esté en el futuro. */
-export function normalizePastDate(value: unknown, today: string): string | null {
+export function normalizePastDate(
+  value: unknown,
+  today: string,
+): string | null {
   const date = asText(value)?.trim() ?? '';
   return isValidCivilDate(date) && date <= today ? date : null;
 }
 
 /** Fecha válida dentro de ±1 año respecto de hoy (la agenda admite días pasados). */
-export function normalizeAgendaDate(value: unknown, today: string): string | null {
+export function normalizeAgendaDate(
+  value: unknown,
+  today: string,
+): string | null {
   const date = asText(value)?.trim() ?? '';
   return isValidCivilDate(date) &&
     date >= addDays(today, -AGENDA_RANGE_DAYS) &&
@@ -98,12 +118,17 @@ export function normalizeAmountMinor(value: unknown): number | null {
     const decimal = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(compact);
     const thousands = /^\d{1,3}([.,])\d{3}(?:\1\d{3})*$/.exec(compact);
     if (decimal) {
-      minor = Number(decimal[1]) * 100 + Number((decimal[2] ?? '').padEnd(2, '0') || '0');
+      minor =
+        Number(decimal[1]) * 100 +
+        Number((decimal[2] ?? '').padEnd(2, '0') || '0');
     } else if (thousands) {
       minor = Number(compact.replace(/[.,]/g, '')) * 100;
     }
   }
-  return minor !== null && Number.isSafeInteger(minor) && minor >= 1 && minor <= MAX_COMMAND_AMOUNT_MINOR
+  return minor !== null &&
+    Number.isSafeInteger(minor) &&
+    minor >= 1 &&
+    minor <= MAX_COMMAND_AMOUNT_MINOR
     ? minor
     : null;
 }
@@ -119,13 +144,16 @@ const PAYMENT_METHOD_WORDS: ReadonlyArray<[RegExp, PaymentMethod]> = [
 export function normalizePaymentMethod(value: unknown): PaymentMethod | null {
   const text = asText(value)?.trim() ?? '';
   const upper = text.toUpperCase();
-  if ((PAYMENT_METHODS as readonly string[]).includes(upper)) return upper as PaymentMethod;
+  if ((PAYMENT_METHODS as readonly string[]).includes(upper))
+    return upper as PaymentMethod;
   const plain = text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/^(en|con|por|pago|pago en|pago con)\s+/, '');
-  return PAYMENT_METHOD_WORDS.find(([pattern]) => pattern.test(plain))?.[1] ?? null;
+  return (
+    PAYMENT_METHOD_WORDS.find(([pattern]) => pattern.test(plain))?.[1] ?? null
+  );
 }
 
 export function normalizeTime(value: unknown): string | null {
@@ -134,8 +162,14 @@ export function normalizeTime(value: unknown): string | null {
 }
 
 export function normalizeDurationMinutes(value: unknown): number | null {
-  const number = typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value) : value;
-  return typeof number === 'number' && Number.isInteger(number) && number >= 5 && number <= 480
+  const number =
+    typeof value === 'string' && /^\d+$/.test(value.trim())
+      ? Number(value)
+      : value;
+  return typeof number === 'number' &&
+    Number.isInteger(number) &&
+    number >= 5 &&
+    number <= 480
     ? number
     : null;
 }
@@ -161,7 +195,9 @@ export function normalizeSlot(
       return normalizeDocumentNumber(value);
     case 'date':
       // Ver la agenda de un día pasado es válido; una cita nueva no.
-      return intent === 'agenda.show' ? normalizeAgendaDate(value, today) : normalizeFutureDate(value, today);
+      return intent === 'agenda.show'
+        ? normalizeAgendaDate(value, today)
+        : normalizeFutureDate(value, today);
     case 'birthDate':
       return normalizePastDate(value, today);
     case 'time':
@@ -174,6 +210,41 @@ export function normalizeSlot(
       return normalizeEmail(value);
     case 'reason':
       return normalizeFreeText(value, MAX_REASON_LENGTH);
+    case 'serviceName':
+      return normalizeFreeText(value, 150);
+    case 'price':
+      return value === 0 ? 0 : normalizeAmountMinor(value);
+    case 'quoteNumber':
+      return typeof value === 'number' &&
+        Number.isSafeInteger(value) &&
+        value > 0
+        ? value
+        : null;
+    case 'items': {
+      if (!Array.isArray(value) || !value.length || value.length > 30)
+        return null;
+      const items: RequestedItem[] = [];
+      for (const row of value) {
+        if (
+          !isRecord(row) ||
+          typeof row.name !== 'string' ||
+          row.name.length > 150
+        )
+          return null;
+        const name = normalizeFreeText(row.name, 150);
+        const quantity = row.quantity;
+        if (
+          !name ||
+          typeof quantity !== 'number' ||
+          !Number.isInteger(quantity) ||
+          quantity < 1 ||
+          quantity > 9999
+        )
+          return null;
+        items.push({ name, quantity });
+      }
+      return items;
+    }
     case 'amount':
       return normalizeAmountMinor(value);
     case 'method':
@@ -206,7 +277,20 @@ export function normalizeCommand(
   const rawSlots = isRecord(output.slots) ? output.slots : {};
   const slots: CommandSlots = {};
   for (const name of COMMAND_CATALOG[intent].slots) {
-    slots[responseSlotName(name)] = normalizeSlot(name, rawSlots[name], today, intent);
+    slots[responseSlotName(name)] = normalizeSlot(
+      name,
+      rawSlots[name],
+      today,
+      intent,
+    );
+  }
+  // Nunca convertir una lista inválida en una cotización parcial.
+  if (
+    intent === 'quotation.prepare' &&
+    rawSlots.items != null &&
+    !slots.items
+  ) {
+    return { intent: 'unknown', slots: {} };
   }
   return { intent, slots };
 }
@@ -238,7 +322,8 @@ export function summarizeCommand(command: InterpretedCommand): string {
     const value = slots[name];
     return value === null || value === undefined ? null : String(value);
   };
-  const fullName = [text('firstName'), text('lastName')].filter(Boolean).join(' ') || null;
+  const fullName =
+    [text('firstName'), text('lastName')].filter(Boolean).join(' ') || null;
   const date = text('date');
   const birthDate = text('birthDate');
   const duration = text('durationMinutes');
@@ -248,10 +333,13 @@ export function summarizeCommand(command: InterpretedCommand): string {
   const method = text('method') as PaymentMethod | null;
   // En la cita el odontólogo es quien atiende; en la agenda, de quién es.
   const practitionerLabel =
-    practitioner && (command.intent === 'agenda.show' ? practitioner : `con ${practitioner}`);
+    practitioner &&
+    (command.intent === 'agenda.show' ? practitioner : `con ${practitioner}`);
   const parts = [
     COMMAND_CATALOG[command.intent].label,
     text('patientName') ?? fullName,
+    text('serviceName'),
+    text('quoteNumber') && `COT-${text('quoteNumber')}`,
     document && `CI ${document}`,
     date && shortDateLabel(date),
     text('time'),

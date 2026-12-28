@@ -14,12 +14,30 @@ export const COMMAND_FEATURE_KEY = 'dentistry.command-palette';
  * slots. Todas las propiedades son obligatorias y anulables (modo `strict` de
  * la API compatible con OpenAI): lo que el usuario no dijo llega como null.
  */
-export function buildCommandSchema(allowed: readonly ActionIntent[]): Record<string, unknown> {
+export function buildCommandSchema(
+  allowed: readonly ActionIntent[],
+): Record<string, unknown> {
   const slotNames = slotsFor(allowed);
   const slotProperties = Object.fromEntries(
     slotNames.map((name) => {
       const { type, description } = SLOT_DEFINITIONS[name];
-      return [name, { type: [type, 'null'], description }];
+      const slot = { type: [type, 'null'], description };
+      if (name !== 'items') return [name, slot];
+      return [
+        name,
+        {
+          ...slot,
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['name', 'quantity'],
+            properties: {
+              name: { type: 'string' },
+              quantity: { type: 'integer' },
+            },
+          },
+        },
+      ];
     }),
   );
   return {
@@ -57,6 +75,10 @@ export function buildCommandInstructions(
   });
   const offers = (intent: ActionIntent) => allowed.includes(intent);
   const specificRules = [
+    offers('quotation.prepare') &&
+      '- Para cotizar, separa cada servicio en items. "Dos limpiezas y una restauración para Ana" da patientName Ana e items [{"name":"limpieza","quantity":2},{"name":"restauración","quantity":1}]. Sin cantidad usa 1. Nunca inventes servicios, precios o pacientes.',
+    (offers('service.create') || offers('service.edit')) &&
+      '- Solo usa price para crear o editar el catálogo con un precio explícito. Nunca confundas un servicio con un pago o alta de paciente.',
     offers('agenda.show') &&
       '- agenda.show admite días pasados ("ayer", "el lunes pasado"); sin día, usa hoy.',
     offers('payment.register') &&

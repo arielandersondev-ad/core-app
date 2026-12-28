@@ -51,6 +51,8 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
     function handleKeyDown(event: KeyboardEvent) {
       if (!isCommandPaletteShortcut(event)) return;
       event.preventDefault();
+      // El editor conserva su propia confirmación de cambios pendientes.
+      if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]:not([data-command-palette])')) return;
       if (isOpen) close();
       else open();
     }

@@ -52,7 +52,7 @@ test("IA-03 todos los atajos se resuelven sin ambigüedades y solo abren página
   for (const entry of commands) {
     for (const alias of entry.aliases ?? []) {
       assert.equal(localCommand(alias, commands).id, entry.id);
-      assert.ok(entry.href || ["agenda.show", "appointment.create", "patient.create"].includes(entry.id));
+      assert.ok(entry.href || ["agenda.show", "appointment.create", "patient.create", "quotation.find", "service.create"].includes(entry.id));
     }
   }
   assert.equal(localCommand("NUEVA COTIZACION", commands).href, "/services?newQuotation=1");
