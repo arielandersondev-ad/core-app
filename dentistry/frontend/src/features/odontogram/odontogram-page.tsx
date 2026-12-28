@@ -5,7 +5,7 @@ import { Icon } from "@app/ui/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Component, type ReactNode, useState } from "react";
+import { Component, type ReactNode, useEffect, useRef, useState } from "react";
 import { ProcedureTags } from "@/features/clinical-encounter/components/procedure-classification";
 import { clinicalEncounterQueryKeys } from "@/features/clinical-encounter/api/query-options";
 import { getClinicalEncounterDataSource } from "@/features/clinical-encounter/services/clinical-encounter.service";
@@ -84,14 +84,23 @@ class ViewerErrorBoundary extends Component<{ children: ReactNode }, { failed: b
   }
 }
 
-export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: string; clinicalEncounterId?: string }) {
+export function OdontogramPage({ patientId, clinicalEncounterId, requestedTooth, mode }: {
+  patientId: string;
+  clinicalEncounterId?: string;
+  requestedTooth?: string;
+  mode?: "history" | "finding";
+}) {
+  const historyPanel = useRef<HTMLElement>(null);
+  const initialTooth = requestedTooth && Object.hasOwn(teeth, requestedTooth) ? requestedTooth : null;
+  const initialDentition = initialTooth && teeth[initialTooth].dentition === "primary" ? "primary" : "permanent";
+  const [previousTarget, setPreviousTarget] = useState({ initialTooth, mode });
   const session = useAuthenticatedSession();
   const patient = useQuery({ ...patientDetailOptions(patientId), enabled: isModuleEnabled(session.plan, "patients") });
-  const [dentition, setDentition] = useState<Dentition>("permanent");
-  const [toothSearch, setToothSearch] = useState("");
+  const [dentition, setDentition] = useState<Dentition>(initialDentition);
+  const [toothSearch, setToothSearch] = useState(initialTooth ?? "");
   const [searchError, setSearchError] = useState(false);
   const [is3d, setIs3d] = useState(false);
-  const [tooth, setTooth] = useState<string | null>(null);
+  const [tooth, setTooth] = useState<string | null>(initialTooth);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [visitId, setVisitId] = useState("");
   const [historical, setHistorical] = useState("");
@@ -191,6 +200,25 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
   const hasConflict = !!draft && draft.revision !== expected;
   const viewerDentition = dentition === "mixed" ? (tooth && teeth[tooth].dentition === "primary" ? "primary" : "permanent") : dentition;
 
+  useEffect(() => {
+    if (mode === "history" && !pending && mayRead) {
+      historyPanel.current?.focus({ preventScroll: true });
+      historyPanel.current?.scrollIntoView({ block: "start" });
+    }
+  }, [mode, pending, mayRead, initialTooth]);
+
+  // Otra orden en la misma ficha cambia la selección sin desmontar el borrador.
+  if (previousTarget.initialTooth !== initialTooth || previousTarget.mode !== mode) {
+    setPreviousTarget({ initialTooth, mode });
+    setTooth(initialTooth);
+    setToothSearch(initialTooth ?? "");
+    setDentition(initialDentition);
+    setSelection(null);
+    setVisitId("");
+    setSearchError(false);
+    if (!correction) setHistorical("");
+  }
+
   function choose(next: string, surface?: string) {
     if (next !== tooth) setVisitId("");
     setTooth(next);
@@ -250,6 +278,11 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
                 })}
               </div>
             </div>
+            {mayWrite && mode === "finding" && tooth && tooth === initialTooth && !selection && (
+              <p role="status" className="rounded-xl bg-[var(--primary-subtle)] p-3 text-sm">
+                Pieza {tooth}. Selecciona la superficie, revisa el hallazgo y la fecha antes de guardar la evolución.
+              </p>
+            )}
             <form className="flex min-w-0 flex-wrap items-end gap-2" onSubmit={(event) => {
               event.preventDefault();
               const number = toothSearch.trim();
@@ -362,7 +395,8 @@ export function OdontogramPage({ patientId, clinicalEncounterId }: { patientId: 
             {is3d && dentition === "mixed" && <p className="text-xs text-muted">El visor muestra la dentición de la pieza seleccionada.</p>}
             {is3d && <a className="text-xs text-primary underline" href={`/odontogram/${catalog.version}/FUENTES.txt`}>Créditos y licencia de los modelos</a>}
           </section>
-          <section className="ui-surface space-y-4 p-3 sm:p-5" aria-label="Historial odontológico">
+          <section ref={historyPanel} tabIndex={-1} className="ui-surface space-y-4 p-3 sm:p-5" aria-label="Historial odontológico">
+            {mode === "history" && !revisions.data?.length && <p role="status">No hay revisiones registradas.</p>}
             {visit && <div className="space-y-2 text-sm">
               <h2 className="workspace-heading">Atención del {formatDateTimeShort(visit.startedAt, timeZoneOf(visit.branchId))}</h2>
               {visit.procedures.map((procedure) => <div key={procedure.id} className="[overflow-wrap:anywhere]">

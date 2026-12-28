@@ -51,6 +51,7 @@ import { isModuleEnabled } from "@/shared/plan/plan-access";
 import { useTimeZone, useTimeZoneResolver } from "@/shared/time/use-time-zone";
 import { todayIn } from "@/shared/time/zoned-time";
 
+const TreatmentCommand = dynamic(() => import("./treatment-command"));
 const ServiceCommand = dynamic(() => import("./service-command"));
 
 /** Intents que buscan un profesional dictado en el directorio de la sucursal. */
@@ -62,7 +63,7 @@ const MAX_COMMAND_LENGTH = 300;
 type PendingCommand = { intent: CommandActionIntent; slots: CommandSlots; summary: string };
 
 type Step =
-  | Extract<CommandOutcome, { kind: "services" }>
+  | Extract<CommandOutcome, { kind: "services" | "treatment" }>
   | { kind: "idle" }
   | { kind: "help" }
   | { kind: "working"; label: string; summary?: string }
@@ -151,7 +152,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
 
   function applyOutcome(outcome: CommandOutcome, summary: string) {
     if (outcome.kind === "done") onClose();
-    else if (outcome.kind === "services") setStep(outcome);
+    else if (outcome.kind === "services" || outcome.kind === "treatment") setStep(outcome);
     else if (outcome.kind === "message") setStep({ kind: "message", message: outcome.message, summary, tone: "info" });
     else setStep({ kind: "confirm", summary, draft: outcome.draft, saving: false });
   }
@@ -344,6 +345,9 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     if (event.target === event.currentTarget) onClose();
   }
 
+  if (step.kind === "treatment") {
+    return <TreatmentCommand command={step} close={onClose} />;
+  }
   if (step.kind === "services") {
     return <ServiceCommand command={step} close={onClose} />;
   }

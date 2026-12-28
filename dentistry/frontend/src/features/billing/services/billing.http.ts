@@ -20,9 +20,9 @@ function send<T>(url: string, body: unknown, method = "POST"): Promise<T> {
 
 /** El backend ya devuelve la forma de la UI: no hay mapeo, solo transporte. */
 export const billingApi = {
-  listTreatments: (patientId: string, pageSize = 50) =>
+  listTreatments: (patientId: string, pageSize = 50, page = 1) =>
     requestJson<PaginatedResult<Treatment>>(
-      `${BILLING_ENDPOINTS.treatments(patientId)}?pageSize=${pageSize}`,
+      `${BILLING_ENDPOINTS.treatments(patientId)}?pageSize=${pageSize}&page=${page}`,
     ),
   createTreatment: (patientId: string, input: CreateTreatmentInput) =>
     send<Treatment>(BILLING_ENDPOINTS.treatments(patientId), input),

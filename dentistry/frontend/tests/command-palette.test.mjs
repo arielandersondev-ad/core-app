@@ -62,6 +62,10 @@ test("HAG-150 registro: cada intent del backend tiene manejador y unknown no", (
     "agenda.show",
     "appointment.create",
     "encounter.create",
+    "odontogram.finding",
+    "odontogram.history",
+    "odontogram.open",
+    "odontogram.tooth",
     "patient.account",
     "patient.create",
     "patient.encounters",
@@ -75,6 +79,12 @@ test("HAG-150 registro: cada intent del backend tiene manejador y unknown no", (
     "service.create",
     "service.edit",
     "service.find",
+    "treatment.balance",
+    "treatment.budget",
+    "treatment.create",
+    "treatment.list",
+    "treatment.pending",
+    "treatment.progress",
   ]);
   assert.equal(handlerFor("unknown"), null);
   assert.equal(handlerFor("toString"), null);

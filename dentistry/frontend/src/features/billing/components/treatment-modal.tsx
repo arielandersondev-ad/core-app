@@ -10,15 +10,17 @@ import { DEFAULT_CURRENCY } from "@/features/billing/utils/money";
 /** Alta de un tratamiento con su presupuesto (ej. Ortodoncia, 10 000 Bs). */
 export function TreatmentModal({
   patientId,
+  prefill,
   onClose,
   onCreated,
 }: {
   patientId: string;
+  prefill?: { patientLabel: string; title: string; budget: string };
   onClose: () => void;
   onCreated: (treatment: Treatment) => void;
 }) {
   const create = useCreateTreatment(patientId);
-  const [values, setValues] = useState<TreatmentFormValues>({ title: "", budget: "", currency: DEFAULT_CURRENCY });
+  const [values, setValues] = useState<TreatmentFormValues>({ title: prefill?.title ?? "", budget: prefill?.budget ?? "", currency: DEFAULT_CURRENCY });
   const [error, setError] = useState<string | null>(null);
 
   function update<K extends keyof TreatmentFormValues>(key: K, value: TreatmentFormValues[K]) {
@@ -46,7 +48,7 @@ export function TreatmentModal({
       }}
       title="Nuevo tratamiento"
       description="El presupuesto se puede definir ahora o más adelante; los abonos reducen el saldo."
-      eyebrow="Presupuesto"
+      eyebrow={prefill?.patientLabel ?? "Presupuesto"}
       icon={Icons.treatments}
       maxWidth="max-w-lg"
       footer={

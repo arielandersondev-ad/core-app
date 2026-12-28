@@ -6,7 +6,7 @@ import { createSourceLoader } from "./support/load-source.mjs";
 const load = createSourceLoader();
 const { CATALOG, availableCommands, localCommand, filterCommands } = load("src/features/command-palette/command-catalog.ts");
 const { COMMAND_REGISTRY } = load("src/features/command-palette/registry.ts");
-const plan = { modules: ["commands", "agenda", "appointments", "patients", "payments", "services", "treatments"] };
+const plan = { modules: ["commands", "agenda", "appointments", "patients", "payments", "services", "treatments", "odontogram"] };
 const permissions = [...new Set(Object.values(CATALOG).flatMap(entry => entry.permissions)), "dentistry:treatments:read"];
 const commands = availableCommands(plan, permissions);
 

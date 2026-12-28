@@ -1,3 +1,4 @@
+import { FDI_TOOTH_PATTERN } from '../../clinical-encounter/domain/entities/clinical-encounter.entity.js';
 import {
   COMMAND_CATALOG,
   type ActionIntent,
@@ -210,6 +211,12 @@ export function normalizeSlot(
       return normalizeEmail(value);
     case 'reason':
       return normalizeFreeText(value, MAX_REASON_LENGTH);
+    case 'toothNumber': {
+      const tooth = asText(value)?.trim() ?? '';
+      return FDI_TOOTH_PATTERN.test(tooth) ? tooth : null;
+    }
+    case 'treatmentName':
+      return normalizeFreeText(value, 120);
     case 'serviceName':
       return normalizeFreeText(value, 150);
     case 'price':
@@ -284,6 +291,12 @@ export function normalizeCommand(
       intent,
     );
   }
+  if (intent.startsWith('odontogram.') && rawSlots.toothNumber != null && !slots.toothNumber) {
+    return { intent: 'unknown', slots: {} };
+  }
+  if (intent === 'treatment.create' && rawSlots.amount != null && slots.amountMinor === null) {
+    return { intent: 'unknown', slots: {} };
+  }
   // Nunca convertir una lista inválida en una cotización parcial.
   if (
     intent === 'quotation.prepare' &&
@@ -339,6 +352,8 @@ export function summarizeCommand(command: InterpretedCommand): string {
     COMMAND_CATALOG[command.intent].label,
     text('patientName') ?? fullName,
     text('serviceName'),
+    text('treatmentName'),
+    text('toothNumber') && `Pieza ${text('toothNumber')}`,
     text('quoteNumber') && `COT-${text('quoteNumber')}`,
     document && `CI ${document}`,
     date && shortDateLabel(date),

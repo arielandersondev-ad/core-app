@@ -194,3 +194,35 @@ test("HAG-153 paleta: la agenda busca al profesional, hay ejemplo de navegación
     assert.notEqual(COMMAND_REGISTRY[intent].run(context, PATIENT_SLOTS, PATIENT).kind, "confirm", intent);
   }
 });
+
+test("IA-05 los tratamientos requieren un paciente resuelto y no producen escrituras", () => {
+  const { context, calls } = fakeContext();
+  const slots = { treatmentName: "Ortodoncia", amountMinor: 300000 };
+  for (const intent of COMMAND_ACTION_INTENTS.filter(id => id.startsWith("treatment."))) {
+    const handler = COMMAND_REGISTRY[intent];
+    assert.equal(handler.patient, "required");
+    assert.equal(handler.run(context, slots, null).message, COMMAND_MESSAGES.patientRequired);
+    assert.deepEqual(handler.run(context, slots, PATIENT), {kind:"treatment", intent, slots, patient:PATIENT});
+  }
+  assert.deepEqual(calls, []);
+});
+
+test("IA-05 el odontograma solo recibe el paciente, la pieza válida y el modo de navegación", () => {
+  for (const [intent, toothNumber, suffix] of [
+    ["odontogram.open", null, ""],
+    ["odontogram.tooth", "55", "?tooth=55"],
+    ["odontogram.history", null, "?mode=history"],
+    ["odontogram.finding", "24", "?tooth=24&mode=finding"],
+  ]) {
+    const { context, calls } = fakeContext();
+    const cmd = COMMAND_REGISTRY[intent];
+    assert.equal(cmd.run(context, {}, null).kind, "message");
+    assert.equal(cmd.run(context, {toothNumber, diagnosis:"texto privado"}, PATIENT).kind, "done");
+    assert.deepEqual(calls, [["navigate", "/patients/"+encodeURIComponent(PATIENT.id)+"/odontogram"+suffix]]);
+  }
+  for (const toothNumber of ["56", "12&mode=history", null]) {
+    const { context, calls } = fakeContext();
+    assert.equal(COMMAND_REGISTRY["odontogram.finding"].run(context, {toothNumber}, PATIENT).kind, "message");
+    assert.deepEqual(calls, []);
+  }
+});

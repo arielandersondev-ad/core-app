@@ -11,7 +11,26 @@ export const SERVICE_INTENTS = [
 ] as const;
 export type ServiceIntent = (typeof SERVICE_INTENTS)[number];
 
+export const TREATMENT_INTENTS = [
+  "treatment.list",
+  "treatment.create",
+  "treatment.progress",
+  "treatment.pending",
+  "treatment.budget",
+  "treatment.balance",
+] as const;
+export const ODONTOGRAM_INTENTS = [
+  "odontogram.open",
+  "odontogram.tooth",
+  "odontogram.history",
+  "odontogram.finding",
+] as const;
+export type TreatmentIntent = (typeof TREATMENT_INTENTS)[number];
+export type OdontogramIntent = (typeof ODONTOGRAM_INTENTS)[number];
+
 export const COMMAND_ACTION_INTENTS = [
+  ...TREATMENT_INTENTS,
+  ...ODONTOGRAM_INTENTS,
   ...SERVICE_INTENTS,
   "agenda.show",
   "appointment.create",
@@ -45,6 +64,8 @@ export type CommandSlotName =
   | "method"
   | "serviceName"
   | "priceMinor"
+  | "treatmentName"
+  | "toothNumber"
   | "quoteNumber";
 
 /** El backend devuelve exactamente los slots de la acción, con null en los ausentes. */

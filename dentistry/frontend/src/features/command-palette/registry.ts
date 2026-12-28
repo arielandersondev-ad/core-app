@@ -1,10 +1,11 @@
+import { FDI_PATTERN } from "@/features/clinical-encounter/utils/procedures";
 import {
   normalizeAmountMinor,
   normalizePaymentMethod,
   registerPaymentHref,
   type PaymentPrefill,
 } from "@/features/billing/utils/payment-prefill";
-import type { CommandActionIntent, CommandIntent, CommandSlots, ServiceIntent } from "@/features/command-palette/types/command";
+import type { CommandActionIntent, CommandIntent, CommandSlots, ServiceIntent, TreatmentIntent, OdontogramIntent } from "@/features/command-palette/types/command";
 import {
   planAppointment,
   slotText,
@@ -45,6 +46,7 @@ export type CommandContext = {
 
 export type CommandOutcome =
   /** La acción ya navegó o abrió un modal: la paleta se cierra. */
+  | { kind: "treatment"; intent: TreatmentIntent; slots: CommandSlots; patient: ResolvedPatient }
   | { kind: "services"; intent: ServiceIntent; slots: CommandSlots; patient: ResolvedPatient | null }
   | { kind: "done" }
   | { kind: "message"; message: string }
@@ -96,6 +98,34 @@ function patientNavigation(suffix: string, capability?: CommandCapability, forbi
   };
 }
 
+function treatmentCommand(intent: TreatmentIntent): CommandHandler {
+  return {
+    patient: "required",
+    run: (_context, slots, patient) => patient
+      ? { kind: "treatment", intent, slots, patient }
+      : { kind: "message", message: COMMAND_MESSAGES.patientRequired },
+  };
+}
+
+function odontogramCommand(intent: OdontogramIntent): CommandHandler {
+  return {
+    patient: "required",
+    run: (context, slots, patient) => {
+      if (!patient) return { kind: "message", message: COMMAND_MESSAGES.patientRequired };
+      const tooth = slotText(slots, "toothNumber");
+      if ((tooth && !FDI_PATTERN.test(tooth)) || (!tooth && (intent === "odontogram.tooth" || intent === "odontogram.finding"))) {
+        return { kind: "message", message: "Indica una pieza válida de dos dígitos en nomenclatura FDI." };
+      }
+      const params = new URLSearchParams();
+      if (tooth) params.set("tooth", tooth);
+      if (intent === "odontogram.finding") params.set("mode", "finding");
+      if (intent === "odontogram.history") params.set("mode", "history");
+      context.navigate(patientPath(patient, "/odontogram") + (params.size ? "?" + params : ""));
+      return { kind: "done" };
+    },
+  };
+}
+
 function serviceCommand(intent: ServiceIntent): CommandHandler {
   return {
     patient: intent === "quotation.prepare" ? "optional" : "none",
@@ -104,6 +134,16 @@ function serviceCommand(intent: ServiceIntent): CommandHandler {
 }
 
 export const COMMAND_REGISTRY: Readonly<Record<CommandActionIntent, CommandHandler>> = {
+  "treatment.list": treatmentCommand("treatment.list"),
+  "treatment.create": treatmentCommand("treatment.create"),
+  "treatment.progress": treatmentCommand("treatment.progress"),
+  "treatment.pending": treatmentCommand("treatment.pending"),
+  "treatment.budget": treatmentCommand("treatment.budget"),
+  "treatment.balance": treatmentCommand("treatment.balance"),
+  "odontogram.open": odontogramCommand("odontogram.open"),
+  "odontogram.tooth": odontogramCommand("odontogram.tooth"),
+  "odontogram.history": odontogramCommand("odontogram.history"),
+  "odontogram.finding": odontogramCommand("odontogram.finding"),
   "service.find": serviceCommand("service.find"),
   "service.create": serviceCommand("service.create"),
   "service.edit": serviceCommand("service.edit"),

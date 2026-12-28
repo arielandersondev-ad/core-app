@@ -74,6 +74,21 @@ El módulo `services` y el permiso `dentistry:services:read` son comunes a las s
 
 El modelo indica el precio del catálogo en bolivianos mediante `price`. El servidor lo convierte a unidades menores para el formulario. La cotización admite hasta 30 conceptos dictados con `name` y `quantity` entre 1 y 9999. Si una fila es inválida se descarta la interpretación completa. El cliente resuelve cada concepto contra el catálogo activo, obtiene allí precios y moneda y permite revisar o elegir coincidencias. Buscar y asignar un paciente requiere el módulo `patients` y `dentistry:patients:read`. El intérprete nunca guarda, emite ni convierte cotizaciones.
 
+## Tratamientos y odontograma (IA-05)
+
+Las diez acciones requieren el módulo `patients` y el permiso `dentistry:patients:read` para resolver el paciente. Los permisos de la tabla llevan el prefijo `dentistry:`.
+
+| Acción | Módulo y permisos adicionales | Comportamiento |
+| --- | --- | --- |
+| `treatment.list`, `treatment.budget` | `treatments`, `treatments:read` | Lista y presupuesto acordado, con filtro opcional por nombre |
+| `treatment.progress`, `treatment.pending` | `treatments`, `treatments:read` | Pasos reales por tratamiento, excluyendo cancelados |
+| `treatment.balance` | `treatments`, `payments`, `treatments:read` y `payments:read` | Saldo devuelto por el servidor |
+| `treatment.create` | `treatments`, `treatments:create` | Precarga nombre y presupuesto opcional en Bs para revisar y confirmar |
+| `odontogram.open`, `odontogram.tooth`, `odontogram.history` | `encounters:read` | Consulta del odontograma y sus revisiones |
+| `odontogram.finding` | `odontogram`, `encounters:read` y `encounters:update` | Selección de pieza para registrar manualmente un hallazgo |
+
+El modelo puede devolver `treatmentName`, `amount` para el alta (convertido a `amountMinor`) y `toothNumber` en nomenclatura FDI. El asistente nunca completa la superficie, el diagnóstico, la fecha o la evolución del odontograma. La consulta de una pieza y el registro de un hallazgo requieren una pieza explícita.
+
 ## Errores
 
 | Situación | HTTP | code |

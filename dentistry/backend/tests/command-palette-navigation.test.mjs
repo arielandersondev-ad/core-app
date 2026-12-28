@@ -38,9 +38,10 @@ const { parsePlanEntitlements } = await import(
 
 const FULL_PLAN = parsePlanEntitlements({
   schemaVersion: 1,
-  features: { clinicalHistory: true, appointments: true, payments: true, services: true, treatments: true },
+  features: { clinicalHistory: true, appointments: true, payments: true, services: true, treatments: true, odontogram: true },
 });
 const ALL_PERMISSIONS = [
+  'dentistry:treatments:read', 'dentistry:encounters:update',
   'dentistry:services:read', 'dentistry:services:create', 'dentistry:services:update',
   'dentistry:quotations:read', 'dentistry:quotations:create', 'dentistry:quotations:convert',
   'dentistry:treatments:create',
@@ -402,4 +403,46 @@ test('IA-04 valida la lista completa e ignora precios e identificadores inventad
   assert.equal(prepare(null).intent,'quotation.prepare');
   assert.deepEqual(normalizeCommand({intent:'service.edit',slots:{price:150.75,serviceName:'Resina'}},COMMAND_INTENTS,TODAY).slots,
     {serviceName:'Resina',priceMinor:15075});
+});
+
+test('IA-05 la lectura del odontograma no requiere el extra de escritura', () => {
+  const readOnly = parsePlanEntitlements({schemaVersion: 1, features: {clinicalHistory: true, treatments: true}});
+  const available = allowedIntents(ALL_PERMISSIONS, readOnly);
+  for (const intent of ['odontogram.open', 'odontogram.tooth', 'odontogram.history', 'treatment.budget']) {
+    assert.ok(available.includes(intent), intent);
+  }
+  assert.ok(!available.includes('odontogram.finding'));
+  assert.ok(!available.includes('treatment.balance'));
+  for (const [permission, intent] of [
+    ['dentistry:patients:read', 'treatment.list'],
+    ['dentistry:encounters:read', 'odontogram.tooth'],
+    ['dentistry:encounters:update', 'odontogram.finding'],
+    ['dentistry:treatments:create', 'treatment.create'],
+    ['dentistry:payments:read', 'treatment.balance'],
+  ]) {
+    assert.ok(!allowedIntents(ALL_PERMISSIONS.filter(p => p !== permission), FULL_PLAN).includes(intent));
+  }
+});
+
+test('IA-05 valida dentición permanente y temporal y descarta marcas clínicas del modelo', () => {
+  const action = toothNumber => normalizeCommand({
+    intent:'odontogram.finding', slots: {patientName:'Ana', toothNumber, surface:'D', finding:'CARIES'},
+  }, COMMAND_INTENTS, TODAY);
+  for (const tooth of [11, 48, '55', '85']) {
+    assert.deepEqual(action(tooth).slots, {patientName:'Ana', documentNumber:null, toothNumber:String(tooth)});
+  }
+  for (const invalid of ['00','19','56','86','24/25','24.5',{},true]) {
+    assert.equal(action(invalid).intent,'unknown');
+  }
+  assert.ok(passesCommandPrefilter('Registrar caries en la pieza 24 de Ana',['odontogram.finding']));
+  assert.ok(passesCommandPrefilter('¿Qué pasos faltan en ortodoncia?',['treatment.pending']));
+});
+
+test('IA-05 el presupuesto dictado solo precarga un alta y nunca modifica el saldo', () => {
+  const slots = { patientName: 'María', treatmentName: 'Ortodoncia', amount: 3000.25, balance: 7 };
+  const create = normalizeCommand({intent:'treatment.create',slots}, COMMAND_INTENTS, TODAY);
+  assert.deepEqual(create.slots,{patientName:'María', documentNumber:null, treatmentName:'Ortodoncia', amountMinor:300025});
+  assert.equal(normalizeCommand({intent:'treatment.create',slots:{...slots,amount:-1}},COMMAND_INTENTS,TODAY).intent,'unknown');
+  assert.deepEqual(normalizeCommand({intent:'treatment.balance',slots},COMMAND_INTENTS,TODAY).slots,
+    {patientName:'María',documentNumber:null,treatmentName:'Ortodoncia'});
 });
